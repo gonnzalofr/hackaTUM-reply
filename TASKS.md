@@ -14,9 +14,9 @@
 - [ ] Final −2 h: submitted + 60–90 s backup video recorded
 
 ## Active work (1 task per person)
-- **A (Integration / Pitch):** confirm rules + deadline (see Blockers); own the demo script; then draft the Level 1 story (problem, user, scenario, AI justification, evidence), framed with the deck's Assessment tagline "Show Your Reasoning, Not Just Your Output" (`challenges/reply-ai-on-campus/pitch-deck.md`)
+- **A (Integration / Pitch):** confirm rules + deadline (see Blockers); own the demo script; then draft the Level 1 story (problem, user, scenario, AI justification, evidence), framed with the deck's Assessment tagline "Show Your Reasoning, Not Just Your Output" (`docs/reply/01_HackaTUM_2026_Pitch_Reply.pdf`)
 - **B (UI):** walk the full journey in the browser, fix rough edges; add an "examiner is typing" state and a summary card after reflection
-- **C (Backend / Deploy):** run `npm run verify` from `challenges/reply-ai-on-campus/makeathon/typescript` with team AWS creds; confirm the Bedrock Mantle endpoint + model access in `eu-central-1`; flip `DEMO_MODE=false` locally; deploy (Render/Railway, Amplify as fallback)
+- **C (Backend / Deploy):** run `npm run verify` from `typescript/` in a clone of https://github.com/DataReply/makeathon with team AWS creds; confirm the Bedrock Mantle endpoint + model access in `eu-central-1`; flip `DEMO_MODE=false` locally; deploy (Render/Railway, Amplify as fallback)
 - **D (Content / QA):** grow the bank to 8 questions over 3 concepts (add one more concept, e.g. sorting lower bound or union-find); every question needs weak + strong examples that pass `tests/api.test.ts`
 
 ## Next up (must-have, parallel, hours 6–16)

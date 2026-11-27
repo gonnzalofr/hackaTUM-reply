@@ -2,7 +2,7 @@
 
 **Explain it. Get challenged. Know what you actually know.**
 
-hackaTUM 2026 · Reply Student Tech Clash: *AI on Campus DE* (brief: [`challenges/reply-ai-on-campus/challenge.md`](challenges/reply-ai-on-campus/challenge.md)).
+hackaTUM 2026 · Reply Student Tech Clash: *AI on Campus DE* (brief: [studentclash.reply.com](https://studentclash.reply.com/challenges/AI_on_Campus_DE.html); Reply's decks: [`docs/reply/`](docs/reply/)).
 
 Team and roles: [`docs/roles.md`](docs/roles.md) · decisions: [`docs/decisions.md`](docs/decisions.md).
 
