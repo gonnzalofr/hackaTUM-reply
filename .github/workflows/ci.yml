@@ -55,3 +55,27 @@ jobs:
           python-version: '3.12'
       - name: Byte-compile
         run: python -m compileall -q challenges/reply-ai-on-campus/makeathon/python/py
+
+  app:
+    name: App (pnpm check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup pnpm (version from package.json "packageManager")
+        uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      # Same steps as `pnpm check`, split so failures are easy to read.
+      - name: Lint
+        run: pnpm lint
+      - name: Type-check
+        run: pnpm typecheck
+      - name: Test
+        run: pnpm test
+      - name: Build
+        run: pnpm build
