@@ -5,7 +5,7 @@ Reference copies of hackaTUM 2026 challenge material, kept together for reading.
 | Folder | Challenge | Source | Synced |
 | --- | --- | --- | --- |
 | [huawei/](huawei/) | Huawei: Imagine What's NEXT. An app or system feature for OpenHarmony, HarmonyOS or Oniro | https://github.com/onirodeveloper/hackatum2026-challenge @ `fe23fc7` | 2026-11-27 |
-| [reply-ai-on-campus/](reply-ai-on-campus/) | Reply Student Tech Clash: AI on Campus DE. An AI solution for learning, teaching or assessment | https://studentclash.reply.com/challenges/AI_on_Campus_DE.html, the sample repo https://github.com/DataReply/makeathon @ `dfa8820`, and Reply's hackaTUM kickoff deck (`01_HackaTUM_2026_Pitch_Reply.pdf`, from the team) | 2026-11-27 |
+| [reply-ai-on-campus/](reply-ai-on-campus/) | Reply Student Tech Clash: AI on Campus DE. An AI solution for learning, teaching or assessment | https://studentclash.reply.com/challenges/AI_on_Campus_DE.html, the sample repo https://github.com/DataReply/makeathon @ `dfa8820`, Reply's hackaTUM kickoff deck (`01_HackaTUM_2026_Pitch_Reply.pdf`) and challenge deep dive (`02_Reply_DeepDive.pdf`, transcribed in `deep-dive.md`), both from the team | 2026-11-27 |
 | [jetbrains-mellum-privacy-gateway/](jetbrains-mellum-privacy-gateway/) | JetBrains: Mellum2 Privacy Gateway. A Docker gateway that masks secrets before code reaches a cloud LLM and restores them afterwards, scored on a hidden benchmark | https://github.com/ksnlk/mellum-privacy-gateway @ `9c4c4c4` | 2026-11-27 |
 
 ## Where to start
