@@ -48,11 +48,11 @@ export default function App() {
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <div>
             <h1 className="text-lg font-bold">Prove It</h1>
-            <p className="text-xs text-slate-500">Explain it. Get challenged. Know what you actually know.</p>
+            <p className="text-xs text-slate-500">You only know it if you can teach it. Set Kai straight.</p>
           </div>
           {health && (
             <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${health.demoMode ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900'}`}>
-              {health.demoMode ? 'Demo mode' : 'Live AI examiner'}
+              {health.demoMode ? 'Demo mode' : 'Live AI'}
             </span>
           )}
         </div>

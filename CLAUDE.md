@@ -9,8 +9,8 @@ Reply's decks for this event live in `docs/reply/` (reference only; never edit t
 - Who owns which role: `docs/roles.md`. Why things are the way they are: `docs/decisions.md`.
 - **User:** 2nd-semester TUM informatics student, the week before the GAD (Algorithms & Data Structures) exam.
 - **Problem:** they can run algorithms by hand but can't explain *why* they work; practice sheets only check final answers.
-- **Product, "Prove It":** the student explains a concept, an AI examiner checks the explanation against key claims the teaching team wrote, then asks one Socratic follow-up on the weakest link. It never gives the answer. Confidence is asked up front so we can show calibration ("do you know when you know?").
-- **Demo path:** pick confidence → submit the weak example → see the claim checklist plus a misconception → answer the follow-up → score rises → reflect → progress panel shows overconfidence → next question targets the misconception. Then run the strong example: no follow-up, and the next question is harder.
+- **Product, "Prove It" (Teach Kai frame):** the student learns by *teaching*. Kai, an AI study buddy, opens each round with a confidently wrong take (a planted misconception the teaching team wrote). The student has to set Kai straight. Behind Kai, a hidden grader checks the explanation against key claims the teaching team wrote; Kai then asks one confused follow-up about the weakest link. Kai never knows or gives the answer. Confidence is asked up front so we can show calibration ("do you know when you know?"), and we track whether the student spotted Kai's mistake unprompted.
+- **Demo path:** pick confidence 4 → send the weak reply (it agrees with Kai) → Kai's notes show the mistake reinforced plus the claim checklist → Kai doubles down with a case that doesn't fit → the student corrects Kai → the mistake is struck through, score rises → reflect → progress panel shows overconfidence → next question targets the misconception (Dijkstra + negative edges). Then send the strong reply: Kai's mistake is spotted at once, no follow-up, and the next question is harder (Bellman-Ford). Pinned by `tests/learning.test.ts` → "demo journey".
 - **Live URL:** `[pending: C]`
 
 ## Stack & commands
@@ -20,7 +20,7 @@ Reply's decks for this event live in `docs/reply/` (reference only; never edit t
 - **Dev:** `pnpm dev` (Vite on :5173 + API on :8797; Vite proxies `/api`)
 - **Verify all (run before every merge):** `pnpm check` = lint + typecheck + test + build (same steps as CI)
 - **Prod:** `pnpm build && pnpm start` (one Node process serves `dist/` and `/api`; respects `PORT`)
-- **Demo mode:** `DEMO_MODE=true` (the default) grades offline with keywords, so no AWS is needed. Set `DEMO_MODE=false` plus AWS credentials for the live examiner.
+- **Demo mode:** `DEMO_MODE=true` (the default) grades offline with keywords, so no AWS is needed. Set `DEMO_MODE=false` plus AWS credentials for the live AI (Kai + hidden grader).
 
 ## Module ownership
 Stay inside your directories. Ask the owner before touching theirs.
@@ -40,7 +40,7 @@ Stay inside your directories. Ask the owner before touching theirs.
 - UI and server import shared types and schemas from `src/types/contracts.ts` only.
 - **`src/mocks/questions.ts` is server-only.** It holds the answers. The UI gets `PublicQuestion`s from `GET /api/questions`. Never import it from `src/components` or `src/App.tsx`. (`pnpm build` + a grep of `dist/` for a claim text is the check.)
 - Keep all AWS/Bedrock calls in `server/`. Never put secrets in `VITE_*` vars, and never commit `.env`.
-- The model only classifies against our claims and phrases a follow-up. **Code decides** the score, whether there is a follow-up, evidence validity and leak replacement (`server/assess.ts`). Keep it that way; it is our "guardrails in code" story.
+- The model only classifies against our claims and phrases Kai's follow-up. **Code decides** the score, Kai's belief status, whether there is a follow-up and what it targets, evidence validity, leak replacement (key claims *and* misconception corrections), and what is revealed when (`server/assess.ts`). Kai's in-character reactions are derived from the assessment in the UI, never generated. Keep it that way; it is our "guardrails in code" story.
 - Every model failure must degrade to the offline grader (`source: "fallback"`), never to a blank screen.
 - Learner progress lives in `localStorage` (`useLearnerState`). Wrap storage access in try/catch.
 

@@ -1,19 +1,30 @@
 /**
- * One question round: CHALLENGE → ACTION → FEEDBACK → (follow-ups) → REFLECTION.
+ * One round of "Teach Kai": Kai opens with a wrong take → the learner rates confidence and
+ * explains → Kai reacts and asks a confused follow-up (max 2) → Kai's notes are revealed → reflection.
  * OWNER: Teammate B (flow) / D (demo affordances like example answers).
  */
-import { useState } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { ApiFailure, api } from '../lib/api'
 import { MAX_ANSWER_CHARS, type Assessment, type AttemptRecord, type PublicQuestion, type Turn } from '../types/contracts'
-import { ClaimList } from './ClaimList'
 import { ConfidencePicker } from './ConfidencePicker'
+import { KaiAvatar, KaiNotes } from './KaiNotes'
 
 type Phase = 'answer' | 'followup' | 'reflect'
 
 const SOURCE_NOTE: Record<Assessment['source'], string | null> = {
   live: null,
   demo: 'Offline demo grading (keyword-based).',
-  fallback: 'The AI examiner was unavailable, so this was graded offline (keyword-based).',
+  fallback: 'The AI was unavailable, so this was graded offline (keyword-based).',
+}
+
+/** Kai's in-character reaction. Derived in code from the assessment, so it can never leak an answer. */
+function kaiReaction(a: Assessment, prev: Assessment | undefined): string {
+  if (a.final && a.score === 1) return 'Ohh, that actually makes sense now. Thanks!'
+  if (a.final) return 'Okay… I’ll ask the tutor about the rest. Here’s what I wrote down.'
+  if (a.belief.status === 'reinforced') return 'Yes! I knew it.'
+  if (a.belief.status === 'corrected' && prev?.belief.status !== 'corrected') return 'Wait, really? So I had that wrong…'
+  if (a.score >= 0.5) return 'Okay, I think I’m getting there, but…'
+  return 'Hmm, I’m not sure I follow yet.'
 }
 
 export function Session({ question, onDone }: { question: PublicQuestion; onDone: (a: AttemptRecord) => void }) {
@@ -22,12 +33,13 @@ export function Session({ question, onDone }: { question: PublicQuestion; onDone
   const [draft, setDraft] = useState('')
   const [firstAnswer, setFirstAnswer] = useState('')
   const [turns, setTurns] = useState<Turn[]>([])
-  const [result, setResult] = useState<Assessment | null>(null)
-  const [firstScore, setFirstScore] = useState<number | null>(null)
+  /** One assessment per learner message, oldest first. */
+  const [history, setHistory] = useState<Assessment[]>([])
   const [reflection, setReflection] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const result = history.at(-1) ?? null
   const canSubmit = draft.trim().length > 0 && confidence !== null && !loading
 
   async function submit() {
@@ -39,12 +51,9 @@ export function Session({ question, onDone }: { question: PublicQuestion; onDone
     const answer = isFirst ? draft.trim() : firstAnswer
     try {
       const a = await api.assess({ questionId: question.id, answer, confidence, turns: nextTurns })
-      if (isFirst) {
-        setFirstAnswer(answer)
-        setFirstScore(a.score)
-      }
+      if (isFirst) setFirstAnswer(answer)
       setTurns(nextTurns)
-      setResult(a)
+      setHistory((h) => [...h, a])
       setDraft('')
       setPhase(a.final ? 'reflect' : 'followup')
     } catch (e) {
@@ -55,19 +64,25 @@ export function Session({ question, onDone }: { question: PublicQuestion; onDone
   }
 
   function finish() {
-    if (!result || confidence === null || firstScore === null) return
+    const first = history[0]
+    if (!result || !first || confidence === null) return
     onDone({
       questionId: question.id,
       conceptId: question.conceptId,
       difficulty: question.difficulty,
-      firstScore,
+      firstScore: first.score,
       finalScore: result.score,
       confidence,
-      misconceptionIds: result.misconceptions.map((m) => m.id),
+      spottedMistake: first.belief.status === 'corrected',
+      // Every misconception agreed with at any point this round, so the next question can confront it.
+      misconceptionIds: [...new Set(history.flatMap((a) => a.misconceptions.map((m) => m.id)))],
       reflection: reflection.trim() || null,
       ts: Date.now(),
     })
   }
+
+  const learnerMessages = [firstAnswer, ...turns.map((t) => t.answer)]
+  const first = history[0]
 
   return (
     <section className="space-y-5">
@@ -75,28 +90,50 @@ export function Session({ question, onDone }: { question: PublicQuestion; onDone
         <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">
           {question.conceptName} · Level {question.difficulty}
         </p>
-        <h2 className="mt-1 text-lg font-semibold text-pretty text-slate-900">{question.prompt}</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          <span className="font-medium text-slate-800">Exam question:</span> {question.prompt}
+        </p>
         <p className="mt-2 text-sm text-slate-500">
-          Explain it in your own words, as you would in an oral exam. The examiner will push on the weakest part of your reasoning. It
-          won’t give you the answer.
+          Kai, your study buddy, has this one wrong. Set Kai straight in your own words. Kai will ask about whatever still doesn’t
+          make sense, but Kai doesn’t know the answer, so you have to do the thinking.
         </p>
       </div>
+
+      <ol className="space-y-3" aria-label="Conversation with Kai" aria-live="polite">
+        <KaiBubble>{question.opening}</KaiBubble>
+        {history.map((a, i) => (
+          <Fragment key={i}>
+            <YouBubble>{learnerMessages[i]}</YouBubble>
+            <KaiBubble>
+              <span>{kaiReaction(a, history[i - 1])}</span>
+              {a.followUp && <span className="mt-1 block font-medium">{a.followUp}</span>}
+            </KaiBubble>
+          </Fragment>
+        ))}
+      </ol>
 
       {phase === 'answer' && (
         <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
           <ConfidencePicker value={confidence} onChange={setConfidence} />
-          <AnswerBox value={draft} onChange={setDraft} label="Your explanation" disabled={loading} />
+          <AnswerBox value={draft} onChange={setDraft} label="Your reply to Kai" disabled={loading} />
           {question.examples.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
               <span>Try an example:</span>
               {question.examples.map((ex) => (
                 <button key={ex.label} type="button" onClick={() => setDraft(ex.text)} className="rounded-full border border-slate-300 px-2.5 py-1 hover:border-indigo-400 hover:text-indigo-700">
-                  {ex.label} answer
+                  {ex.label} reply
                 </button>
               ))}
             </div>
           )}
           <SubmitRow canSubmit={canSubmit} loading={loading} onSubmit={submit} hint={confidence === null ? 'Pick a confidence level first.' : draft.trim() ? null : 'Write at least one sentence.'} />
+        </div>
+      )}
+
+      {phase === 'followup' && (
+        <div className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50 p-5">
+          <AnswerBox value={draft} onChange={setDraft} label={`Answer Kai (question ${turns.length + 1} of 2)`} disabled={loading} />
+          <SubmitRow canSubmit={canSubmit} loading={loading} onSubmit={submit} hint={draft.trim() ? null : 'Write at least one sentence.'} />
         </div>
       )}
 
@@ -108,41 +145,26 @@ export function Session({ question, onDone }: { question: PublicQuestion; onDone
       )}
 
       {result && (
-        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5" aria-live="polite">
-          <div className="flex items-baseline justify-between">
-            <h3 className="font-semibold text-slate-900">Examiner’s read of your reasoning</h3>
-            <span className="text-sm tabular-nums text-slate-500">
-              {result.claims.filter((c) => c.status === 'covered').length}/{result.claims.length} key ideas
-            </span>
-          </div>
-          <ClaimList claims={result.claims} />
-          {result.misconceptions.map((m) => (
-            <p key={m.id} className="rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-sm text-orange-900">
-              <span className="font-semibold">Watch out:</span> {m.text}
-            </p>
-          ))}
+        <div className="space-y-2">
+          <KaiNotes assessment={result} />
           {SOURCE_NOTE[result.source] && <p className="text-xs text-slate-500">{SOURCE_NOTE[result.source]}</p>}
         </div>
       )}
 
-      {phase === 'followup' && result?.followUp && (
-        <div className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50 p-5">
-          <p className="text-sm font-semibold text-indigo-900">
-            Examiner · follow-up {turns.length + 1}
-          </p>
-          <p className="text-base text-indigo-950">{result.followUp}</p>
-          <AnswerBox value={draft} onChange={setDraft} label="Your answer" disabled={loading} />
-          <SubmitRow canSubmit={canSubmit} loading={loading} onSubmit={submit} hint={draft.trim() ? null : 'Write at least one sentence.'} />
-        </div>
-      )}
-
-      {phase === 'reflect' && result && (
+      {phase === 'reflect' && result && first && (
         <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50 p-5">
           <p className="font-semibold text-emerald-900">
-            Round complete: {Math.round((firstScore ?? 0) * 100)}% on your first answer → {Math.round(result.score * 100)}% now.
+            Kai understood {Math.round(first.score * 100)}% after your first explanation → {Math.round(result.score * 100)}% now.
+          </p>
+          <p className="text-sm text-emerald-900">
+            {first.belief.status === 'corrected'
+              ? 'You spotted Kai’s mistake on your own.'
+              : first.belief.status === 'reinforced'
+                ? 'Your first reply went along with Kai’s mistake.'
+                : 'Your first reply didn’t address Kai’s mistake yet.'}
           </p>
           <label className="block text-sm text-emerald-900" htmlFor="reflection">
-            Reflection: what was missing or wrong in your first explanation?
+            Reflection: what did Kai’s questions make you realise was missing from your first explanation?
           </label>
           <textarea id="reflection" value={reflection} onChange={(e) => setReflection(e.target.value)} rows={2} className="w-full rounded-lg border border-emerald-300 bg-white p-2 text-sm" />
           <button type="button" onClick={finish} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">
@@ -151,6 +173,29 @@ export function Session({ question, onDone }: { question: PublicQuestion; onDone
         </div>
       )}
     </section>
+  )
+}
+
+function KaiBubble({ children }: { children: ReactNode }) {
+  return (
+    <li className="flex items-start gap-2">
+      <KaiAvatar />
+      <div className="min-w-0 max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-4 py-2.5 text-sm text-slate-800 shadow-sm ring-1 ring-slate-200">
+        <span className="sr-only">Kai: </span>
+        {children}
+      </div>
+    </li>
+  )
+}
+
+function YouBubble({ children }: { children: ReactNode }) {
+  return (
+    <li className="flex justify-end">
+      <p className="min-w-0 max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-tr-sm bg-indigo-600 px-4 py-2.5 text-sm text-white">
+        <span className="sr-only">You: </span>
+        {children}
+      </p>
+    </li>
   )
 }
 
@@ -165,7 +210,7 @@ function AnswerBox({ value, onChange, label, disabled }: { value: string; onChan
         maxLength={MAX_ANSWER_CHARS}
         rows={5}
         disabled={disabled}
-        className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
+        className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
       />
     </div>
   )
@@ -175,7 +220,7 @@ function SubmitRow({ canSubmit, loading, onSubmit, hint }: { canSubmit: boolean;
   return (
     <div className="flex items-center gap-3">
       <button type="button" onClick={onSubmit} disabled={!canSubmit} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300">
-        {loading ? 'Examiner is reading…' : 'Submit'}
+        {loading ? 'Kai is thinking…' : 'Send to Kai'}
       </button>
       {hint && !loading && <span className="text-xs text-slate-500">{hint}</span>}
     </div>
