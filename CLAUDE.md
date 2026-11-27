@@ -1,9 +1,9 @@
 # Project Guidelines (hackaTUM 2026 · Reply "AI on Campus DE")
 
-Brief and rubric: `challenges/reply-ai-on-campus/challenge.md` (Creativity 40%, Impact 20%, Technical 20%, Presentation 20%; 3-minute pitch).
-Reply's kickoff deck for this event: `challenges/reply-ai-on-campus/01_HackaTUM_2026_Pitch_Reply.pdf` (transcribed in `pitch-deck.md` next to it). Its track taglines are the language judges will listen for. We sit on **Assessment, "Show Your Reasoning, Not Just Your Output"**, and **Learning, "Don't Just Solve It. Learn It!"** (AI that helps "without taking over the thinking"). Use those phrases in the pitch.
-Ignore the PDF in `challenges/reply-ai-on-campus/makeathon/`: it is the TUM.ai Makeathon deck with a different brief and rubric.
-`challenges/` is read-only reference material. Never edit it or import from it.
+Brief and rubric: https://studentclash.reply.com/challenges/AI_on_Campus_DE.html (Creativity 40%, Impact 20%, Technical 20%, Presentation 20%; 3-minute pitch).
+Reply's decks for this event live in `docs/reply/` (reference only; never edit them):
+- `01_HackaTUM_2026_Pitch_Reply.pdf`, the kickoff deck. Its track taglines are the language judges will listen for. We sit on **Assessment, "Show Your Reasoning, Not Just Your Output"**, and **Learning, "Don't Just Solve It. Learn It!"** (AI that helps "without taking over the thinking"). Use those phrases in the pitch.
+- `02_Reply_DeepDive.pdf`, Reply's company intro plus the technical setup: AWS (Bedrock, SageMaker, Lambda, EC2 small/mid only with no GPUs, S3, DynamoDB, etc. in the team's region) and OpenRouter access. AI keys come from the Reply desk on Saturday, 9:00–20:00. Examples live in https://github.com/DataReply/makeathon. Never commit AWS keys or other secrets.
 
 ## Goal & primary demo journey
 - **User:** 2nd-semester TUM informatics student, the week before the GAD (Algorithms & Data Structures) exam.
@@ -33,7 +33,7 @@ Stay inside your directories. Ask the owner before touching theirs.
 - `src/types/contracts.ts` (contract change → ask A; UI + server must change together)
 - `vite.config.ts`, `vitest.config.ts`, `tsconfig*.json`, `.oxlintrc.json`, `index.html`, `src/main.tsx`
 - `.github/workflows/*`
-- `challenges/**` (reference only)
+- `docs/reply/**` (reference only)
 
 ## Interface, AI & fallback rules
 - UI and server import shared types and schemas from `src/types/contracts.ts` only.
