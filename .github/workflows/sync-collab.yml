@@ -1,0 +1,51 @@
+# Collaboration flow with the private copy gonnzalofr/hackaTUM-reply-collab:
+#   1. The friend works on their own branches in the copy — never on main.
+#      main in the copy is force-overwritten on every sync.
+#   2. The owner imports a friend branch as a single commit of their own,
+#      either with the "Import collab branch" workflow (import-collab.yml)
+#      or locally with scripts/import-collab.sh.
+#   3. The import merges into main here.
+#   4. This workflow pushes main back to the copy, so the friend can rebase.
+#
+# Requires the Actions secret COLLAB_DEPLOY_KEY: the private half of a
+# read-write deploy key on gonnzalofr/hackaTUM-reply-collab.
+name: Sync main to collab copy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-collab
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # The copy contains this file too; never run there.
+    if: github.repository == 'gonnzalofr/hackaTUM-reply'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up SSH deploy key
+        env:
+          COLLAB_DEPLOY_KEY: ${{ secrets.COLLAB_DEPLOY_KEY }}
+        run: |
+          if [ -z "$COLLAB_DEPLOY_KEY" ]; then
+            echo "::error::Secret COLLAB_DEPLOY_KEY is not set. Add the private deploy key for gonnzalofr/hackaTUM-reply-collab as the Actions secret COLLAB_DEPLOY_KEY on gonnzalofr/hackaTUM-reply."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$COLLAB_DEPLOY_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Push main to the copy
+        run: git push --force git@github.com:gonnzalofr/hackaTUM-reply-collab.git HEAD:refs/heads/main
