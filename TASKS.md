@@ -1,7 +1,7 @@
 # Hackathon Tasks: Prove It
 
 - **Demo URL:** `[pending: C]`
-- **Submission deadline:** `[CONFIRM with organisers: date + exact time]` (planning assumption: ~36 h event, Sunday morning)
+- **Submission deadline:** `[CONFIRM exact time with organisers]`. Reply's deck lists Munich as Nov 27–29, so the cutoff is Sunday 2026-11-29.
 - **Feature freeze:** `[deadline − 4 h]`
 - **Demo journey:** confidence 4 → weak example → claim checklist + misconception → answer follow-up → score ↑ → reflect → progress shows overconfidence → next question targets misconception · then strong example → no follow-up → harder question
 
@@ -14,7 +14,7 @@
 - [ ] Final −2 h: submitted + 60–90 s backup video recorded
 
 ## Active work (1 task per person)
-- **A (Integration / Pitch):** confirm rules + deadline (see Blockers); own the demo script; then draft the Level 1 story (problem, user, scenario, AI justification, evidence)
+- **A (Integration / Pitch):** confirm rules + deadline (see Blockers); own the demo script; then draft the Level 1 story (problem, user, scenario, AI justification, evidence), framed with the deck's Assessment tagline "Show Your Reasoning, Not Just Your Output" (`challenges/reply-ai-on-campus/pitch-deck.md`)
 - **B (UI):** walk the full journey in the browser, fix rough edges; add an "examiner is typing" state and a summary card after reflection
 - **C (Backend / Deploy):** run `npm run verify` from `challenges/reply-ai-on-campus/makeathon/typescript` with team AWS creds; confirm the Bedrock Mantle endpoint + model access in `eu-central-1`; flip `DEMO_MODE=false` locally; deploy (Render/Railway, Amplify as fallback)
 - **D (Content / QA):** grow the bank to 8 questions over 3 concepts (add one more concept, e.g. sorting lower bound or union-find); every question needs weak + strong examples that pass `tests/api.test.ts`

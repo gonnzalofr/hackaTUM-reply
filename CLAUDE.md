@@ -1,6 +1,7 @@
 # Project Guidelines (hackaTUM 2026 · Reply "AI on Campus DE")
 
 Brief and rubric: `challenges/reply-ai-on-campus/challenge.md` (Creativity 40%, Impact 20%, Technical 20%, Presentation 20%; 3-minute pitch).
+Reply's kickoff deck for this event: `challenges/reply-ai-on-campus/01_HackaTUM_2026_Pitch_Reply.pdf` (transcribed in `pitch-deck.md` next to it). Its track taglines are the language judges will listen for. We sit on **Assessment, "Show Your Reasoning, Not Just Your Output"**, and **Learning, "Don't Just Solve It. Learn It!"** (AI that helps "without taking over the thinking"). Use those phrases in the pitch.
 Ignore the PDF in `challenges/reply-ai-on-campus/makeathon/`: it is the TUM.ai Makeathon deck with a different brief and rubric.
 `challenges/` is read-only reference material. Never edit it or import from it.
 
