@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calibrationGap, calibrationLabel, recordAttempt, scoreClaims, selectNext, EMPTY_STATE } from '../src/lib/learning'
+import { calibrationGap, calibrationLabel, mistakesSpotted, recordAttempt, scoreClaims, selectNext, EMPTY_STATE } from '../src/lib/learning'
 import { PUBLIC_QUESTIONS } from '../server/app'
 import type { AttemptRecord } from '../src/types/contracts'
 
@@ -10,6 +10,7 @@ const attempt = (over: Partial<AttemptRecord>): AttemptRecord => ({
   firstScore: 0.33,
   finalScore: 0.67,
   confidence: 4,
+  spottedMistake: false,
   misconceptionIds: [],
   reflection: null,
   ts: 0,
@@ -54,5 +55,19 @@ describe('selectNext (adaptation)', () => {
     let s = EMPTY_STATE
     for (const q of PUBLIC_QUESTIONS) s = recordAttempt(s, attempt({ questionId: q.id, conceptId: q.conceptId, difficulty: q.difficulty, firstScore: 0.9, finalScore: q.id === 'hash-tombstone' ? 0.1 : 0.9 }))
     expect(selectNext(s, PUBLIC_QUESTIONS)).toEqual({ questionId: 'hash-tombstone', reason: 'review' })
+  })
+})
+
+describe('demo journey (CLAUDE.md → Demo path)', () => {
+  it('weak Q1 → overconfident → misconception-targeting Q2 → strong → harder Q3', () => {
+    expect(selectNext(EMPTY_STATE, PUBLIC_QUESTIONS)?.questionId).toBe('sp-dijkstra-pq')
+    // Round 1: agreed with Kai's "cheapest edge" belief, fixed it in the follow-up.
+    let s = recordAttempt(EMPTY_STATE, attempt({ questionId: 'sp-dijkstra-pq', difficulty: 1, confidence: 4, firstScore: 0.17, finalScore: 0.67, misconceptionIds: ['mc-edge-weight-key'] }))
+    expect(calibrationLabel(calibrationGap(s.attempts)!)).toBe('overconfident')
+    expect(selectNext(s, PUBLIC_QUESTIONS)).toEqual({ questionId: 'sp-dijkstra-negative', reason: 'targets-misconception' })
+    // Round 2: strong reply, Kai's mistake spotted unprompted.
+    s = recordAttempt(s, attempt({ questionId: 'sp-dijkstra-negative', difficulty: 2, firstScore: 1, finalScore: 1, spottedMistake: true }))
+    expect(selectNext(s, PUBLIC_QUESTIONS)).toEqual({ questionId: 'sp-bellman-ford', reason: 'harder-same-concept' })
+    expect(mistakesSpotted(s.attempts)).toEqual({ spotted: 1, total: 2 })
   })
 })

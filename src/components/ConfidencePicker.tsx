@@ -4,7 +4,7 @@ const LABELS = ['Guessing', 'Unsure', 'Partly', 'Fairly sure', 'Certain']
 export function ConfidencePicker({ value, onChange }: { value: number | null; onChange: (v: number) => void }) {
   return (
     <fieldset>
-      <legend className="text-sm font-medium text-slate-700">How sure are you that you can explain this?</legend>
+      <legend className="text-sm font-medium text-slate-700">How sure are you that you can set Kai straight?</legend>
       <div className="mt-2 grid grid-cols-5 gap-1">
         {LABELS.map((label, i) => {
           const v = i + 1

@@ -2,18 +2,25 @@
  * Assessment orchestrator: grader → guardrails in code → Assessment.
  * OWNER: Teammate C.
  *
+ * Frame: the learner is teaching Kai, an AI classmate who opened the round with a
+ * wrong belief (the question's `planted` misconception). Kai's follow-up is the
+ * Socratic question; Kai never knows the answer.
+ *
  * Guardrails (rules in code, not only in the prompt):
  *  1. Evidence check: a live "covered" verdict must quote the learner verbatim, else it drops to "partial".
- *  2. Follow-up policy: code decides IF there is a follow-up (missing claims + turn budget); the model only phrases it.
- *  3. Leak check: a follow-up that restates a key claim is replaced by our authored probe.
- *  4. Score is computed from claim statuses, never taken from the model.
+ *  2. Follow-up policy: code decides IF there is a follow-up (missing claims, a misconception the learner
+ *     agreed with, turn budget) and what it targets first; the model only phrases it.
+ *  3. Leak check: a follow-up that restates a key claim or a misconception's correction is replaced by our authored probe.
+ *  4. Score and Kai's belief status are computed in code from claim statuses, never taken from the model.
  *  5. Invalid model output → one retry → offline heuristic, flagged source="fallback".
+ *  6. Reveal policy: claim texts and corrections reach the client only once earned (covered/corrected) or the round is final.
  */
 import {
   MAX_FOLLOW_UPS,
   type AssessRequestSchema,
   type Assessment,
   type AssessmentSource,
+  type BeliefStatus,
   type Question,
 } from '../src/types/contracts'
 import { scoreClaims } from '../src/lib/learning'
@@ -102,27 +109,42 @@ export async function assess(q: Question, req: Req, deps: AssessDeps): Promise<A
     return { kc, status, evidence: r?.evidence ?? null }
   })
 
+  // Misconceptions the latest answer agreed with; the planted one first.
+  const endorsed = q.misconceptions
+    .filter((m) => raw.misconceptionIds.includes(m.id))
+    .sort((a, b) => Number(b.id === q.planted.misconceptionId) - Number(a.id === q.planted.misconceptionId))
+
+  // Guardrail 4: Kai's belief status is decided here, from statuses we already validated.
+  const planted = q.misconceptions.find((m) => m.id === q.planted.misconceptionId)!
+  const fixingClaim = claims.find((c) => c.kc.id === q.planted.correctedBy)!
+  const beliefStatus: BeliefStatus = endorsed.some((m) => m.id === planted.id)
+    ? 'reinforced'
+    : fixingClaim.status === 'covered'
+      ? 'corrected'
+      : 'unresolved'
+
   const allCovered = claims.every((c) => c.status === 'covered')
-  const final = allCovered || req.turns.length >= MAX_FOLLOW_UPS
+  const final = (allCovered && endorsed.length === 0) || req.turns.length >= MAX_FOLLOW_UPS
 
   // Guardrails 2 + 3: follow-up policy and leak check.
   let followUp: string | null = null
   if (!final) {
-    const target = claims.find((c) => c.status === 'missing') ?? claims.find((c) => c.status === 'partial')!
+    // Priority: a misconception the learner agreed with (Kai doubles down), then a missing claim, then a partial one.
+    const probes = [
+      ...endorsed.map((m) => m.probe),
+      ...claims.filter((c) => c.status === 'missing').map((c) => c.kc.probe),
+      ...claims.filter((c) => c.status === 'partial').map((c) => c.kc.probe),
+    ]
     const asked = new Set(req.turns.map((t) => t.followUp))
     const modelQ = raw.followUp?.trim() || null
-    const leaks = modelQ ? q.keyClaims.some((kc) => leaksClaim(modelQ, kc.text)) : false
-    followUp = modelQ && !leaks && !asked.has(modelQ) ? modelQ : target.kc.probe
-    if (asked.has(followUp)) {
-      const alt = claims.find((c) => c.status !== 'covered' && !asked.has(c.kc.probe))
-      followUp = alt ? alt.kc.probe : followUp
-    }
+    const secrets = [...q.keyClaims.map((kc) => kc.text), ...q.misconceptions.map((m) => m.correction)]
+    const leaks = modelQ ? secrets.some((text) => leaksClaim(modelQ, text)) : false
+    // Re-asking the top probe is fine if the learner dodged it; prefer a fresh one when there is one.
+    followUp = modelQ && !leaks && !asked.has(modelQ) ? modelQ : (probes.find((p) => !asked.has(p)) ?? probes[0])
     if (modelQ && leaks) deps.log?.({ event: 'followup_leak_replaced', questionId: q.id })
   }
 
-  const misconceptions = q.misconceptions
-    .filter((m) => raw.misconceptionIds.includes(m.id))
-    .map((m) => ({ id: m.id, text: m.text }))
+  const misconceptions = endorsed.map((m) => ({ id: m.id, text: m.text, correction: final ? m.correction : null }))
 
   const result: Assessment = {
     questionId: q.id,
@@ -133,6 +155,12 @@ export async function assess(q: Question, req: Req, deps: AssessDeps): Promise<A
       evidence,
       text: status === 'covered' || final ? kc.text : null,
     })),
+    belief: {
+      misconceptionId: planted.id,
+      text: planted.text,
+      status: beliefStatus,
+      correction: beliefStatus === 'corrected' || final ? planted.correction : null,
+    },
     misconceptions,
     followUp,
     final,
@@ -149,6 +177,7 @@ export async function assess(q: Question, req: Req, deps: AssessDeps): Promise<A
     score: result.score,
     statuses: result.claims.map((c) => `${c.claimId}:${c.status}`),
     misconceptions: misconceptions.map((m) => m.id),
+    belief: beliefStatus,
     final,
     latencyMs: result.meta.latencyMs,
     attempts,

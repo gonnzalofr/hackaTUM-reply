@@ -3,7 +3,8 @@ import { useCallback, useState } from 'react'
 import { LearnerStateSchema, type AttemptRecord, type LearnerState } from '../types/contracts'
 import { EMPTY_STATE, recordAttempt } from '../lib/learning'
 
-const KEY = 'prove-it:learner:v1'
+// v2: AttemptRecord gained `spottedMistake` (Teach Kai frame); v1 data is ignored.
+const KEY = 'prove-it:learner:v2'
 
 function load(): LearnerState {
   try {

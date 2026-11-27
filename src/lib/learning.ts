@@ -34,6 +34,14 @@ export function calibrationGap(attempts: AttemptRecord[]): number | null {
   return Math.round((sum / attempts.length) * 100) / 100
 }
 
+/**
+ * Rounds where the learner's FIRST answer already corrected Kai's planted belief.
+ * "Show your reasoning": spotting the mistake unprompted is the skill we want to see grow.
+ */
+export function mistakesSpotted(attempts: AttemptRecord[]): { spotted: number; total: number } {
+  return { spotted: attempts.filter((a) => a.spottedMistake).length, total: attempts.length }
+}
+
 export type CalibrationLabel = 'overconfident' | 'calibrated' | 'underconfident'
 export function calibrationLabel(gap: number): CalibrationLabel {
   if (gap > 0.2) return 'overconfident'
@@ -71,7 +79,7 @@ export interface NextPick {
 
 /**
  * Adaptation rule (Bonus 1), in priority order:
- *  1. Last attempt showed a misconception → an unseen question that targets it.
+ *  1. The learner agreed with a misconception at any point last round → an unseen question that targets it.
  *  2. Last first-score ≥ 0.8 → harder unseen question in the same concept.
  *  3. Last first-score < 0.5 → unseen question in same concept at same or lower level.
  *  4. Otherwise → unseen question from the weakest concept.
@@ -116,8 +124,8 @@ export function selectNext(state: LearnerState, bank: PublicQuestion[]): NextPic
 }
 
 export const NEXT_REASON_TEXT: Record<NextReason, string> = {
-  'targets-misconception': 'Picked to confront the misconception from your last answer.',
-  'harder-same-concept': 'You nailed it, so here is a harder one on the same topic.',
+  'targets-misconception': 'Picked because you went along with a mistake last round. Let’s make sure it’s gone.',
+  'harder-same-concept': 'You set Kai straight right away, so here is a harder one on the same topic.',
   'retry-same-level': 'Same topic, same level: let’s make it stick.',
   'weakest-concept': 'Switching to your weakest topic.',
   unseen: 'Starting with the basics.',

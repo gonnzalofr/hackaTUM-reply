@@ -18,6 +18,7 @@ export const PUBLIC_QUESTIONS: PublicQuestion[] = QUESTIONS.map((q) => ({
   conceptName: q.conceptName,
   difficulty: q.difficulty,
   prompt: q.prompt,
+  opening: q.opening,
   targetsMisconceptions: q.targetsMisconceptions,
   examples: q.examples,
   claims: q.keyClaims.map((c) => ({ id: c.id, label: c.label })),
