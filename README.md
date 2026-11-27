@@ -4,7 +4,7 @@
 
 hackaTUM 2026 · Reply Student Tech Clash: *AI on Campus DE* (brief: [`challenges/reply-ai-on-campus/challenge.md`](challenges/reply-ai-on-campus/challenge.md)).
 
-> **Status (2026-11-27):** the idea below is a scaffold, not the team's decision yet. We choose the direction and problem in [`docs/path-analysis.md`](docs/path-analysis.md); roles are in [`docs/roles.md`](docs/roles.md) and decisions in [`docs/decisions.md`](docs/decisions.md).
+Team and roles: [`docs/roles.md`](docs/roles.md) · decisions: [`docs/decisions.md`](docs/decisions.md).
 
 ## The problem
 Second-semester informatics students at TUM can often *run* an algorithm by hand (Dijkstra, Bellman-Ford, hashing) but can't explain *why* it works or when it breaks. Practice sheets and auto-graded quizzes only check final answers, so the gap stays invisible until the exam. Students also misjudge their own readiness: feeling sure is not the same as knowing.
