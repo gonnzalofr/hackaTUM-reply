@@ -6,6 +6,7 @@ Ignore the PDF in `challenges/reply-ai-on-campus/makeathon/`: it is the TUM.ai M
 `challenges/` is read-only reference material. Never edit it or import from it.
 
 ## Goal & primary demo journey
+- **Not confirmed by the team yet.** The direction and problem are being chosen in `docs/path-analysis.md`; the team is at **TU/e** (EE, Applied Physics and Mathematics), not TUM. Roles: `docs/roles.md`. Decisions: `docs/decisions.md`. Until the choice is recorded there, don't build features on the idea below.
 - **User:** 2nd-semester TUM informatics student, the week before the GAD (Algorithms & Data Structures) exam.
 - **Problem:** they can run algorithms by hand but can't explain *why* they work; practice sheets only check final answers.
 - **Product, "Prove It":** the student explains a concept, an AI examiner checks the explanation against key claims the teaching team wrote, then asks one Socratic follow-up on the weakest link. It never gives the answer. Confidence is asked up front so we can show calibration ("do you know when you know?").
