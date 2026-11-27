@@ -20,7 +20,7 @@ AI agents that each play one user profile let us try many learner paths and edge
 - Record the persona, the model and the prompt file, so a session can be re-run.
 - Use them to find bugs, confusing steps and paths we did not design for. Check every finding that changes the product against at least one real tester.
 
-**Persona fields:** programme and year (e.g. TU/e EE year 1), prior knowledge, goal and time pressure, attitude (anxious, overconfident, sceptical of AI), language level, accessibility needs, device.
+**Persona fields:** programme and semester (e.g. 2nd-semester informatics, a week before the GAD exam), prior knowledge, goal and time pressure, attitude (anxious, overconfident, sceptical of AI), language level, accessibility needs, device.
 
 | # | Date/time | Persona | Model + prompt file | Path taken | What happened | Issue found | Confirmed by a real tester? |
 |---|---|---|---|---|---|---|---|
