@@ -4,6 +4,8 @@
 
 hackaTUM 2026 · Reply Student Tech Clash: *AI on Campus DE* (brief: [studentclash.reply.com](https://studentclash.reply.com/challenges/AI_on_Campus_DE.html); Reply's decks: [`docs/reply/`](docs/reply/)).
 
+Team and roles: [`docs/roles.md`](docs/roles.md) · decisions: [`docs/decisions.md`](docs/decisions.md).
+
 ## The problem
 Second-semester informatics students at TUM can often *run* an algorithm by hand (Dijkstra, Bellman-Ford, hashing) but can't explain *why* it works or when it breaks. Practice sheets and auto-graded quizzes only check final answers, so the gap stays invisible until the exam. Students also misjudge their own readiness: feeling sure is not the same as knowing.
 

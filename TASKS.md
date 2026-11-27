@@ -1,7 +1,7 @@
 # Hackathon Tasks: Prove It
 
 - **Demo URL:** `[pending: C]`
-- **Submission deadline:** `[CONFIRM exact time with organisers]`. Reply's deck lists Munich as Nov 27–29, so the cutoff is Sunday 2026-11-29.
+- **Submission deadline:** Sunday 2026-11-29, **10:00** (hack.tum.de schedule; confirm with organisers). Project registration closes Saturday 10:00; pitches Sunday 10:15–12:30; finals and awards 14:00–16:30.
 - **Feature freeze:** `[deadline − 4 h]`
 - **Demo journey:** confidence 4 → weak example → claim checklist + misconception → answer follow-up → score ↑ → reflect → progress shows overconfidence → next question targets misconception · then strong example → no follow-up → harder question
 

@@ -3,9 +3,10 @@
 Brief and rubric: https://studentclash.reply.com/challenges/AI_on_Campus_DE.html (Creativity 40%, Impact 20%, Technical 20%, Presentation 20%; 3-minute pitch).
 Reply's decks for this event live in `docs/reply/` (reference only; never edit them):
 - `01_HackaTUM_2026_Pitch_Reply.pdf`, the kickoff deck. Its track taglines are the language judges will listen for. We sit on **Assessment, "Show Your Reasoning, Not Just Your Output"**, and **Learning, "Don't Just Solve It. Learn It!"** (AI that helps "without taking over the thinking"). Use those phrases in the pitch.
-- `02_Reply_DeepDive.pdf`, Reply's company intro plus the technical setup: AWS (Bedrock, SageMaker, Lambda, EC2 small/mid only with no GPUs, S3, DynamoDB, etc. in the team's region) and OpenRouter access. AI keys come from the Reply desk on Saturday, 9:00–20:00. Examples live in https://github.com/DataReply/makeathon. Never commit AWS keys or other secrets.
+- `02_Reply_DeepDive.pdf` (searchable transcription in `deep-dive.md`), Reply's company intro plus the technical setup: AWS (Bedrock, SageMaker, Lambda, EC2 small/mid only with no GPUs, S3, DynamoDB, etc. in the team's region) and OpenRouter access. AI keys come from the Reply desk on Saturday, 9:00–20:00. Examples live in https://github.com/DataReply/makeathon. Never commit AWS keys or other secrets.
 
 ## Goal & primary demo journey
+- Who owns which role: `docs/roles.md`. Why things are the way they are: `docs/decisions.md`.
 - **User:** 2nd-semester TUM informatics student, the week before the GAD (Algorithms & Data Structures) exam.
 - **Problem:** they can run algorithms by hand but can't explain *why* they work; practice sheets only check final answers.
 - **Product, "Prove It":** the student explains a concept, an AI examiner checks the explanation against key claims the teaching team wrote, then asks one Socratic follow-up on the weakest link. It never gives the answer. Confidence is asked up front so we can show calibration ("do you know when you know?").
