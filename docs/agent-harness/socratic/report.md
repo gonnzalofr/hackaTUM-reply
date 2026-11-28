@@ -12,7 +12,7 @@ Screen: "Socratic insights" on the teacher page (`src/features/teacher/SocraticR
 - **Demo:** the demo lecture adds a **simulated class of 30 students** (`server/socratic/examples/demo-class.ts`, deterministic), labelled on the screen; real answers are added on top.
 
 ## What the professor sees
-1. **Overview:** first-try accuracy (class average of each student's own share), finished / in progress / not started out of the roster, and how students spread (below 50%, 50–79%, 80% and above).
+1. **Overview:** first-try accuracy (class average of each student's own share), finished / in progress / not started out of the roster (as in the readiness overview: students who worked on this lecture, plus the simulated class on the demo lecture), and how students spread (below 50%, 50–79%, 80% and above).
 2. **Per topic:** first-try accuracy, struggled, found it easy, "I don't know" rate, median time between a student's first and last answer.
 3. **Most challenging questions** (lowest first-try accuracy, top 5) and the full list.
 4. **One question:** how the class answered (each option with the misconception behind it), the most common misconception with the professor's correction, after a wrong first try (fixed in the follow-ups / needed the answer after 3 / still working), and the suggestion.

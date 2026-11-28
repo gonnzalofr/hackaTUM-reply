@@ -2,6 +2,8 @@
  * Loads what the professor's Socratic report needs from the store, for the teacher routes.
  * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md).
  *
+ * - The roster matches the readiness overview: students active on this lecture (overlay or answer), plus the
+ *   simulated class on the demo lecture.
  * - Topics follow the published roadmap's order (else the order the professor's lessons were registered in).
  * - The demo lecture adds a SIMULATED class (examples/demo-class.ts), counted in `simulatedStudents` so the screen
  *   can label it; real students' answers come on top.
@@ -16,7 +18,15 @@ import { questionSuggestion, type QuestionSuggestion, type SlideExcerpt } from '
 export async function loadSocraticReport(store: DataStore, lectureId: string): Promise<SocraticReport | null> {
   const lessons = foundationalLessons(lectureId)
   if (lessons.length === 0) return null
-  const [roadmap, users, answers] = await Promise.all([store.getRoadmap(lectureId, 'published'), store.listUsers(), store.listAnswersForLecture(lectureId)])
+  const [roadmap, users, answers, overlays] = await Promise.all([
+    store.getRoadmap(lectureId, 'published'),
+    store.listUsers(),
+    store.listAnswersForLecture(lectureId),
+    store.listOverlaysForLecture(lectureId),
+  ])
+  // Same roster as the readiness overview: students who worked on this lecture (a progress overlay or an answer).
+  // There is no enrollment table, so activity on the teacher's lecture is the course boundary.
+  const active = new Set([...overlays.map((o) => o.studentId), ...answers.map((a) => a.studentId)])
   const titled = new Map(lessons.map((l) => [l.conceptId, l.name]))
   const nodes = roadmap
     ? roadmap.nodes.filter((n) => titled.has(n.id)).map((n) => ({ id: n.id, title: n.title }))
@@ -27,7 +37,7 @@ export async function loadSocraticReport(store: DataStore, lectureId: string): P
     nodes,
     lessons,
     answers: simulated ? [...simulatedClassAnswers(lectureId, lessons), ...answers] : answers,
-    roster: users.filter((u) => u.role === 'student').length + simulated,
+    roster: users.filter((u) => u.role === 'student' && active.has(u.id)).length + simulated,
     simulatedStudents: simulated,
   })
 }

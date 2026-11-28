@@ -44,7 +44,7 @@ describe('GET /api/lectures/:id/socratic-report', () => {
     expect(res.status).toBe(200)
     const report = (await res.json()) as SocraticReport
     expect(report.simulatedStudents).toBe(30)
-    expect(report.roster).toBe(31) // 30 simulated + Alex
+    expect(report.roster).toBe(30) // 30 simulated; Alex has not worked on this lecture, so he is not in the roster (as in readiness)
     expect(report.topics.map((t) => t.nodeId)).toEqual(precalcDemoLessons.map((l) => l.conceptId))
     expect(JSON.stringify(report)).not.toMatch(/sim-\d\d|student-alex/) // class level only
   })
