@@ -6,27 +6,29 @@ All IDs, chapter timestamps, and interactive lab keys below match [`public/visua
 
 ---
 
-## 1. The Golden Rule: Choosing the Right Modality
+## 1. The Golden Rule: Interactive-First Visuals (Design Decision §E)
 
-Every concept exists in **three forms**. Pick the modality that matches what the student needs *right now* in their session:
+> **Active App Rule (settled 2026-11-28, `docs/discuss/2026-11-28-design.md` §E + Claude Council review):** Inside live tutor sessions (`VisualCard`), Vitruvian **always renders the interactive lab** (no `<video>` player in chat, enforced by CI). This guarantees that whenever the tutor coaches *"drag $h$ toward $0$"* or *"press Animate"*, the exact control is on screen immediately. All 10 pre-rendered Manim Community `.mp4` animations remain intact in `public/visuals/clips/` for the **pitch deck**, **demo video**, and a **future v2** explicit `presentation: 'lab' | 'animation'` option.
 
-| Modality | Use it when… | Avoid it when… | Typical duration |
+Every concept pairs a **0 ms interactive lab** (with built-in `▶ Animate` sweep on the 4 Pre-Calculus demo labs) with a **pre-rendered Manim pitch clip** and a **3-step focus arc** (`focusStep`):
+
+| Instrument | Where it is used | Purpose | Typical duration |
 |---|---|---|---|
-| **Manim Animation** (`video`) | The student is seeing the geometric idea for the **first time**, needs a crisp big-picture narrative, or has a mental-model gap ("I know the formula, not *why* it works"). | They already get the story and just need to test edge cases or build muscle memory. | 15–20 s (or jump to one 5 s chapter) |
-| **Interactive Lab** (`interactive`) | The student holds a **specific misconception** or needs to **predict & test** ("What happens if $h \to 0$?", "What happens when $\det(A) = 0$?", "Can a rotation have a real eigenvector?"). | They have no idea what the axes or colors mean yet (show 1 chapter of the Manim clip first). | 1–2 min guided experiment |
-| **Side-by-Side** (`split`) | The student is **revising right before class** or bridging an abstract algebraic definition directly to a parameter slider. | Narrow mobile viewports (< 1024 px); prefer switching tabs sequentially there. | 2–3 min |
-| **Pre-Lecture Check → Teach Kai** | Immediately **after** the visual step, to confirm the student can articulate the *why* in their own words without looking at the animation. | Before the student has basic vocabulary for the concept (causes frustration instead of productive struggle). | 1–3 min |
+| **Interactive Lab + `▶ Animate`** (`interactive`) | **Tutor chat (`VisualCard`) & `/visuals` hub (default)** | Student manipulates sliders, runs the 60 fps `▶ Animate` sweep, tests lecture/exam presets, and predicts edge cases ("What happens as $h \to 0$?", "What if we redefine $g(1)$?"). | 1–2 min guided experiment |
+| **Focus Step Banner** (`focusStep`) | **Tutor chat (`VisualCard` header)** | Displays the cued step's title, key formula, and `"Look for:"` insight above the interactive lab so tutor references land immediately. | Instant cue |
+| **Pre-rendered Manim Clip** (`public/visuals/clips/*.mp4`) | **Pitch deck, demo video, offline asset bank** | Crisp 15–19 s 3Blue1Brown-style narrative reveal for non-interactive presentations and future v2 video-mode support. | 15–19 s |
+| **Check → Socratic Mode** (`ask_check` → `socratic`) | **Immediately after the visual step** | Confirms understanding with one applied check, then invites the student to consolidate in Socratic mode. | 1–3 min |
 
 ---
 
-## 2. Standard 5-Minute Pre-Lecture Session Pattern
+## 2. Standard Pre-Lecture Visual Tutor Loop
 
-Whether driven by a student manually or orchestrated by the **Agent Harness** (`Visual` → `Socratic`), run every pre-lecture concept through this 4-beat loop:
+Orchestrated by the **Agent Harness** (`visual` mode → `socratic` mode):
 
-1. **Frame the lecturer's goal (15 s):** Show *why* this concept matters for the upcoming lecture (`asset.lectureTarget` + `asset.professorGoal`).
-2. **Watch the mental model (20 s):** Play the Manim clip (or jump straight to the relevant chapter `startSec`). Pause on the key formula pill.
-3. **Predict → Tweak in the Interactive Lab (90 s):** Give the student **one concrete micro-experiment** (see Section 3 & 4 below)—never just "play around". Always ask them to predict the outcome before dragging the slider.
-4. **Lock it in (60 s):** Answer the module's **Pre-Lecture Sanity Check** (or hand off to **Teach Kai / Socratic** so the student explains the concept back in their own words), then mark the concept **Ready**.
+1. **Introduce the motivating question:** Frame *why* the concept matters for the upcoming lecture (`asset.lectureTarget` + `asset.professorGoal`). Optionally ask a `predict` check before showing the lab.
+2. **Open the Interactive Lab at an instructive extreme (`show_visual`):** Seed `params` (e.g., `h: 1.5` or `delta: 0.6`) and set `focusStep` so the `"Look for:"` banner highlights the target idea.
+3. **Point & Animate / Drag:** Tell the student which exact slider, preset, or `▶ Animate` button to use and what to watch in the live HUD readout.
+4. **Verify & Hand Off (`ask_check` → Socratic):** Ask one applied `ask_check` targeting a real misconception. Once it lands with real confidence, offer Socratic mode as the natural next step.
 
 ---
 

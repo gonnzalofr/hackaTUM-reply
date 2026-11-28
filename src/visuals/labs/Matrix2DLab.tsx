@@ -120,7 +120,7 @@ export function Matrix2DLab({ initialParams }: { initialParams?: Matrix2DLabPara
         </div>
       </div>
 
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+      <div className="space-y-3 rounded-card bg-card p-3.5 surface-ring">
         <div className="flex flex-wrap gap-1.5">
           {PRESETS.map((p) => (
             <button
@@ -130,7 +130,7 @@ export function Matrix2DLab({ initialParams }: { initialParams?: Matrix2DLabPara
                 setMat(p.m)
                 setT(1)
               }}
-              className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-sky-400 hover:text-sky-700"
+              className="rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-text-secondary surface-ring transition duration-160 ease-out hover:bg-selected hover:text-foreground"
             >
               {p.label}
             </button>
@@ -138,19 +138,19 @@ export function Matrix2DLab({ initialParams }: { initialParams?: Matrix2DLabPara
         </div>
 
         <label className="block text-xs">
-          <div className="flex justify-between font-medium text-slate-700">
+          <div className="flex justify-between font-medium text-text-secondary">
             <span>Morph interpolation t (I → A)</span>
-            <span className="font-mono text-slate-500">{Math.round(t * 100)}%</span>
+            <span className="font-mono text-muted-foreground">{Math.round(t * 100)}%</span>
           </div>
-          <input type="range" min={0} max={1} step={0.02} value={t} onChange={(e) => setT(Number(e.target.value))} className="mt-1 w-full accent-sky-600" />
+          <input type="range" min={0} max={1} step={0.02} value={t} onChange={(e) => setT(Number(e.target.value))} className="mt-1 w-full accent-primary" />
         </label>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {(['a (îₓ)', 'b (ĵₓ)', 'c (îᵧ)', 'd (ĵᵧ)'] as const).map((label, idx) => (
             <label key={label} className="block text-xs">
-              <div className="flex justify-between font-mono text-slate-700">
+              <div className="flex justify-between font-mono text-text-secondary">
                 <span>{label}</span>
-                <span>{mat[idx].toFixed(2)}</span>
+                <span className="text-muted-foreground">{mat[idx].toFixed(2)}</span>
               </div>
               <input
                 type="range"
@@ -159,7 +159,7 @@ export function Matrix2DLab({ initialParams }: { initialParams?: Matrix2DLabPara
                 step={0.05}
                 value={mat[idx]}
                 onChange={(e) => updateEntry(idx as 0 | 1 | 2 | 3, Number(e.target.value))}
-                className="mt-1 w-full accent-indigo-600"
+                className="mt-1 w-full accent-primary"
               />
             </label>
           ))}

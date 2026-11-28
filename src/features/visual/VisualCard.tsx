@@ -1,19 +1,22 @@
 /**
- * show_visual: renders the scene named by `ShowVisualUi` (shared/modes/visual.ts) with the Visual Hub's own
- * components (src/visuals/). `kind: 'asset'` opens the clip cued to `focusStep`; `kind: 'lab'`, or any scene given
- * `params`, opens the interactive lab with the model's `params` forwarded to it. A bad scene or bad params degrade to a message,
- * never a blank transcript.
+ * show_visual: renders the interactive lab named by `ShowVisualUi` (shared/modes/visual.ts) inside Vitruvian's
+ * Linear-style card chrome (Section E: always interactive lab in tutor chat, never a passive `<video>`).
+ * Both `kind: 'asset'` and `kind: 'lab'` map directly to the asset's interactive lab with `ui.params` forwarded,
+ * and `focusStep` renders a compact "Look for" cue banner with clickable focus steps above the obsidian math stage.
  */
 import { useEffect, useState } from 'react'
 import { ShowVisualUiSchema, type ShowVisualUi } from '@shared/modes/visual'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
+import { Eye } from 'lucide-react'
+import { Button } from '../../components/ui/button'
+import { Card } from '../../components/ui/card'
+import { Tag } from '../../components/ui/chip'
+import { cn } from '../../lib/utils'
 import { JsonCard } from '../session/JsonCard'
 import type { ToolCardProps } from '../session/types'
 import type { AnyLabParams } from '../../visuals/labParams'
 import { InteractiveLab } from '../../visuals/labs/InteractiveLab'
-import { opensLab } from './scene-params'
 import { fetchVisualManifest, type VisualAsset, type VisualManifest } from '../../visuals/types'
-import { VisualResourceCard } from '../../visuals/VisualResourceCard'
 
 let manifestPromise: Promise<VisualManifest> | null = null
 function loadManifest(): Promise<VisualManifest> {
@@ -29,7 +32,9 @@ function findAsset(m: VisualManifest, ui: ShowVisualUi): VisualAsset | undefined
 }
 
 const Notice = ({ children }: { children: string }) => (
-  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">{children}</div>
+  <Card className="px-3 py-2.5 text-muted-foreground text-sm" role="status">
+    {children}
+  </Card>
 )
 
 export function VisualCard(props: ToolCardProps) {
@@ -60,18 +65,82 @@ export function SceneView({ ui }: { ui: ShowVisualUi }) {
   const labParams = ui.params && Object.keys(ui.params).length > 0 ? (ui.params as AnyLabParams) : undefined
   return (
     <ErrorBoundary fallback={<Notice>{`The visual "${ui.title}" could not be drawn.`}</Notice>}>
-      {labParams ? (
-        <div className="space-y-2 rounded-xl border border-sky-200 bg-white p-4">
-          <p className="text-xs font-semibold text-sky-700">{ui.title}</p>
-          <InteractiveLab labId={asset.interactiveLab} initialParams={labParams} />
-        </div>
-      ) : (
-        <VisualResourceCard
-          asset={asset}
-          initialChapterId={ui.focusStep}
-          initialMode={opensLab(ui) ? 'interactive' : 'video'}
-        />
-      )}
+      <InteractiveVisualCard asset={asset} initialFocusStep={ui.focusStep} labParams={labParams} />
     </ErrorBoundary>
+  )
+}
+
+/** Pure synchronous card body (also directly unit-testable for lab-only / zero-`<video>` enforcement). */
+export function InteractiveVisualCard({
+  asset,
+  initialFocusStep,
+  labParams,
+}: {
+  asset: VisualAsset
+  initialFocusStep?: string
+  labParams?: AnyLabParams
+}) {
+  const initialChapter =
+    (initialFocusStep ? asset.chapters.find((c) => c.id === initialFocusStep) : undefined) ?? asset.chapters[0]
+  const [activeStepId, setActiveStepId] = useState<string | undefined>(initialChapter?.id)
+  const activeStep = asset.chapters.find((c) => c.id === activeStepId) ?? initialChapter
+
+  return (
+    <Card className="gap-3 p-3" data-viz-card={asset.id} data-viz-mode="interactive">
+      {/* Header: course tag, scene title, key formula */}
+      <header className="min-w-0 space-y-1 px-0.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <Tag className="font-mono">{asset.courseCode}</Tag>
+          <h3 className="min-w-0 truncate font-semibold text-foreground text-sm">{asset.title}</h3>
+        </div>
+        <p className="flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
+          <span>Interactive lab</span>
+          <span aria-hidden className="text-text-quaternary">
+            ·
+          </span>
+          <span className="truncate font-mono text-text-secondary">{asset.keyFormula}</span>
+        </p>
+      </header>
+
+      {/* Focus step selector and "Look for" cue */}
+      {asset.chapters.length > 0 && activeStep && (
+        <div className="space-y-2 rounded-lg bg-card p-2 surface-ring">
+          <div className="flex flex-wrap items-center gap-0.5" role="tablist" aria-label="Focus steps">
+            {asset.chapters.map((ch, idx) => {
+              const selected = ch.id === activeStep.id
+              return (
+                <Button
+                  key={ch.id}
+                  variant="ghost"
+                  size="xs"
+                  role="tab"
+                  aria-selected={selected}
+                  data-viz-focus-step={ch.id}
+                  onClick={() => setActiveStepId(ch.id)}
+                  className={cn(selected && 'bg-selected text-foreground surface-ring hover:bg-selected')}
+                >
+                  <span className={cn('font-mono tabular-nums', selected ? 'text-muted-foreground' : 'text-text-quaternary')}>
+                    {idx + 1}
+                  </span>
+                  {ch.title}
+                </Button>
+              )
+            })}
+          </div>
+          <p className="flex gap-2 px-1 text-sm text-text-secondary leading-relaxed">
+            <Eye aria-hidden className="mt-[3px] size-3.5 shrink-0 text-muted-foreground" />
+            <span>
+              <span className="font-medium text-foreground">Look for:</span> {activeStep.note}
+              {activeStep.formula ? (
+                <span className="ml-1.5 font-mono text-muted-foreground text-xs">{activeStep.formula}</span>
+              ) : null}
+            </span>
+          </p>
+        </div>
+      )}
+
+      {/* Always-dark obsidian interactive math stage */}
+      <InteractiveLab labId={asset.interactiveLab} initialParams={labParams} />
+    </Card>
   )
 }

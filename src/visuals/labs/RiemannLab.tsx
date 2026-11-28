@@ -103,16 +103,18 @@ export function RiemannLab({ initialParams }: { initialParams?: RiemannLabParams
         </div>
       </div>
 
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+      <div className="space-y-3 rounded-card bg-card p-3.5 surface-ring">
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-medium text-slate-600">Sample rule:</span>
+          <span className="font-medium text-muted-foreground">Sample rule:</span>
           {(['left', 'mid', 'right'] as Rule[]).map((r) => (
             <button
               key={r}
               type="button"
               onClick={() => setRule(r)}
-              className={`rounded-md border px-2.5 py-1 font-medium capitalize ${
-                rule === r ? 'border-sky-500 bg-sky-50 text-sky-800' : 'border-slate-200 bg-slate-50 text-slate-700'
+              className={`rounded-md px-2.5 py-1 font-medium capitalize transition duration-160 ease-out ${
+                rule === r
+                  ? 'bg-primary/15 text-link ring-1 ring-primary/50'
+                  : 'bg-accent text-text-secondary surface-ring hover:bg-selected hover:text-foreground'
               }`}
             >
               {r}
@@ -122,18 +124,18 @@ export function RiemannLab({ initialParams }: { initialParams?: RiemannLabParams
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-xs">
-            <div className="flex justify-between font-medium text-slate-700">
+            <div className="flex justify-between font-medium text-text-secondary">
               <span>Rectangles n</span>
-              <span className="font-mono text-slate-500">{n} (Δt = {dx.toFixed(3)})</span>
+              <span className="font-mono text-muted-foreground">{n} (Δt = {dx.toFixed(3)})</span>
             </div>
-            <input type="range" min={2} max={60} step={1} value={n} onChange={(e) => setN(Number(e.target.value))} className="mt-1 w-full accent-teal-600" />
+            <input type="range" min={2} max={60} step={1} value={n} onChange={(e) => setN(Number(e.target.value))} className="mt-1 w-full accent-primary" />
           </label>
           <label className="block text-xs">
-            <div className="flex justify-between font-medium text-slate-700">
+            <div className="flex justify-between font-medium text-text-secondary">
               <span>Upper limit b</span>
-              <span className="font-mono text-slate-500">{upperB.toFixed(2)}</span>
+              <span className="font-mono text-muted-foreground">{upperB.toFixed(2)}</span>
             </div>
-            <input type="range" min={0.8} max={4.6} step={0.1} value={upperB} onChange={(e) => setUpperB(Number(e.target.value))} className="mt-1 w-full accent-violet-600" />
+            <input type="range" min={0.8} max={4.6} step={0.1} value={upperB} onChange={(e) => setUpperB(Number(e.target.value))} className="mt-1 w-full accent-primary" />
           </label>
         </div>
       </div>

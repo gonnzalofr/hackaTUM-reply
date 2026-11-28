@@ -84,8 +84,10 @@ export function EigenProjLab({ initialParams }: { initialParams?: EigenProjLabPa
         <button
           type="button"
           onClick={() => setMode('eigen')}
-          className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-            mode === 'eigen' ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+          className={`rounded-md px-3 py-1.5 text-xs font-medium transition duration-160 ease-out ${
+            mode === 'eigen'
+              ? 'bg-primary text-primary-foreground'
+              : 'bg-accent text-text-secondary surface-ring hover:bg-selected hover:text-foreground'
           }`}
         >
           1. Eigenvector Sweep (Av = λv)
@@ -93,8 +95,10 @@ export function EigenProjLab({ initialParams }: { initialParams?: EigenProjLabPa
         <button
           type="button"
           onClick={() => setMode('projection')}
-          className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-            mode === 'projection' ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+          className={`rounded-md px-3 py-1.5 text-xs font-medium transition duration-160 ease-out ${
+            mode === 'projection'
+              ? 'bg-primary text-primary-foreground'
+              : 'bg-accent text-text-secondary surface-ring hover:bg-selected hover:text-foreground'
           }`}
         >
           2. Orthogonal Projection (e ⊥ u)
@@ -193,15 +197,17 @@ export function EigenProjLab({ initialParams }: { initialParams?: EigenProjLabPa
       </div>
 
       {mode === 'eigen' ? (
-        <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+        <div className="space-y-3 rounded-card bg-card p-3.5 surface-ring">
           <div className="flex flex-wrap gap-1.5">
             {allPresets.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => setPresetId(p.id)}
-                className={`rounded-md border px-2.5 py-1 font-mono text-[11px] ${
-                  presetId === p.id ? 'border-sky-500 bg-sky-50 font-semibold text-sky-800' : 'border-slate-200 bg-slate-50 text-slate-700'
+                className={`rounded-md px-2.5 py-1 font-mono text-[11px] transition duration-160 ease-out ${
+                  presetId === p.id
+                    ? 'bg-primary/15 font-medium text-link ring-1 ring-primary/50'
+                    : 'bg-accent text-text-secondary surface-ring hover:bg-selected hover:text-foreground'
                 }`}
               >
                 {p.label}
@@ -209,35 +215,35 @@ export function EigenProjLab({ initialParams }: { initialParams?: EigenProjLabPa
             ))}
           </div>
           <label className="block text-xs">
-            <div className="flex justify-between font-medium text-slate-700">
-              <span>Sweep test direction θ (try 45° and 135° on Symmetric!)</span>
-              <span className="font-mono text-slate-500">{angleDeg}°</span>
+            <div className="flex justify-between font-medium text-text-secondary">
+              <span>Sweep test direction θ (try 45° and 135° on Symmetric)</span>
+              <span className="font-mono text-muted-foreground">{angleDeg}°</span>
             </div>
-            <input type="range" min={0} max={360} step={1} value={angleDeg} onChange={(e) => setAngleDeg(Number(e.target.value))} className="mt-1 w-full accent-emerald-600" />
+            <input type="range" min={0} max={360} step={1} value={angleDeg} onChange={(e) => setAngleDeg(Number(e.target.value))} className="mt-1 w-full accent-primary" />
           </label>
         </div>
       ) : (
-        <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-3">
+        <div className="grid gap-3 rounded-card bg-card p-3.5 surface-ring sm:grid-cols-3">
           <label className="block text-xs">
-            <div className="flex justify-between font-medium text-slate-700">
+            <div className="flex justify-between font-medium text-text-secondary">
               <span>Subspace angle u</span>
-              <span className="font-mono text-slate-500">{uDeg}°</span>
+              <span className="font-mono text-muted-foreground">{uDeg}°</span>
             </div>
-            <input type="range" min={-80} max={80} step={2} value={uDeg} onChange={(e) => setUDeg(Number(e.target.value))} className="mt-1 w-full accent-sky-600" />
+            <input type="range" min={-80} max={80} step={2} value={uDeg} onChange={(e) => setUDeg(Number(e.target.value))} className="mt-1 w-full accent-primary" />
           </label>
           <label className="block text-xs">
-            <div className="flex justify-between font-medium text-slate-700">
+            <div className="flex justify-between font-medium text-text-secondary">
               <span>vₓ</span>
-              <span className="font-mono text-slate-500">{vx.toFixed(1)}</span>
+              <span className="font-mono text-muted-foreground">{vx.toFixed(1)}</span>
             </div>
-            <input type="range" min={-2.5} max={2.5} step={0.1} value={vx} onChange={(e) => setVx(Number(e.target.value))} className="mt-1 w-full accent-violet-600" />
+            <input type="range" min={-2.5} max={2.5} step={0.1} value={vx} onChange={(e) => setVx(Number(e.target.value))} className="mt-1 w-full accent-primary" />
           </label>
           <label className="block text-xs">
-            <div className="flex justify-between font-medium text-slate-700">
+            <div className="flex justify-between font-medium text-text-secondary">
               <span>vᵧ</span>
-              <span className="font-mono text-slate-500">{vy.toFixed(1)}</span>
+              <span className="font-mono text-muted-foreground">{vy.toFixed(1)}</span>
             </div>
-            <input type="range" min={-2.2} max={2.4} step={0.1} value={vy} onChange={(e) => setVy(Number(e.target.value))} className="mt-1 w-full accent-violet-600" />
+            <input type="range" min={-2.2} max={2.4} step={0.1} value={vy} onChange={(e) => setVy(Number(e.target.value))} className="mt-1 w-full accent-primary" />
           </label>
         </div>
       )}

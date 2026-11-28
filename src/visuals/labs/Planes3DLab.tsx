@@ -15,9 +15,9 @@ interface Vec3 {
 const MATH_FONT = "'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif"
 
 const PLANE_COLORS = [
-  { name: 'P₁', stroke: '#58C4DD', fill: '#58C4DD', activeCls: 'border-sky-400 bg-sky-50 text-sky-800' },
-  { name: 'P₂', stroke: '#5CD0B3', fill: '#5CD0B3', activeCls: 'border-teal-400 bg-teal-50 text-teal-800' },
-  { name: 'P₃', stroke: '#FC6255', fill: '#FC6255', activeCls: 'border-rose-400 bg-rose-50 text-rose-800' },
+  { name: 'P₁', stroke: '#58C4DD', fill: '#58C4DD' },
+  { name: 'P₂', stroke: '#5CD0B3', fill: '#5CD0B3' },
+  { name: 'P₃', stroke: '#FC6255', fill: '#FC6255' },
 ] as const
 
 interface PlanePreset {
@@ -573,19 +573,19 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
       </div>
 
       {/* Step-by-step component inspector */}
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-        <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/80 p-2.5">
+      <div className="space-y-3 rounded-card bg-card p-3.5 surface-ring">
+        <div className="space-y-2 rounded-lg bg-surface-2 p-2.5 surface-ring">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-700">
+            <span className="text-xs font-medium text-text-secondary">
               Inspect components one by one
-              {currentStepDef && <span className="ml-2 font-normal text-slate-500">— {currentStepDef.desc}</span>}
+              {currentStepDef && <span className="ml-2 font-normal text-muted-foreground">— {currentStepDef.desc}</span>}
             </span>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 disabled={activeStep === 1}
                 onClick={() => applyStep(activeStep ? Math.max(1, activeStep - 1) : 1)}
-                className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                className="rounded-md bg-accent px-2 py-0.5 text-[11px] font-medium text-text-secondary surface-ring hover:bg-selected hover:text-foreground disabled:opacity-40"
               >
                 ← Prev
               </button>
@@ -593,7 +593,7 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
                 type="button"
                 disabled={activeStep === 3}
                 onClick={() => applyStep(activeStep ? Math.min(3, activeStep + 1) : 3)}
-                className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                className="rounded-md bg-accent px-2 py-0.5 text-[11px] font-medium text-text-secondary surface-ring hover:bg-selected hover:text-foreground disabled:opacity-40"
               >
                 Next →
               </button>
@@ -606,24 +606,26 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
                 key={s.step}
                 type="button"
                 onClick={() => applyStep(s.step)}
-                className={`rounded-md border px-2.5 py-1 text-xs font-medium ${
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition duration-160 ease-out ${
                   activeStep === s.step
-                    ? 'border-sky-500 bg-sky-50 text-sky-800'
-                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                    ? 'bg-primary/15 text-link ring-1 ring-primary/50'
+                    : 'bg-accent text-text-secondary surface-ring hover:bg-selected hover:text-foreground'
                 }`}
               >
                 {s.label}
               </button>
             ))}
-            <span className="mx-1 text-xs text-slate-300">|</span>
+            <span className="mx-1 text-xs text-text-quaternary">|</span>
             <button
               type="button"
               onClick={() => {
                 setActiveStep(null)
                 setShowLines((v) => !v)
               }}
-              className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
-                showLines ? 'border-amber-400 bg-amber-50 text-amber-800' : 'border-slate-200 bg-white text-slate-500'
+              className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition duration-160 ease-out ${
+                showLines
+                  ? 'bg-yellow/15 text-warning-foreground ring-1 ring-yellow/40'
+                  : 'bg-accent/50 text-muted-foreground hover:text-foreground'
               }`}
             >
               Lines
@@ -634,8 +636,10 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
                 setActiveStep(null)
                 setShowSolution((v) => !v)
               }}
-              className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
-                showSolution ? 'border-amber-400 bg-amber-50 text-amber-800' : 'border-slate-200 bg-white text-slate-500'
+              className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition duration-160 ease-out ${
+                showSolution
+                  ? 'bg-yellow/15 text-warning-foreground ring-1 ring-yellow/40'
+                  : 'bg-accent/50 text-muted-foreground hover:text-foreground'
               }`}
             >
               Point x*
@@ -643,8 +647,8 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
             <button
               type="button"
               onClick={() => setShowAxes((v) => !v)}
-              className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
-                showAxes ? 'border-slate-400 bg-slate-100 text-slate-800' : 'border-slate-200 bg-white text-slate-500'
+              className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition duration-160 ease-out ${
+                showAxes ? 'bg-selected text-foreground surface-ring' : 'bg-accent/50 text-muted-foreground hover:text-foreground'
               }`}
             >
               Axes
@@ -652,8 +656,8 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
             <button
               type="button"
               onClick={() => setShowGrid((v) => !v)}
-              className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
-                showGrid ? 'border-slate-400 bg-slate-100 text-slate-800' : 'border-slate-200 bg-white text-slate-500'
+              className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition duration-160 ease-out ${
+                showGrid ? 'bg-selected text-foreground surface-ring' : 'bg-accent/50 text-muted-foreground hover:text-foreground'
               }`}
             >
               Grid
@@ -672,7 +676,7 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
                   setRhs([...p.rhs] as Vec3Arr)
                   applyStep(3)
                 }}
-                className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-sky-400 hover:bg-sky-50 hover:text-sky-800"
+                className="rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-text-secondary surface-ring transition duration-160 ease-out hover:bg-selected hover:text-foreground"
               >
                 {p.label}
               </button>
@@ -686,7 +690,7 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
               setElev(24)
               setZoom(1)
             }}
-            className="rounded-md border border-slate-200 px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-50"
+            className="rounded-md bg-accent px-2.5 py-1 text-xs text-muted-foreground surface-ring hover:bg-selected hover:text-foreground"
           >
             Reset camera
           </button>
@@ -694,7 +698,7 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
 
         <div className="grid gap-3 sm:grid-cols-3">
           {([0, 1, 2] as const).map((i) => (
-            <div key={i} className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+            <div key={i} className="rounded-lg bg-surface-2 p-2.5 surface-ring">
               <div className="mb-1 flex items-center justify-between gap-1 text-xs">
                 <div className="flex items-center gap-1">
                   <button
@@ -707,8 +711,10 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
                         return next
                       })
                     }}
-                    className={`rounded border px-1.5 py-0.5 text-[11px] font-semibold ${
-                      visible[i] ? PLANE_COLORS[i].activeCls : 'border-slate-300 bg-white text-slate-400 line-through'
+                    className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
+                      visible[i]
+                        ? 'bg-primary/15 text-link ring-1 ring-primary/40'
+                        : 'bg-accent text-muted-foreground line-through'
                     }`}
                   >
                     {PLANE_COLORS[i].name}
@@ -716,13 +722,13 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
                   <button
                     type="button"
                     onClick={() => soloPlane(i)}
-                    className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] text-slate-500 hover:border-sky-400 hover:text-sky-700"
+                    className="rounded-md bg-accent px-1.5 py-0.5 text-[10px] text-muted-foreground surface-ring hover:bg-selected hover:text-foreground"
                     title={`Show only ${PLANE_COLORS[i].name}`}
                   >
                     Solo
                   </button>
                 </div>
-                <span className="font-mono text-[11px] text-slate-600">b{i + 1} = {rhs[i].toFixed(1)}</span>
+                <span className="font-mono text-[11px] text-muted-foreground">b{i + 1} = {rhs[i].toFixed(1)}</span>
               </div>
               <input
                 type="range"
@@ -738,7 +744,7 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
                     return next
                   })
                 }}
-                className="w-full accent-sky-600"
+                className="w-full accent-primary"
               />
             </div>
           ))}

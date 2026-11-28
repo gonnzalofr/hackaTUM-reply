@@ -505,17 +505,17 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
         </div>
       </div>
 
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+      <div className="space-y-3 rounded-card bg-card p-3.5 surface-ring">
         {/* Step-by-step component reveal */}
-        <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/80 p-2.5">
+        <div className="space-y-2 rounded-lg bg-surface-2 p-2.5 surface-ring">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-700">Inspect components one by one</span>
+            <span className="text-xs font-medium text-text-secondary">Inspect components one by one</span>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 disabled={activeStep === 1}
                 onClick={() => applyStep(activeStep ? Math.max(1, activeStep - 1) : 1)}
-                className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                className="rounded-md bg-accent px-2 py-0.5 text-[11px] font-medium text-text-secondary surface-ring hover:bg-selected hover:text-foreground disabled:opacity-40"
               >
                 ← Prev
               </button>
@@ -523,7 +523,7 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
                 type="button"
                 disabled={activeStep === 4}
                 onClick={() => applyStep(activeStep ? Math.min(4, activeStep + 1) : 4)}
-                className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                className="rounded-md bg-accent px-2 py-0.5 text-[11px] font-medium text-text-secondary surface-ring hover:bg-selected hover:text-foreground disabled:opacity-40"
               >
                 Next →
               </button>
@@ -535,16 +535,16 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
                 key={s.step}
                 type="button"
                 onClick={() => applyStep(s.step)}
-                className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
+                className={`rounded-md px-2 py-0.5 text-xs font-medium transition duration-160 ease-out ${
                   activeStep === s.step
-                    ? 'border-sky-500 bg-sky-50 text-sky-800'
-                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                    ? 'bg-primary/15 text-link ring-1 ring-primary/50'
+                    : 'bg-accent text-text-secondary surface-ring hover:bg-selected hover:text-foreground'
                 }`}
               >
                 {s.label}
               </button>
             ))}
-            <span className="mx-1 text-xs text-slate-300">|</span>
+            <span className="mx-1 text-xs text-text-quaternary">|</span>
             {[
               { label: 'Surface', on: showSurface, toggle: () => setShowSurface((v) => !v) },
               { label: 'x-slice', on: showXSlice, toggle: () => setShowXSlice((v) => !v) },
@@ -559,8 +559,10 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
                   setActiveStep(null)
                   item.toggle()
                 }}
-                className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
-                  item.on ? 'border-slate-400 bg-slate-100 text-slate-800' : 'border-slate-200 bg-white text-slate-400'
+                className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition duration-160 ease-out ${
+                  item.on
+                    ? 'bg-selected text-foreground surface-ring'
+                    : 'bg-accent/50 text-muted-foreground hover:text-foreground'
                 }`}
               >
                 {item.label}
@@ -576,8 +578,10 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
                 key={id}
                 type="button"
                 onClick={() => setSurfaceId(id)}
-                className={`rounded-md border px-2.5 py-1 text-xs font-medium ${
-                  surfaceId === id ? 'border-sky-500 bg-sky-50 text-sky-800' : 'border-slate-200 bg-slate-50 text-slate-700'
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition duration-160 ease-out ${
+                  surfaceId === id
+                    ? 'bg-primary/15 text-link ring-1 ring-primary/50'
+                    : 'bg-accent text-text-secondary surface-ring hover:bg-selected hover:text-foreground'
                 }`}
               >
                 {PRESET_SURFACES[id].label}
@@ -586,8 +590,10 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
             <button
               type="button"
               onClick={() => setSurfaceId('expr')}
-              className={`rounded-md border px-2.5 py-1 text-xs font-medium ${
-                surfaceId === 'expr' ? 'border-sky-500 bg-sky-50 text-sky-800' : 'border-slate-200 bg-slate-50 text-slate-700'
+              className={`rounded-md px-2.5 py-1 text-xs font-medium transition duration-160 ease-out ${
+                surfaceId === 'expr'
+                  ? 'bg-primary/15 text-link ring-1 ring-primary/50'
+                  : 'bg-accent text-text-secondary surface-ring hover:bg-selected hover:text-foreground'
               }`}
             >
               Custom f(x, y)
@@ -601,26 +607,26 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
               setElev(28)
               setZoom(1)
             }}
-            className="rounded-md border border-slate-200 px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-50"
+            className="rounded-md bg-accent px-2.5 py-1 text-xs text-muted-foreground surface-ring hover:bg-selected hover:text-foreground"
           >
             Reset camera
           </button>
         </div>
 
         {surfaceId === 'expr' && (
-          <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+          <div className="space-y-2 rounded-lg bg-surface-2 p-2.5 surface-ring">
             <label className="block text-xs">
-              <span className="font-medium text-slate-700">Safe 3D expression z = f(x, y)</span>
+              <span className="font-medium text-text-secondary">Safe 3D expression z = f(x, y)</span>
               <input
                 type="text"
                 value={exprInput}
                 onChange={(e) => setExprInput(e.target.value)}
                 placeholder="sin(1.4*x)*cos(1.4*y) + 1.2"
-                className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-800 focus:border-sky-500 focus:outline-none"
+                className="mt-1 w-full rounded-md border border-input bg-card px-2.5 py-1.5 font-mono text-xs text-foreground placeholder:text-text-quaternary focus:border-ring focus:outline-none"
               />
             </label>
             {compiledExpr.error && (
-              <p className="text-[11px] font-medium text-rose-600">Expression error: {compiledExpr.error}</p>
+              <p className="text-[11px] font-medium text-destructive-foreground">Expression error: {compiledExpr.error}</p>
             )}
             <div className="flex flex-wrap gap-1.5">
               {EXPR_EXAMPLES.map((ex) => (
@@ -628,7 +634,7 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
                   key={ex.label}
                   type="button"
                   onClick={() => setExprInput(ex.expr)}
-                  className="rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-600 hover:border-sky-400 hover:text-sky-700"
+                  className="rounded-md bg-accent px-2 py-0.5 text-[11px] text-muted-foreground surface-ring hover:bg-selected hover:text-foreground"
                 >
                   {ex.label}
                 </button>
@@ -639,9 +645,9 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-xs">
-            <div className="flex justify-between font-medium text-slate-700">
+            <div className="flex justify-between font-medium text-text-secondary">
               <span>Point x₀</span>
-              <span className="font-mono text-slate-500">{x0.toFixed(2)}</span>
+              <span className="font-mono text-muted-foreground">{x0.toFixed(2)}</span>
             </div>
             <input
               type="range"
@@ -650,13 +656,13 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
               step={0.05}
               value={x0}
               onChange={(e) => setX0(Number(e.target.value))}
-              className="mt-1 w-full accent-teal-600"
+              className="mt-1 w-full accent-primary"
             />
           </label>
           <label className="block text-xs">
-            <div className="flex justify-between font-medium text-slate-700">
+            <div className="flex justify-between font-medium text-text-secondary">
               <span>Point y₀</span>
-              <span className="font-mono text-slate-500">{y0.toFixed(2)}</span>
+              <span className="font-mono text-muted-foreground">{y0.toFixed(2)}</span>
             </div>
             <input
               type="range"
@@ -665,7 +671,7 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
               step={0.05}
               value={y0}
               onChange={(e) => setY0(Number(e.target.value))}
-              className="mt-1 w-full accent-rose-500"
+              className="mt-1 w-full accent-primary"
             />
           </label>
         </div>

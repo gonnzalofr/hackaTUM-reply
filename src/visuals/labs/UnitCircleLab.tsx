@@ -131,7 +131,7 @@ export function UnitCircleLab({ initialParams }: { initialParams?: UnitCircleLab
       </div>
 
       {/* Controls */}
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+      <div className="space-y-3 rounded-card bg-card p-3.5 surface-ring">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-1.5">
             {presets.map((p) => (
@@ -142,7 +142,7 @@ export function UnitCircleLab({ initialParams }: { initialParams?: UnitCircleLab
                   setPlaying(false)
                   setThetaDeg(p.deg)
                 }}
-                className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs text-slate-700 hover:border-sky-400 hover:text-sky-700"
+                className="rounded-md bg-accent px-2.5 py-1 font-mono text-xs text-text-secondary surface-ring transition duration-160 ease-out hover:bg-selected hover:text-foreground"
               >
                 {p.label}
               </button>
@@ -151,17 +151,21 @@ export function UnitCircleLab({ initialParams }: { initialParams?: UnitCircleLab
           <button
             type="button"
             onClick={() => setPlaying((p) => !p)}
-            className="rounded-md bg-slate-900 px-3 py-1 text-xs font-semibold text-white hover:bg-slate-800"
+            className={`rounded-md px-3 py-1 text-xs font-medium transition duration-160 ease-out ${
+              playing
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-accent text-foreground surface-ring hover:bg-selected'
+            }`}
           >
-            {playing ? 'Pause sweep' : 'Animate θ'}
+            {playing ? '■ Pause sweep' : '▶ Animate θ'}
           </button>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-xs">
-            <div className="flex justify-between font-medium text-slate-700">
+            <div className="flex justify-between font-medium text-text-secondary">
               <span>Angle θ</span>
-              <span className="font-mono text-slate-500">{thetaDeg.toFixed(0)}°</span>
+              <span className="font-mono text-muted-foreground">{thetaDeg.toFixed(0)}°</span>
             </div>
             <input
               type="range"
@@ -173,13 +177,13 @@ export function UnitCircleLab({ initialParams }: { initialParams?: UnitCircleLab
                 setPlaying(false)
                 setThetaDeg(Number(e.target.value))
               }}
-              className="mt-1 w-full accent-sky-600"
+              className="mt-1 w-full accent-primary"
             />
           </label>
           <label className="block text-xs">
-            <div className="flex justify-between font-medium text-slate-700">
+            <div className="flex justify-between font-medium text-text-secondary">
               <span>Modulus r = |z|</span>
-              <span className="font-mono text-slate-500">{radius.toFixed(2)}</span>
+              <span className="font-mono text-muted-foreground">{radius.toFixed(2)}</span>
             </div>
             <input
               type="range"
@@ -188,7 +192,7 @@ export function UnitCircleLab({ initialParams }: { initialParams?: UnitCircleLab
               step={0.05}
               value={radius}
               onChange={(e) => setRadius(Number(e.target.value))}
-              className="mt-1 w-full accent-sky-600"
+              className="mt-1 w-full accent-primary"
             />
           </label>
         </div>

@@ -109,14 +109,14 @@ export interface InteractiveLabConfig {
  */
 export const LAB_PARAM_DOCS: Record<InteractiveLabId, string> = {
   'function-machine':
-    '`fnId` (`quad`, `x2`, `cubic`, `sin`, `linear`, `custom`), `expr` (safe 1D math string when `custom`), `x` (-2.8..2.8), `showSlopeRegime` (boolean), `showVerticalLine` (boolean)',
+    '`fnId` (`quad` = ½x²−1, `x2` = x², `cubic`, `sin`, `linear`, `custom`), `expr` (safe 1D math string when `custom`), `x` (-2.8..2.8), `showSlopeRegime` (UI: "Slope regime"), `showVerticalLine` (UI: "Vertical-line test"); button: "▶ Animate x"',
   'secant-interval':
-    '`fnId` (`x2`, `cubic`, `sin`, `sqrt`), `a` (first endpoint), `b` (second endpoint), `showChordGap` (boolean)',
+    '`fnId` (`x2` = x², `cubic`, `sin`, `sqrt`), `a` (first endpoint), `b` (second endpoint), `showChordGap` (UI: "Gap"); buttons: "▶ Animate b → a", "Exam Q1: [1, 3]", "Zero avg: [−2, 2]", "Swap a ↔ b"',
   'limits-approach':
-    '`preset` (`hole`, `secant-quotient`, `sinc`, `jump`), `delta` (0.001..1.2 distance from c), `showBothSides` (boolean), `overrideValue` (number | null to redefine isolated g(c))',
-  'unit-circle': '`thetaDeg` (-360..360), `radius` (0.3..1.4)',
+    '`preset` (`hole` = (x²−1)/(x−1), `secant-quotient` = [(2+h)²−4]/h, `sinc` = sin(x)/x, `jump` = "Jump step at c = 1"), `delta` (0.001..1.2 distance from c), `showBothSides` (UI: "Both sides"), `overrideValue` (number | null, UI: "Redefine g(c)"); button: "▶ Animate δ → 0"',
+  'unit-circle': '`thetaDeg` (-360..360), `radius` (0.3..1.4); button: "▶ Animate θ"',
   derivative:
-    '`fnId` (`cubic`, `x2`, `quad`, `sin`, `exp`, `custom`), `customCoeffs` `[c0,c1,c2,c3]`, `x0` (-2.2..2.5), `h` (0.002..2.0), `showDeriv` (boolean)',
+    '`fnId` (`cubic`, `x2` = x², `quad` = 0.45x²+0.3, `sin`, `exp`, `custom`), `customCoeffs` `[c0,c1,c2,c3]`, `x0` (-2.2..2.5), `h` (0.002..2.0), `showDeriv` (UI: "Show f\'(x)"); button: "▶ Animate h → 0"',
   riemann: '`n` (2..60), `rule` (`left`, `mid`, `right`), `upperB`, `customCoeffs` `[c0,c1,c2,c3]`',
   'surface-3d':
     '`surfaceId` (`gaussian`, `bowl`, `saddle`, `expr`), `expr` (safe 2D math string), `x0`, `y0`, `azim`, `elev`, `zoom`',
