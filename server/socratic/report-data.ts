@@ -11,15 +11,20 @@
  */
 import type { ReportCohort } from '../../shared/modes/socratic'
 import type { DataStore } from '../db/ports'
+import { loadPlan } from './authoring/store'
 import { simulatedClassAnswers, SIMULATED_STUDENTS } from './examples/demo-class'
+import { precalcDemoLessons } from './examples/precalc-demo'
 import { DEMO_LECTURE_ID, foundationalLessons } from './foundational'
 import { buildSocraticReport, type SocraticReport } from './report'
 import { questionSuggestion, type QuestionSuggestion, type SlideExcerpt } from './suggestion'
 
 export async function loadSocraticReport(store: DataStore, lectureId: string, requested?: ReportCohort): Promise<SocraticReport | null> {
+  await loadPlan(lectureId).catch((err: Error) => console.warn('lesson plan not loaded:', err.message))
   const lessons = foundationalLessons(lectureId)
   if (lessons.length === 0) return null
-  const demoClassAvailable = lectureId === DEMO_LECTURE_ID
+  // The simulated class was built for the hand-written demo questions: a professor's own plan replaces it.
+  const handWritten = new Set(precalcDemoLessons.flatMap((l) => l.pool.map((q) => q.id)))
+  const demoClassAvailable = lectureId === DEMO_LECTURE_ID && lessons.every((l) => l.pool.every((q) => handWritten.has(q.id)))
   const cohort: ReportCohort = demoClassAvailable ? (requested ?? 'simulated') : 'students'
   const roadmap = await store.getRoadmap(lectureId, 'published')
   const titled = new Map(lessons.map((l) => [l.conceptId, l.name]))

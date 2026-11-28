@@ -34,11 +34,11 @@ function getClient(): AnthropicBedrock {
   return client
 }
 
-async function structured<S extends z.ZodType>(
+export async function structured<S extends z.ZodType>(
   system: string,
   user: string,
   schema: S,
-  opts: { effort: 'low' | 'medium' | 'high'; maxTokens: number },
+  opts: { effort: 'low' | 'medium' | 'high'; maxTokens: number; timeoutMs?: number },
 ): Promise<z.infer<S>> {
   const res = await getClient().messages.parse(
     {
@@ -48,7 +48,7 @@ async function structured<S extends z.ZodType>(
       output_config: { format: zodOutputFormat(schema), effort: opts.effort },
       messages: [{ role: 'user', content: user }],
     },
-    { timeout: env.llmTimeoutMs, maxRetries: 0 },
+    { timeout: opts.timeoutMs ?? env.llmTimeoutMs, maxRetries: 0 },
   )
   if (res.stop_reason === 'refusal') throw new Error('model refused')
   if (!res.parsed_output) throw new Error(`unparseable output (stop_reason=${res.stop_reason})`)
