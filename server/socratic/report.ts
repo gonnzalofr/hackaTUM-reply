@@ -10,7 +10,7 @@
  *     estimate (85% sweet spot) reached moderate/high frustration; "found it easy" = every first try on the topic right.
  *   - Question-quality flags (item analysis) are left for later: docs/socratic-to-revise.md, "Later".
  */
-import type { QuestionStats, SocraticReport, TopicStats, OptionShare } from '../../shared/modes/socratic'
+import type { QuestionStats, ReportCohort, SocraticReport, TopicStats, OptionShare } from '../../shared/modes/socratic'
 import type { AnswerRow } from '../db/ports'
 import { engagementFrom } from './engagement'
 import type { Mcq } from './followup'
@@ -75,6 +75,8 @@ export function buildSocraticReport(input: {
   /** Students in the class (real + simulated). */
   roster: number
   simulatedStudents?: number
+  cohort?: ReportCohort
+  demoClassAvailable?: boolean
 }): SocraticReport {
   const lessonOf = new Map(input.lessons.map((l) => [l.conceptId, l]))
   const nodes = input.nodes.filter((n) => lessonOf.has(n.id))
@@ -231,6 +233,8 @@ export function buildSocraticReport(input: {
 
   return {
     lectureId: input.lectureId,
+    cohort: input.cohort ?? 'students',
+    demoClassAvailable: input.demoClassAvailable ?? false,
     roster: input.roster,
     simulatedStudents: input.simulatedStudents ?? 0,
     participation,

@@ -104,9 +104,20 @@ export interface TopicStats {
   medianMinutes: number | null
 }
 
+/**
+ * Whose answers a report counts. The two are NEVER mixed: the simulated demo class is public, deterministic seed data,
+ * so adding real answers to it would let anyone subtract it and recover one or two real students' answers.
+ */
+export const REPORT_COHORTS = ['students', 'simulated'] as const
+export type ReportCohort = (typeof REPORT_COHORTS)[number]
+
 export interface SocraticReport {
   lectureId: string
+  cohort: ReportCohort
+  /** true when this lecture also has a simulated demo class to switch to. */
+  demoClassAvailable: boolean
   roster: number
+  /** Students in the report that are simulated: all of them in the 'simulated' cohort, 0 otherwise. */
   simulatedStudents: number
   participation: { completed: number; started: number; notStarted: number; foundationalQuestions: number }
   firstTry: {

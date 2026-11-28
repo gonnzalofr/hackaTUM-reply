@@ -6,6 +6,7 @@ import { RoadmapEdgeSchema, RoadmapNodeSchema, type RoadmapEdge, type RoadmapNod
 import { lectureAccess, requireTeacher } from '../auth'
 import type { DocumentKind, DocumentRow } from '../db/ports'
 import { loadQuestionSuggestion, loadSocraticReport } from '../socratic/report-data'
+import { REPORT_COHORTS } from '../../shared/modes/socratic'
 import type { AppEnv, RouteFactory } from './index'
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -15,6 +16,8 @@ const DOCUMENT_KINDS = ['slides', 'textbook', 'exam'] as const satisfies readonl
 function publicDocument({ storageKey: _storageKey, ...rest }: DocumentRow) {
   return rest
 }
+
+const CohortSchema = z.enum(REPORT_COHORTS).optional()
 
 const PublishSchema = z
   .object({ nodes: z.array(RoadmapNodeSchema).min(1), edges: z.array(RoadmapEdgeSchema) })
@@ -157,7 +160,9 @@ export const teacherRoutes: RouteFactory = ({ store, ingestDocument }) => {
   app.get('/lectures/:id/socratic-report', async (c) => {
     const access = await lectureAccess(store, c.get('user'), c.req.param('id'))
     if (!access.ok) return c.json({ error: access.error }, access.status)
-    const report = await loadSocraticReport(store, access.lecture.id)
+    const cohort = CohortSchema.safeParse(c.req.query('cohort'))
+    if (!cohort.success) return c.json({ error: 'invalid_input', message: `"cohort" must be one of ${REPORT_COHORTS.join(', ')}` }, 400)
+    const report = await loadSocraticReport(store, access.lecture.id, cohort.data)
     if (!report) return c.json({ error: 'not_found', message: 'this lecture has no foundational questions yet' }, 404)
     return c.json(report)
   })
@@ -166,7 +171,9 @@ export const teacherRoutes: RouteFactory = ({ store, ingestDocument }) => {
   app.post('/lectures/:id/socratic-report/questions/:questionId/suggestion', async (c) => {
     const access = await lectureAccess(store, c.get('user'), c.req.param('id'))
     if (!access.ok) return c.json({ error: access.error }, access.status)
-    const out = await loadQuestionSuggestion(store, access.lecture.id, c.req.param('questionId'))
+    const cohort = CohortSchema.safeParse(c.req.query('cohort'))
+    if (!cohort.success) return c.json({ error: 'invalid_input', message: `"cohort" must be one of ${REPORT_COHORTS.join(', ')}` }, 400)
+    const out = await loadQuestionSuggestion(store, access.lecture.id, c.req.param('questionId'), cohort.data)
     if ('error' in out) return c.json({ error: out.error }, out.error === 'not_found' ? 404 : 409)
     return c.json(out.suggestion)
   })

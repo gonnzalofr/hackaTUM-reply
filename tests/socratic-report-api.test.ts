@@ -29,7 +29,7 @@ function setup(lectureId: string) {
   })
   const call = (user: User, method: string, path: string) =>
     app.request(path, { method, headers: { 'X-User-Id': user.id, 'Content-Type': 'application/json' }, body: method === 'POST' ? '{}' : undefined })
-  return { call }
+  return { call, store }
 }
 
 afterEach(() => {
@@ -38,15 +38,57 @@ afterEach(() => {
 })
 
 describe('GET /api/lectures/:id/socratic-report', () => {
-  it('gives the teacher the class report, with the simulated demo class labelled', async () => {
+  it('gives the teacher the simulated demo class by default, labelled as such', async () => {
     const { call } = setup(DEMO_LECTURE_ID)
     const res = await call(teacher, 'GET', `/api/lectures/${DEMO_LECTURE_ID}/socratic-report`)
     expect(res.status).toBe(200)
     const report = (await res.json()) as SocraticReport
     expect(report.simulatedStudents).toBe(30)
-    expect(report.roster).toBe(30) // 30 simulated; Alex has not worked on this lecture, so he is not in the roster (as in readiness)
+    expect(report).toMatchObject({ cohort: 'simulated', demoClassAvailable: true, roster: 30 })
     expect(report.topics.map((t) => t.nodeId)).toEqual(precalcDemoLessons.map((l) => l.conceptId))
     expect(JSON.stringify(report)).not.toMatch(/sim-\d\d|student-alex/) // class level only
+  })
+
+  it('never mixes the demo class with real students: a small real cohort stays private on the demo lecture', async () => {
+    const { call, store } = setup(DEMO_LECTURE_ID)
+    const { id: sessionId } = await store.getOrCreateSession({ userId: alex.id, lectureId: DEMO_LECTURE_ID, kind: 'student', mode: 'socratic' })
+    const q = precalcDemoLessons[0].pool[0]
+    await store.saveAnswerWithResult(
+      {
+        sessionId,
+        studentId: alex.id,
+        lectureId: DEMO_LECTURE_ID,
+        nodeId: q.conceptId,
+        toolUseId: 'real-1',
+        mode: 'socratic',
+        questionKind: 'ask_socratic',
+        correct: false,
+        confidence: 70,
+        dontKnow: false,
+        studentText: null,
+        meta: { source: 'foundational', questionId: q.id, stem: q.stem, pickedLabel: q.options[0].text, misconceptionId: 'fx-plus-h-adds', difficulty: 3 },
+      },
+      { sessionId, role: 'user', mode: 'socratic', modelId: null, content: [{ type: 'text', text: 'answer' }], uiPayload: null, status: 'complete' } as never,
+    )
+    const get = async (query: string) => (await (await call(teacher, 'GET', `/api/lectures/${DEMO_LECTURE_ID}/socratic-report${query}`)).json()) as SocraticReport
+    const statsOf = (r: SocraticReport) => r.questions.find((x) => x.questionId === q.id)!
+
+    const real = await get('?cohort=students')
+    expect(real).toMatchObject({ cohort: 'students', simulatedStudents: 0, roster: 1 })
+    expect(statsOf(real)).toMatchObject({ answered: 1, hidden: true, options: null, correctRate: null, topMisconception: null })
+    expect(real.questions.every((x) => x.hidden)).toBe(true)
+    expect(real.firstTry.classAverage).toBeNull()
+    expect(real.hardest).toEqual([])
+
+    // the demo class is unchanged by the real answer, so there is nothing to subtract
+    const demo = await get('')
+    const empty = setup(DEMO_LECTURE_ID)
+    const before = (await (await empty.call(teacher, 'GET', `/api/lectures/${DEMO_LECTURE_ID}/socratic-report`)).json()) as SocraticReport
+    expect(demo).toEqual(before)
+
+    // and no suggestion is written from one real student's answer
+    expect((await call(teacher, 'POST', `/api/lectures/${DEMO_LECTURE_ID}/socratic-report/questions/${q.id}/suggestion?cohort=students`)).status).toBe(409)
+    expect((await call(teacher, 'GET', `/api/lectures/${DEMO_LECTURE_ID}/socratic-report?cohort=both`)).status).toBe(400)
   })
 
   it('is for the lecture’s teacher only', async () => {

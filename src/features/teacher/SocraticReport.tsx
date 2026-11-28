@@ -8,7 +8,7 @@ import { useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import rehypeKatex from 'rehype-katex'
 import remarkMath from 'remark-math'
-import type { QuestionStats, QuestionSuggestion, SocraticReport as Report, TopicStats } from '@shared/modes/socratic'
+import type { QuestionStats, QuestionSuggestion, ReportCohort, SocraticReport as Report, TopicStats } from '@shared/modes/socratic'
 import { Markdown } from '../../components/Markdown'
 import { apiFetch } from '../../lib/api'
 import { useAsync } from '../../lib/use-async'
@@ -26,12 +26,18 @@ function Inline({ children, className }: { children: string; className?: string 
 
 const pct = (x: number | null | undefined) => (x === null || x === undefined ? '—' : `${Math.round(x * 100)}%`)
 
-const getReport = (lectureId: string, signal: AbortSignal) => apiFetch<Report>(`/lectures/${encodeURIComponent(lectureId)}/socratic-report`, { signal })
-const getSuggestion = (lectureId: string, questionId: string) =>
-  apiFetch<QuestionSuggestion>(`/lectures/${encodeURIComponent(lectureId)}/socratic-report/questions/${encodeURIComponent(questionId)}/suggestion`, { method: 'POST', body: {} })
+const query = (cohort: ReportCohort | null) => (cohort ? `?cohort=${cohort}` : '')
+const getReport = (lectureId: string, cohort: ReportCohort | null, signal: AbortSignal) =>
+  apiFetch<Report>(`/lectures/${encodeURIComponent(lectureId)}/socratic-report${query(cohort)}`, { signal })
+const getSuggestion = (lectureId: string, questionId: string, cohort: ReportCohort) =>
+  apiFetch<QuestionSuggestion>(
+    `/lectures/${encodeURIComponent(lectureId)}/socratic-report/questions/${encodeURIComponent(questionId)}/suggestion${query(cohort)}`,
+    { method: 'POST', body: {} },
+  )
 
 export function SocraticReport({ lectureId }: { lectureId: string }) {
-  const { data, error, loading } = useAsync((signal) => getReport(lectureId, signal), lectureId)
+  const [cohort, setCohort] = useState<ReportCohort | null>(null) // null = the server's default
+  const { data, error, loading } = useAsync((signal) => getReport(lectureId, cohort, signal), `${lectureId}:${cohort ?? ''}`)
   const [selected, setSelected] = useState<string | null>(null)
 
   if (loading) return <Card title="Socratic insights">Loading the class results…</Card>
@@ -45,9 +51,27 @@ export function SocraticReport({ lectureId }: { lectureId: string }) {
       <header className="space-y-1">
         <h2 className="text-lg font-semibold">Socratic insights</h2>
         <p className="text-sm text-slate-500">How the class did on your foundational questions before the lecture. Class level only: no student is named.</p>
-        {data.simulatedStudents > 0 && (
+        {data.demoClassAvailable && (
+          <div className="flex gap-1" role="group" aria-label="Whose answers to show">
+            {(['simulated', 'students'] as const).map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={data.cohort === c}
+                onClick={() => {
+                  setSelected(null)
+                  setCohort(c)
+                }}
+                className={`rounded-md border px-2 py-1 text-xs ${data.cohort === c ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 text-slate-600'}`}
+              >
+                {c === 'simulated' ? 'Demo class (simulated)' : 'Your students'}
+              </button>
+            ))}
+          </div>
+        )}
+        {data.cohort === 'simulated' && (
           <p className="inline-block rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-800">
-            Includes a simulated demo class of {data.simulatedStudents} students. Real students' answers are added on top.
+            A simulated demo class of {data.simulatedStudents} students, not real data. Your students' answers are shown separately.
           </p>
         )}
       </header>
@@ -58,6 +82,7 @@ export function SocraticReport({ lectureId }: { lectureId: string }) {
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
           <h3 className="text-sm font-semibold">Most challenging questions</h3>
+          {data.hardest.length === 0 && <p className="text-xs text-slate-500">Shown once at least 3 students have answered a question.</p>}
           <ol className="space-y-1.5">
             {data.hardest.map((id, i) => {
               const q = data.questions.find((x) => x.questionId === id)!
@@ -81,7 +106,9 @@ export function SocraticReport({ lectureId }: { lectureId: string }) {
         </div>
       </div>
 
-      {question && <QuestionDetail lectureId={lectureId} q={question} topic={topicTitle(question.nodeId)} onClose={() => setSelected(null)} />}
+      {question && (
+        <QuestionDetail lectureId={lectureId} cohort={data.cohort} q={question} topic={topicTitle(question.nodeId)} onClose={() => setSelected(null)} />
+      )}
     </section>
   )
 }
@@ -196,7 +223,7 @@ function QuestionRow({ q, topic, active, onClick, index }: { q: QuestionStats; t
   )
 }
 
-function QuestionDetail({ lectureId, q, topic, onClose }: { lectureId: string; q: QuestionStats; topic: string; onClose: () => void }) {
+function QuestionDetail({ lectureId, cohort, q, topic, onClose }: { lectureId: string; cohort: ReportCohort; q: QuestionStats; topic: string; onClose: () => void }) {
   const [suggestion, setSuggestion] = useState<QuestionSuggestion | null>(null)
   const [asking, setAsking] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -211,7 +238,7 @@ function QuestionDetail({ lectureId, q, topic, onClose }: { lectureId: string; q
     setAsking(true)
     setFailed(false)
     try {
-      setSuggestion(await getSuggestion(lectureId, q.questionId))
+      setSuggestion(await getSuggestion(lectureId, q.questionId, cohort))
     } catch {
       setFailed(true)
     } finally {
