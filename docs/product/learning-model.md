@@ -17,16 +17,16 @@ The student chooses the mode and can switch at any time; the session stores it (
 | Mode | Role | Detail |
 |---|---|---|
 | Visual | Introduces a concept so the student can put it to use; interactive scenes, then checks that what was understood is correct | [visual](../agent-harness/visual/README.md) |
-| Socratic | Fills the gaps once concepts are understood separately, building connected knowledge. It is not for shaky concepts: it cannot teach what was never understood. Covers lecture and prior content only | [socratic](../agent-harness/socratic/README.md) |
+| Socratic | Runs after the visual introduction and finds each student's gaps with multiple-choice questions built on the professor's foundational questions (every wrong option is a known misconception), then closes them with short adaptive follow-ups. Every student answers every foundational question. Covers the professor's lesson plan only | [socratic](../agent-harness/socratic/README.md) |
 | Practice | Goes over the teacher's past exams with the AI; from there the student can move into teaching when something is not understood, and create notes | [practice](../agent-harness/practice/README.md) |
 
-The expected flow is introduction first (visual), then consolidation (Socratic). A mapping from a concept's state to the right mode (never seen, shaky, understood, solid) is guidance for the tutor, not an automatic choice.
+The expected flow is introduction first (visual), then the Socratic questions, which find the gaps and close them. A mapping from a concept's state to the right mode (never seen, shaky, understood, solid) is guidance for the tutor, not an automatic choice.
 
 ## Pace and level
 - No time limit on a session. The only limit is not re-reviewing what the student already masters.
-- The goal is to level students before the lecture and teach what the professor wants, not to go further. A student who already knows answers about 3 questions and is done; the student who does not is the main focus.
+- The goal is to level students before the lecture and teach what the professor wants, not to go further. Every student answers every foundational question of the Socratic mode; a right answer moves on at once, so a student who already knows is done quickly, and the student who does not is the main focus.
 - The student can ask for a higher or lower level to stay in the learning sweet spot.
-- Feedback follows LearnHarness: multiple-choice answers reveal the answer; open answers get what was misunderstood, and perhaps a reflective question.
+- Feedback follows LearnHarness in the visual and practice modes: multiple-choice checks (`ask_check`) reveal the answer; open answers get what was misunderstood, and perhaps a reflective question. **The Socratic mode is the exception:** a wrong answer reveals nothing until the student gets it right, because the follow-up attacks the misconception they picked ([socratic](../agent-harness/socratic/README.md)).
 
 ## Knowledge base
 Knowledge is a graph of concepts; a tree (course → lecture → concept) is only one view of it. What a student learns is kept as markdown concept notes, one concept per note, no content repeated across notes; richness comes from links. Concepts link up to container objects (lecture, chapter, course), each with its own note. Links to source material stay minimal and non-intrusive. Exam questions are not nodes: each concept note says which exercise types it appears in. Exams are only the teacher's past exams; no exam-style questions are generated. Detail: [knowledge base](../agent-harness/knowledge-base/README.md).
@@ -36,7 +36,7 @@ LearnHarness is the open-source tutor (AGPL-3.0) we distil; we rebuild from scra
 
 | Keep | Change |
 |---|---|
-| Probe where understanding ends, starting with a short diagnosis of what the student knows | No question after every reasoning step: the rule is prompt-only in LearnHarness and is softened, so the tutor does not spam |
+| Probe where understanding ends. In the Socratic mode the professor's foundational questions do this, with no separate short diagnosis; LearnHarness's short diagnosis applies to the other modes | No question after every reasoning step: the rule is prompt-only in LearnHarness and is softened, so the tutor does not spam |
 | Segment content into pieces and build a roadmap | The visual mode can introduce material the student has never seen |
 | Feedback style (above), confidence collected with answers | The roadmap can grow during the session instead of being fixed once planned |
 | One agent steered by prompts per mode, stateless turns | Visuals instead of mostly text |
