@@ -1,0 +1,23 @@
+# The professor's Socratic report
+
+What the professor sees about the class before the lecture, from the Socratic mode's answers. Owner: Bart (Socratic).
+Screen: "Socratic insights" on the teacher page (`src/features/teacher/SocraticReport.tsx`). Routes: `GET /api/lectures/:id/socratic-report`, `POST /api/lectures/:id/socratic-report/questions/:questionId/suggestion` (teacher of the lecture only). Numbers: `server/socratic/report.ts` (pure code). Contract: `shared/modes/socratic.ts`.
+
+## Decisions (Bart, 2026-11-28)
+- **Class level only.** The professor never sees which student picked what; no student id or name appears in the report. A question or topic answered by **fewer than 3 students** shows its count but no breakdown.
+- **First try only** for accuracy: each student's first answer to a foundational question. Follow-ups never lift it.
+- **Engagement is estimated from answers, not emotions**, and the screen says so: *struggled* = the accuracy-based engagement estimate reached moderate or high frustration on the topic; *found it easy* = every first try on the topic right.
+- **Suggestions: code ranks, AI writes.** Code picks what matters (the question's split, its most common misconception and the professor's correction, what happened after a wrong answer, slide excerpts, never past exams). Haiku writes 1–3 concepts to revisit, how to adapt the lecture, and which slide to change. It may not describe the results: the screen shows the real numbers, and a code filter drops any sentence about how the class did (live, Haiku once called a 50% question "mostly right"). Any AI failure falls back to the professor's own correction text. On demand, cached per question.
+- **Question-quality flags** (item analysis, from 10 answers): a wrong option nobody picks; a question almost everyone gets right (≥ 90%); strong students (at or above the median on the other questions) picking a wrong option more often than the right one (check the wording and the key).
+- **Demo:** the demo lecture adds a **simulated class of 30 students** (`server/socratic/examples/demo-class.ts`, deterministic), labelled on the screen; real answers are added on top.
+
+## What the professor sees
+1. **Overview:** first-try accuracy (class average of each student's own share), finished / in progress / not started out of the roster, and how students spread (below 50%, 50–79%, 80% and above).
+2. **Per topic:** first-try accuracy, struggled, found it easy, "I don't know" rate, median time between a student's first and last answer.
+3. **Most challenging questions** (lowest first-try accuracy, top 5) and the full list.
+4. **One question:** how the class answered (each option with the misconception behind it), the most common misconception with the professor's correction, after a wrong first try (fixed in the follow-ups / needed the answer after 3 / still working), quality flags, and the suggestion.
+
+## Checked
+- Unit and route tests: `tests/socratic-report.test.ts`, `tests/socratic-report-api.test.ts` (statistics, anonymity, flags, the simulated class, the suggestion fallback and filter, access control).
+- Live: the suggestion for fg-1, st-2, st-3 and arc-1 took 2–3.5 s and cited real slide pages of the seeded lecture (e.g. "lecture-1-limits-and-derivatives.pdf, page 5: add the general step (a+h)² − a² = 2ah + h²…").
+- End to end on the running API: the teacher gets the report; a student gets 403.

@@ -2,6 +2,16 @@
 
 Preliminary decisions we took to move fast. Each one needs a second look once we have playtest data.
 
+## 6. The professor's Socratic report (preliminary)
+**Where:** `server/socratic/report.ts`, `suggestion.ts`, `report-data.ts`; design in `docs/agent-harness/socratic/report.md`.
+
+**Revisit:**
+- [ ] Anonymity threshold: groups under 3 students are hidden. Enough for a lecture of 30; check for small seminars.
+- [ ] "Struggled" uses the accuracy-based engagement estimate (moderate/high frustration at any point on the topic), which flags about half the demo class; tune with real data.
+- [ ] Quality flags need 10 answers; the "ambiguous" flag compares strong students by their median on the other questions. Validate on real classes before trusting it.
+- [ ] The suggestion filter drops sentences that describe the results by keyword; check it does not drop useful advice.
+- [ ] Unknown misconceptions from "explain my thinking" are not in the report yet (explain.ts is not wired into the mode).
+
 ## 5. Difficulty: a 1–10 scale with a moving target (preliminary)
 **Where:** `server/socratic/difficulty.ts`
 

@@ -51,3 +51,90 @@ export const AskSocraticPublicSchema = z.object({
   progress: z.object({ index: z.number().int(), total: z.number().int() }).optional(),
 })
 export type AskSocraticPublic = z.infer<typeof AskSocraticPublicSchema>
+
+// ── The professor's Socratic report (GET /api/lectures/:id/socratic-report) ──
+// Class-level only: no student ids or names ever appear here. Built by server/socratic/report.ts.
+
+export interface OptionShare {
+  optionId: string
+  label: string
+  correct: boolean
+  misconceptionId: string | null
+  /** The professor's wording of that misconception (the wrong belief); null for the correct option. */
+  belief: string | null
+  /** Share of first-try answers that picked this option, 0..1. */
+  share: number
+}
+
+export type QualityFlag =
+  | { kind: 'unused_option'; optionId: string; label: string }
+  | { kind: 'too_easy'; correctRate: number }
+  | { kind: 'ambiguous'; optionId: string; label: string; topGroupShare: number; topGroupCorrect: number }
+
+export interface QuestionStats {
+  questionId: string
+  nodeId: string
+  stem: string
+  /** Students who answered it (first try). */
+  answered: number
+  /** true when answered < MIN_GROUP: the breakdown below is withheld. */
+  hidden: boolean
+  /** true when answered < FEW_ANSWERS: rankings treat it with care. */
+  fewAnswers: boolean
+  correctRate: number | null
+  options: OptionShare[] | null
+  dontKnowShare: number | null
+  topMisconception: { id: string; belief: string; correction: string; share: number } | null
+  /** What happened to the students who got it wrong on the first try. */
+  afterWrong: { wrong: number; resolved: number; revealed: number; inProgress: number } | null
+  flags: QualityFlag[]
+}
+
+export interface TopicStats {
+  nodeId: string
+  title: string
+  questions: number
+  /** Students with at least one Socratic answer on this topic. */
+  students: number
+  hidden: boolean
+  firstTryCorrectRate: number | null
+  /** Share of those students whose accuracy-based engagement reached moderate/high frustration at some point. */
+  struggled: number | null
+  /**
+   * Share who got EVERY foundational question of the topic right on the first try (at least 2). A topic has only
+   * 3-4 foundational questions, too few for the engagement estimate to reach moderate boredom (5 right in a row).
+   */
+  foundEasy: number | null
+  dontKnowRate: number | null
+  /** Median minutes between a student's first and last answer on the topic. */
+  medianMinutes: number | null
+}
+
+export interface SocraticReport {
+  lectureId: string
+  roster: number
+  simulatedStudents: number
+  participation: { completed: number; started: number; notStarted: number; foundationalQuestions: number }
+  firstTry: {
+    /** Mean over students of their own first-try accuracy, 0..1 (null with fewer than MIN_GROUP students). */
+    classAverage: number | null
+    students: number
+    distribution: Array<{ band: 'below 50%' | '50–79%' | '80% and above'; students: number }>
+  }
+  topics: TopicStats[]
+  /** Up to 5 hardest questions by first-try wrong rate (visible ones only). */
+  hardest: string[]
+  questions: QuestionStats[]
+}
+
+/** POST /api/lectures/:id/socratic-report/questions/:questionId/suggestion */
+export interface QuestionSuggestion {
+  /** 1-3 concepts to revisit, most important first. */
+  reviseConcepts: string[]
+  /** 2-4 sentences: how to adapt the lecture, slides or lesson plan. */
+  adaptLesson: string
+  /** Which slide or page to adapt, citing one of the lecture's excerpts; null if none fits. */
+  slideHint: string | null
+  /** "ai" = written by the model from the report's numbers; "template" = the professor's correction text (fallback). */
+  source: 'ai' | 'template'
+}

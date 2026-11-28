@@ -21,6 +21,11 @@ export function foundationalFor(lectureId: string, nodeId: string): Prerequisite
   return registry.get(lectureId)?.get(nodeId) ?? null
 }
 
+/** All of a lecture's lessons, in registration order (one per roadmap node). */
+export function foundationalLessons(lectureId: string): PrerequisiteLesson[] {
+  return [...(registry.get(lectureId)?.values() ?? [])]
+}
+
 /** The demo lecture seeded in server/db/seed.ts (SEED_IDS.lecture). */
 export const DEMO_LECTURE_ID = 'lecture-precalc-1'
 registerFoundational(DEMO_LECTURE_ID, precalcDemoLessons)
