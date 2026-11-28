@@ -1,4 +1,4 @@
-# Prove It
+# Vitruvian
 
 **You only know it if you can teach it. Set Kai straight.**
 
@@ -13,7 +13,7 @@ Second-semester informatics students at TUM can often *run* an algorithm by hand
 - **Learning goal:** explain *why* core algorithms work and where they fail, in your own words, the way an oral examiner would expect.
 
 ## How it works
-**Learning by teaching.** Explaining something to a confused peer is one of the most reliable ways to find out whether you understand it (the *protégé effect*). Prove It gives every student that peer: **Kai**, an AI study buddy who is confidently wrong.
+**Learning by teaching.** Explaining something to a confused peer is one of the most reliable ways to find out whether you understand it (the *protégé effect*). Vitruvian gives every student that peer: **Kai**, an AI study buddy who is confidently wrong.
 
 **Challenge → action → feedback → reflection → progress**
 
