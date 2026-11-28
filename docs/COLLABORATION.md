@@ -53,7 +53,7 @@ git push -u origin HEAD                      # then open a PR into main of the c
 
 - **One topic per branch.** Small branches import cleanly; mixed ones get sent back.
 - **Update a PR by pushing to the same branch.** Force-pushing your own branch (after a rebase, say) is fine.
-- **After your work is imported and synced, start the next branch from the fresh `main`** (`git fetch && git switch -c <type>/<next> origin/main`). The import squashes onto the latest `main`, so a branch based on an old `main` may conflict; rebase it onto `origin/main` if asked.
+- **After your work is imported and synced, start the next branch from the fresh `main`** (`git fetch && git switch -c <type>/<next> origin/main`). If an import conflicts with main, the import stops; merge main into your branch, resolve the conflicts there, and push again before retrying the import.
 - **Never commit straight to `main`.**
 - **Don't merge, in the copy or here.** Your PR in the copy is closed once it is imported; the import PR is merged by HackaTum.
 - **Don't edit `.github/workflows/`** (including `ci.yml`). Ask Gonzalo.

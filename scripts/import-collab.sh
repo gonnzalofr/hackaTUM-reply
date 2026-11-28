@@ -37,14 +37,18 @@ else
 fi
 
 git fetch --no-tags "$REMOTE" "+refs/heads/$branch:refs/remotes/$REMOTE/$branch"
+git fetch --no-tags origin main
 
-if ! git merge --squash "refs/remotes/$REMOTE/$branch"; then
-  echo >&2
-  echo "Squash-merge conflicts in:" >&2
-  git diff --name-only --diff-filter=U >&2
-  echo "Resolve them and commit, or undo with: git reset --merge" >&2
+collab_head=$(git rev-parse "refs/remotes/$REMOTE/$branch")
+merge_output=$(git merge-tree --write-tree --name-only origin/main "$collab_head") || {
+  printf '%s\n' "Import conflicts with fresh origin/main:" >&2
+  printf '%s\n' "$merge_output" | awk 'NF == 0 { exit } NR > 1 { print }' >&2
   exit 1
-fi
+}
+merge_tree=${merge_output%%$'\n'*}
+
+git read-tree -m -u origin/main "$collab_head"
+git reset -q
 
 if git diff --cached --quiet; then
   echo "Nothing to import: '$branch' has no changes relative to $(git rev-parse --abbrev-ref HEAD)."
@@ -54,4 +58,8 @@ fi
 # An explicit message replaces the generated SQUASH_MSG, so no commit list
 # or author lines from the copy are carried over.
 printf '%s\n' "$message" | git commit -F -
+if [ "$(git rev-parse HEAD^{tree})" != "$merge_tree" ]; then
+  echo "Import tree differs from the verified merge tree; refusing to continue." >&2
+  exit 1
+fi
 echo "Imported '$branch' as $(git rev-parse --short HEAD)."

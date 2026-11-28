@@ -65,18 +65,21 @@ jobs:
           fi
           git fetch --no-tags git@github.com:gonnzalofr/hackaTUM-reply-collab.git \
             "+refs/heads/$BRANCH:refs/remotes/collab/$BRANCH"
+          git fetch --no-tags origin main
+
+          COLLAB_HEAD=$(git rev-parse "refs/remotes/collab/$BRANCH")
+          if ! MERGE_OUTPUT=$(git merge-tree --write-tree --name-only origin/main "$COLLAB_HEAD"); then
+            echo "Conflicting paths with fresh origin/main:"
+            printf '%s\n' "$MERGE_OUTPUT" | sed -n '2,$p'
+            echo "::error::Import stopped because the collab branch conflicts with main. Merge main into the collab branch and push again."
+            exit 1
+          fi
+          MERGE_TREE=${MERGE_OUTPUT%%$'\n'*}
 
           IMPORT_BRANCH="import/$BRANCH-$RUN_NUMBER"
           git checkout -b "$IMPORT_BRANCH" origin/main
-
-          if ! git merge --squash "refs/remotes/collab/$BRANCH"; then
-            conflicts=$(git diff --name-only --diff-filter=U)
-            echo "::error::Squash-merge of '$BRANCH' onto main conflicts in: $(echo "$conflicts" | tr '\n' ' ')"
-            echo "Conflicting files:"
-            echo "$conflicts"
-            echo "Ask for '$BRANCH' to be rebased onto the latest main in the copy, then retry."
-            exit 1
-          fi
+          git read-tree -m -u origin/main "$COLLAB_HEAD"
+          git reset -q
 
           if git diff --cached --quiet; then
             echo "Nothing to import: '$BRANCH' has no changes relative to main."
@@ -92,6 +95,10 @@ jobs:
           # -F with an explicit message replaces the generated SQUASH_MSG,
           # so no commit list or author lines from the copy are carried over.
           printf '%s\n' "$msg" | git commit --no-verify -F -
+          if [ "$(git rev-parse HEAD^{tree})" != "$MERGE_TREE" ]; then
+            echo "::error::Import tree differs from the verified merge tree; refusing to push."
+            exit 1
+          fi
 
           {
             echo "changed=true"
