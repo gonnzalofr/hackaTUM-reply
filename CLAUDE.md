@@ -15,16 +15,16 @@ Brief: https://studentclash.reply.com/challenges/AI_on_Campus_DE.html. Reply's d
 
 ## Current state (Phase 0 skeleton)
 - **The app is the Phase 0 skeleton** (data, agent core, API, screens and the four modes); the Teach Kai prototype is gone (git history keeps it). Build inside your item's folders ([`docs/roles.md`](docs/roles.md)); mode owners work in `server/agent/modes/<mode>/`, `shared/modes/<mode>.ts` and their UI card, and never edit `server/agent/core/` or the frozen contracts (`shared/core.ts`, `shared/roadmap.ts`, `server/agent/core/contracts.ts`, `server/db/{schema,ports}.ts`): ask the core owner on an issue.
-- **Model: Claude Haiku 5.5** (`eu.anthropic.claude-haiku-5-5`) through the `AnthropicBedrock` client on `bedrock-runtime`, `eu-west-1` (`LLM_PROVIDER=bedrock`, `LLM_MODEL`). It is the only Claude model Reply's account allows; the Mantle endpoint is denied ([probe](docs/phases/phase-0-foundation/README.md#aws-access-and-models-probe-saturday-1700)). Thinking blocks are bound to the conversation prefix: the core strips them from replayed history (on a mode switch and whenever a tail note is sent).
-- **Prototypes kept:** the visual studio (`visuals/`, `public/visuals/`, `src/visuals/`, `tests/visuals.test.ts`, [cookbook](docs/agent-harness/visual/cookbook.md); its manifest is the scene catalog of the visual mode) and the Socratic follow-up pipeline (#27, `server/socratic/`, `tests/socratic-*.test.ts`, model via `SOCRATIC_MODEL`; proposed, to be absorbed into the Socratic mode by its owner).
+- **Model: Claude Haiku 5.5** (`eu.anthropic.claude-haiku-5-5`) through the `AnthropicBedrock` client on `bedrock-runtime`, `eu-west-1` (`LLM_PROVIDER=bedrock`, `BEDROCK_MODEL`; one setting for every AI path). It is the only Claude model Reply's account allows; the Mantle endpoint is denied ([probe](docs/phases/phase-0-foundation/README.md#aws-access-and-models-probe-saturday-1700)). Thinking blocks are bound to the conversation prefix: the core strips them from replayed history (on a mode switch and whenever a tail note is sent).
+- **Prototypes kept:** the visual studio (`visuals/`, `public/visuals/`, `src/visuals/`, `tests/visuals.test.ts`, [cookbook](docs/agent-harness/visual/cookbook.md); its manifest is the scene catalog of the visual mode) and the Socratic follow-up pipeline (#27, #36: `server/socratic/`, `tests/socratic-*.test.ts`), owned by Bartolome (Bartolome978). The Socratic mode is multiple choice on the professor's foundational questions ([spec](docs/agent-harness/socratic/README.md), [decision](docs/decisions.md)); #40 puts it into `server/agent/modes/socratic/`.
 - **Known open seams** (listed in the skeleton PR): practice's mode-switch dismissal shape and the duplicated `NEXT_PROBLEM_TEXT`.
 
 ## What Vitruvian is
 Vitruvian is a web app for universities, used by individual teachers: the teacher uploads a lecture's material and agrees a short roadmap with an AI, and every student works through that roadmap before the lecture (visual explanations, Socratic questions) and practises on past exams afterwards. The goal is that all students arrive at the lecture prepared and understanding the ideas intuitively. One cloud agent, steered by a per-session mode, does the tutoring; the demo course is a pre-calculus introduction.
 
 ## Stack and commands
-- **Stack:** Vite + React 19 + TypeScript + Tailwind v4 + shadcn (UI) · Hono on Node (API and SSE, `server/`) · Zod · Postgres 16 + Drizzle · Mafs + KaTeX + mathjs (visuals) · Vitest · oxlint
-- **AI:** Claude on Amazon Bedrock (`@anthropic-ai/bedrock-sdk`), our own tool loop in `server/agent/`. Client and model: `AnthropicBedrock`, Haiku 5.5 (see Current state); model id in env `LLM_MODEL`.
+- **Stack:** Vite + React 19 + TypeScript + Tailwind v4 + coss (UI: Base UI primitives via the shadcn CLI; skills `coss` and `vitruvian-design`) · Hono on Node (API and SSE, `server/`) · Zod · Postgres 16 + Drizzle · Mafs + KaTeX + mathjs (visuals) · Vitest · oxlint
+- **AI:** Claude on Amazon Bedrock (`@anthropic-ai/bedrock-sdk`), our own tool loop in `server/agent/`. Client and model: `AnthropicBedrock`, Haiku 5.5 (see Current state); model id in env `BEDROCK_MODEL`.
 - **Package manager:** pnpm 12 (pinned in `packageManager`), Node ≥ 22
 - **Dev:** `pnpm dev` (Vite :5173, API :8797, `/api` proxied). Without `DATABASE_URL` the API uses a seeded in-memory store (demo users, the pre-calculus lecture). With Postgres: `docker compose up -d db`, set `DATABASE_URL`, `pnpm db:push && pnpm db:seed`.
 - **Verify all (before every PR):** `pnpm check` = lint + typecheck + test + build (same as CI)
@@ -59,7 +59,7 @@ Who owns every other folder: [`docs/roles.md`](docs/roles.md). Stay inside your 
 From Bart's PR #12; Reply's deck itself confirms the region, small/mid instances, no GPUs and no secrets in Git.
 - **Region `eu-west-1` only.** The team's services only work there (default `AWS_REGION` in `server/env.ts`).
 - **Prefix everything you create with `team18-`**, especially global names: IAM roles and policies, S3 buckets, CloudFront.
-- **Bedrock is EU only.** Use EU routing: on `bedrock-runtime`, use the `eu.` inference profiles (e.g. `eu.amazon.nova-lite-v1:0`). Our Mantle client in `eu-west-1` takes `anthropic.claude-*` IDs. *(Superseded by the 17:00 probe: Mantle is denied; use `AnthropicBedrock` with `eu.anthropic.claude-haiku-5-5`.)*
+- **Bedrock is EU only.** Use EU routing: on `bedrock-runtime`, use the `eu.` inference profiles (e.g. `eu.amazon.nova-lite-v1:0`). Claude requests use `AnthropicBedrock` with `eu.anthropic.claude-haiku-5-5`.
 - **Small and mid-size instances only** (EC2, SageMaker, RDS), no GPUs. Databases: RDS MySQL, MariaDB or PostgreSQL.
 - **Stop or delete what you don't use.** Access ends with the event and the accounts are wiped, so keep all code in our Git repo.
 - **Never commit secrets** (access keys, passwords), not even to a private repo.

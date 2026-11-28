@@ -1,6 +1,6 @@
 /**
  * Fast digression check: how far does a generated follow-up drift from the ORIGINAL question?
- * OWNER: Socratic mode (role to be assigned, see PR #27).
+ * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md).
  *
  * Always measured against the original (professor-designed anchor) question, never against the
  * previous follow-up, so slow step-by-step drift is caught too. Cheapest check first:

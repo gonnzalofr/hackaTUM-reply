@@ -21,15 +21,11 @@ export const env = {
   databaseUrl: process.env.DATABASE_URL ?? '',
   awsRegion: process.env.AWS_REGION ?? process.env.AWS_DEFAULT_REGION ?? 'eu-west-1',
   llmProvider: process.env.LLM_PROVIDER ?? 'bedrock',
-  llmModel: process.env.LLM_MODEL ?? 'eu.anthropic.claude-haiku-5-5',
+  /** EU Bedrock inference profile used by every AI client (BEDROCK_MODEL, #44): the agent core and the Socratic checks. */
+  llmModel: process.env.BEDROCK_MODEL ?? 'eu.anthropic.claude-haiku-5-5',
   bedrockConcurrency: num('BEDROCK_CONCURRENCY', 4),
   s3Bucket: process.env.S3_BUCKET ?? '',
   uploadDir: process.env.UPLOAD_DIR ?? './data/uploads',
-  /**
-   * Socratic mode (server/socratic/): Bedrock model id for its own AnthropicBedrock client. Haiku 5.5 is the
-   * only Claude model the event account allows (docs/decisions.md, 2026-11-28).
-   */
-  socraticModel: process.env.SOCRATIC_MODEL ?? 'eu.anthropic.claude-haiku-5-5',
   /** Hard cap per Socratic model call. */
   llmTimeoutMs: num('LLM_TIMEOUT_MS', 15000),
 } as const

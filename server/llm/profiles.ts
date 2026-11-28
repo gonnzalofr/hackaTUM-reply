@@ -50,7 +50,7 @@ export const PROFILES: Record<string, ModelProfile> = {
   [SONNET_PROFILE.id]: SONNET_PROFILE,
 }
 
-/** Unknown model ids (a new Bedrock profile in `LLM_MODEL`) run with the default profile's capabilities. */
+/** Unknown model ids (a new Bedrock profile in `BEDROCK_MODEL`) run with the default profile's capabilities. */
 export function profileFor(modelId: string): ModelProfile {
   return PROFILES[modelId] ?? { ...DEFAULT_PROFILE, id: modelId }
 }

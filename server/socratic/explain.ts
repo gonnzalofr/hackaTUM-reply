@@ -3,7 +3,7 @@
  * One AI call diagnoses it against the concept's KNOWN misconceptions (closed set) and drafts a short reply.
  * Code decides everything else: which misconception the next multiple-choice question targets, whether the
  * reply is safe to show, and what goes into the lecturer report.
- * OWNER: Socratic mode (role to be assigned, see PR #27).
+ * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md).
  *
  * - Offered after every wrong answer (optional, never forced); nudged after 2 wrong in a row on a concept.
  * - Diagnosis needs a verbatim quote from the student; unverified quotes are ignored (fallback).
@@ -18,6 +18,7 @@
  * ⚠ PRELIMINARY: listed in docs/socratic-to-revise.md.
  */
 import { evidenceInTranscript, leaksClaim } from './text'
+import { CONFIRMATION_DIFFICULTY } from './difficulty'
 import type { Mcq, StudentContext } from './followup'
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -200,7 +201,7 @@ export async function handleExplanation(
       ...student,
       recent,
       pickedMisconception: target ? { id: target.id, text: target.text } : null,
-      ...(outcome === 'slip' ? { maxDifficulty: 1 as const } : {}),
+      ...(outcome === 'slip' ? { maxDifficulty: CONFIRMATION_DIFFICULTY } : {}),
     },
     reply: reply.text,
     replySource: reply.source,
