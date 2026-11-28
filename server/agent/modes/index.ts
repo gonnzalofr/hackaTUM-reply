@@ -4,6 +4,7 @@
  */
 import type { ModeId } from '../../../shared/core'
 import type { ModeModule } from '../core/contracts'
+import { diagnoseMode } from './diagnose'
 import { practiceMode } from './practice'
 import { socraticMode } from './socratic'
 import { teacherRoadmapMode } from './teacher-roadmap'
@@ -14,4 +15,5 @@ export const MODES: Record<ModeId, ModeModule> = {
   socratic: socraticMode,
   practice: practiceMode,
   'teacher-roadmap': teacherRoadmapMode,
+  diagnose: diagnoseMode,
 }

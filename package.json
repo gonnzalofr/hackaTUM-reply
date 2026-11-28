@@ -17,7 +17,8 @@
     "db:push": "drizzle-kit push",
     "db:seed": "tsx --tsconfig tsconfig.server.json server/db/seed.ts",
     "mode:repl": "tsx --tsconfig tsconfig.server.json scripts/mode-repl.ts",
-    "test:live": "tsx --tsconfig tsconfig.server.json scripts/test-live.ts"
+    "test:live": "tsx --tsconfig tsconfig.server.json scripts/test-live.ts",
+    "persona:run": "tsx --tsconfig tsconfig.server.json scripts/persona-run.ts"
   },
   "dependencies": {
     "@anthropic-ai/bedrock-sdk": "^1.1.3",

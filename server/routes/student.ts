@@ -58,5 +58,19 @@ export const studentRoutes: RouteFactory = ({ store }) => {
     return c.json({ notes: await store.listConceptNotes(course.id, c.get('user').id) })
   })
 
+  // The student's concept notes as one markdown file (decision S53: notes live in Postgres with a .md export).
+  app.get('/courses/:id/notes.md', async (c) => {
+    const course = await store.getCourse(c.req.param('id'))
+    if (!course) return c.json({ error: 'not_found' }, 404)
+    const notes = await store.listConceptNotes(course.id, c.get('user').id)
+    const list = (label: string, items: readonly string[]) => (items.length > 0 ? [`${label}: ${items.join(', ')}`] : [])
+    const body = notes
+      .map((n) => [`# ${n.title}`, '', '```yaml', `slug: ${n.slug}`, ...list('aliases', n.aliases), ...list('requires', n.requires), ...list('contrasts_with', n.contrastsWith), ...list('exercise_types', n.exerciseTypes), '```', '', n.markdown].join('\n'))
+      .join('\n\n---\n\n')
+    c.header('Content-Type', 'text/markdown; charset=utf-8')
+    c.header('Content-Disposition', `attachment; filename="${course.id}-notes.md"`)
+    return c.body(`${body}\n`)
+  })
+
   return app
 }

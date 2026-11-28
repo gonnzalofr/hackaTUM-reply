@@ -63,7 +63,7 @@ Evidence tags: **checked** = DOI verified against Crossref or the publisher by r
 - Evidence: Rohrer & Taylor 2007: interleaved 63% vs blocked 20% after a week (N=18, small). Chi et al. 1981 above.
 
 **P13. Forgetting.** Understanding decays without spaced recall.
-- Addressed: not in MVP. LearnHarness has flashcards; they are on the skip list and whether they come back for this problem is open ([core loop](../agent-harness/core-loop/README.md)).
+- Addressed: not in MVP. The tutor has no flashcards; they are on the skip list and whether they come back for this problem is open ([core loop](../agent-harness/core-loop/README.md)).
 - Evidence: Roediger & Karpicke 2006: testing 61% vs restudy 40% after a week. Cepeda et al. 2006: spacing meta-analysis. Karpicke & Blunt 2011, Science (retrieval beats concept mapping): **unchecked**.
 
 **P14. Tools start from zero.** Sessions do not remember each other; nothing carries over between sessions or courses.

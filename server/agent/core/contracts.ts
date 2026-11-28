@@ -28,22 +28,25 @@ import type {
 } from '../../../shared/core'
 import type { EffectiveRoadmap } from '../../../shared/roadmap'
 import type { AnswerRow, DataStore, QuestionKind, StoredMessage } from '../../db/ports'
+import type { NoteExtractor } from '../../knowledge/types'
 
 // --- model client -----------------------------------------------------------------
+/** A mid-conversation operator message: the turn's stored state notes (`note` rows). */
+export interface SystemMessage {
+  role: 'system'
+  content: TextBlockParam[]
+}
+/** One message of a request: the SDK's user/assistant shape, or a mid-conversation system note. */
+export type ApiMessage = MessageParam | SystemMessage
+
 export interface ModelRequest {
   modelId: string
   /** Composed prompt blocks; the client puts the cache breakpoint on the last one. */
   system: TextBlockParam[]
-  /** Strictly alternating user/assistant, thinking blocks already stripped (transcript.ts). */
-  messages: MessageParam[]
+  /** The projected transcript (transcript.ts): user/assistant alternating, the turn's notes as system messages. */
+  messages: ApiMessage[]
   tools: ApiTool[]
   maxTokens: number
-  /**
-   * Transient tail notes for THIS call only (`<state_update>`, `<tutor_directive>`): never persisted.
-   * The client appends them as a mid-conversation `role: "system"` message when the model profile supports it,
-   * else inside the final user message. Keeps the cached prefix warm.
-   */
-  tail?: string[]
   signal?: AbortSignal
   /** Skip the wait-queue cap and go to the front of the queue (the presenter's turns in the public demo). */
   priority?: boolean
@@ -151,7 +154,7 @@ export function defineTool<S extends z.ZodType>(def: {
 }
 
 // --- mode modules -------------------------------------------------------------------
-/** A dynamic prompt block appended to the tail of this turn's request (not persisted). */
+/** A dynamic prompt block: joined into the turn's stored note row (a mid-conversation system message). */
 export interface ContextBlock {
   /** Tag name, e.g. "state_update". Rendered as `<id>text</id>`. */
   id: string
@@ -186,7 +189,7 @@ export interface QuestionPressureInput {
 
 export interface QuestionPressureDirective {
   level: 'ease_off' | 'steady' | 'push_harder' | 'propose_remedial' | 'ready_to_advance'
-  /** Appended to this turn's tail only; never mutates the system prompt and is never stored in session_messages. */
+  /** Joined into this turn's note row; never mutates the system prompt. */
   instruction: string
   /** Optional UI chip (for example 'visual' when the learner is shaky in Socratic). */
   suggestModeSwitch?: ModeId
@@ -206,7 +209,7 @@ export interface ModeModule {
   /** Tools available this turn. The core rejects any call outside this list. */
   tools(ctx: TurnCtx): ToolDef[]
   derive?(input: DeriveInput): DerivedState
-  /** Extra tail blocks for the model call (for example the current node and its state). */
+  /** Extra note blocks for the turn (for example the current node and its state). */
   context?(ctx: TurnCtx): ContextBlock[] | Promise<ContextBlock[]>
   evaluatePressure?: QuestionPressurePolicy
 }
@@ -228,6 +231,12 @@ export interface RunTurnDeps {
   modelId: string
   modes: Record<ModeId, ModeModule>
   now?: () => Date
+  /**
+   * After a student turn settles, `runTurn` calls this once per concept that earned a note (consolidated this turn, or
+   * left with tagged activity), fire-and-forget: it never delays the turn and its failures are logged, not thrown.
+   * Absent = no notes are extracted (unit tests leave it out). The real one is `createNoteExtractor`.
+   */
+  extractNotes?: NoteExtractor
 }
 
 export interface RunTurnArgs {

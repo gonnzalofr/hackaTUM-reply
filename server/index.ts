@@ -16,6 +16,7 @@ import { getStore } from './db'
 import { createSeededMemoryStore } from './db/seed'
 import { env } from './env'
 import { createIngestDocument } from './ingestion/ingest'
+import { createNoteExtractor } from './knowledge/extract'
 import type { QueuedModelFn } from './llm/client'
 import { createModelClient } from './llm/profiles'
 
@@ -32,6 +33,9 @@ try {
 } catch (err) {
   log({ event: 'model_client_init_failed', error: err instanceof Error ? err.message : String(err) })
 }
+// The note extractor runs behind the tutor, so it gets its own single slot: it never takes one of the tutor's.
+let extractorClient: ModelFn | null = null
+const extractorModel: ModelFn = (req) => (extractorClient ??= createModelClient({ provider: env.llmProvider, model: env.llmModel, region: env.awsRegion, concurrency: 1, pool: 'own' }))(req)
 
 // Postgres when DATABASE_URL is set; otherwise the seeded in-memory demo, so `pnpm dev` needs no database.
 const store = process.env.DATABASE_URL ? getStore() : await createSeededMemoryStore()
@@ -40,7 +44,7 @@ const app = createApp(
     store,
     ingestDocument: createIngestDocument(store),
     runTurn,
-    turnDeps: { model, modelId: env.llmModel, modes: MODES },
+    turnDeps: { model, modelId: env.llmModel, modes: MODES, extractNotes: createNoteExtractor({ store, model: extractorModel, modelId: env.llmModel }) },
     info: { model: env.llmModel, provider: env.llmProvider },
   },
   accessFromEnv(() => client?.queueFull() ?? false),

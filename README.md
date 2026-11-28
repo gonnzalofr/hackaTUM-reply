@@ -8,7 +8,7 @@ Vitruvian makes sure every student arrives at a lecture prepared. The teacher up
 - **For:** university teachers (they set content, dates and the roadmap) and their students (they prepare and practise).
 - **Demo course:** a pre-calculus introduction before a first calculus lecture.
 - **AI's role:** one tutor agent per session, steered by the session's mode. Code enforces what the model may do: tool allowlist per mode, validated roadmap changes, turn ending, what is revealed. See [`docs/agent-harness/core-loop/README.md`](docs/agent-harness/core-loop/README.md).
-- **Licence:** AGPL-3.0 (`LICENSE`, `NOTICE`). The agent prompts are adapted from LearnHarness (AGPL-3.0).
+- **Licence:** AGPL-3.0 (`LICENSE`, `NOTICE`).
 
 ## Run Vitruvian locally
 ```bash
