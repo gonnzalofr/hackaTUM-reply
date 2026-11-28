@@ -74,7 +74,7 @@ describe('GET /api/lectures/:id/socratic-report', () => {
     const statsOf = (r: SocraticReport) => r.questions.find((x) => x.questionId === q.id)!
 
     const real = await get('?cohort=students')
-    expect(real).toMatchObject({ cohort: 'students', simulatedStudents: 0, roster: 1 })
+    expect(real).toMatchObject({ cohort: 'students', simulatedStudents: 0, roster: null })
     expect(statsOf(real)).toMatchObject({ answered: null, hidden: true, options: null, correctRate: null, topMisconception: null })
     expect(real.questions.every((x) => x.hidden)).toBe(true)
     expect(real.firstTry.classAverage).toBeNull()
