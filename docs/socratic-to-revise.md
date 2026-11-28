@@ -1,0 +1,78 @@
+# Socratic agent: to revise later
+
+Preliminary decisions we took to move fast. Each one needs a second look once we have playtest data.
+
+## 3. "Explain my thinking" after a wrong answer (preliminary)
+**Where:** `server/socratic/explain.ts` (logic), `diagnoseLive` in `server/socratic/llm.ts` (AI call)
+
+**Decision (team, 2026-11-28):** after a wrong answer the student may explain their reasoning (max 300 characters). It's optional, and actively suggested after 2 wrong answers in a row on the same concept. One AI call diagnoses it against the concept's known misconceptions and drafts a 1–2 sentence reply. Code decides the rest:
+- **Diagnosis must quote the student.** If the quote isn't really in their text, the explanation is ignored and the next question targets the option's misconception.
+- **Known misconception:** the next question targets it, even if it differs from the option they picked (`redirected`).
+- **Slip** (they actually understand): no target, and the next question is capped at difficulty 1 (quick confirmation). The wrong answer still counts.
+- **Unknown misconception:** reported to the lecturer ("not in your list"); the next question targets the option's misconception.
+- **Reply:** leak-checked against the correct option, the key concept and every correction; max 2 sentences / 300 characters; must not name the right option. Any problem → stored template. "Just tell me" always gets the fixed template.
+
+**Revisit:**
+- [ ] One AI call both diagnoses and writes the reply, so the reply writer sees the key concept. If leaks show up in playtests, split into two calls so the reply writer never sees it.
+- [ ] Leak check is word-overlap plus a few patterns ("the answer is B"). Red-team it with ~20 extraction attempts.
+- [ ] Nudge threshold (2 wrong in a row) is a guess.
+- [ ] Should a slip count as wrong for the engagement estimate? Today it does.
+- [ ] Unknown-misconception summaries come from the AI: check they're neutral and short enough for the lecturer report; group similar ones.
+- [ ] No API route or UI yet; the UI (role B) needs the button, the nudge and a 300-character limit.
+
+## 2. Generated follow-up checks: digression, correctness, repeats, student fit (preliminary)
+**Where:** `server/socratic/followup.ts` (pipeline), `server/socratic/digression.ts` (distance + score), `server/socratic/llm.ts` (AI calls)
+
+**Decision (2026-11-28):** every generated multiple-choice follow-up passes these checks, cheapest first. Any failure rejects it.
+1. **Budget (code):** after 3 generated follow-ups → professor question pool.
+2. **Structure (code):** 3–4 options, exactly one correct; each wrong option maps to a known misconception of the concept; no duplicates; the target misconception is among the wrong options.
+3. **Student fit (code):** must target the misconception the student picked; no hard questions (difficulty 3) for moderately/highly frustrated students, no easy ones (difficulty 1) for moderately/highly bored students.
+4. **Repeats (code):** word overlap ≥ 0.8 with any question already asked in this concept → reject.
+5. **Digression:** graph hops from the original concept (2+ → reject) and drift 0–10 from a small model (Haiku). Score = 0.5 × hops/3 + 0.5 × drift/10; above 0.5 → reject.
+6. **Judge + solver, in parallel (main model), both veto-only, both fail closed:**
+   - **Judge** knows the student (picked misconception, frustrated/bored state, last exchanges): helps understanding? targets their mistake? difficulty fit?
+   - **Solver** answers blind (no key, no misconception labels, options shuffled). Wrong key or a second defensible option → reject.
+
+**After a rejection:** regenerate at most **2 times** (3 attempts in total), with the rejection reason as feedback. Then use the first **unused** professor question for the concept (anchor + twins). Pool used up → **explain and move on**, and flag the concept for the lecturer report.
+
+**Revisit:**
+- [ ] Latency: the worst case is 3 attempts × (generate + drift + judge ∥ solver). Measure it; generate the next question in the background while the student answers.
+- [ ] Tune `safeScore` (0.25, now unused since the judge always runs), `maxScore` (0.5) and the 50/50 weights on hand-labelled generated questions.
+- [ ] The judge runs on every candidate (team choice). Revisit if cost or latency is too high.
+- [ ] Repeat check uses word overlap, so paraphrases with different words slip through. Consider asking the drift scorer to flag "same as an earlier question" too.
+- [ ] The solver and the generator share the same model's blind spots. Consider a different model or a second blind solve with reshuffled options.
+- [ ] Difficulty is declared by the generator (1–3) and checked by the judge; nothing measures it from real answers yet.
+- [ ] 1-hop questions (direct prerequisites) are allowed whenever the score is low. Only allow them when the student is frustrated and the prerequisite is blocking?
+- [ ] Small-model drift scores vary between runs. Check how much; consider averaging 2 calls.
+- [ ] Confirm the Haiku model ID and structured output on our Bedrock endpoint (`SOCRATIC_SCORER_MODEL`).
+- [ ] Hook `graph` and the misconception ids up to Gonzalo's knowledge graph (`knowledge-graph` branch) once merged; align `Mcq` with the shared contracts.
+- [ ] Not built yet: a leak check on the generated stem (does it give away the answer?). Reuse `leaksClaim` from `server/assess.ts`.
+
+## 1. Engagement estimate from accuracy only (preliminary)
+**Where:** `server/socratic/engagement.ts`
+
+**Decision (team, 2026-11-28):** don't try to read the student's emotional state from cues such as microexpressions; the team judged that unreliable. Start with something basic and non-AI: the share of questions the student gets right.
+- **Sweet spot:** ~85% correct ("85% rule", [Wilson et al. 2019](https://www.nature.com/articles/s41467-019-12552-4)).
+- **Below it:** frustration (low / moderate / high). **Above it:** boredom (low / moderate / high).
+- **Recency-weighted:** a moving average (α = 0.2, starting at 85%), so recent answers count more.
+
+| Success rate | State |
+|---|---|
+| < 50% | High frustration |
+| 50–65% | Moderate frustration |
+| 65–80% | Low frustration |
+| 80–90% | Sweet spot |
+| 90–94% | Low boredom |
+| 94–97% | Moderate boredom |
+| ≥ 97% | High boredom |
+
+In practice: 1 / 2 / 3 wrong in a row → low / moderate / high frustration; 2 / 5 / 8 right in a row → low / moderate / high boredom. Climbing back from high frustration to the sweet spot takes 5 right answers in a row.
+
+**Revisit:**
+- [ ] Tune the bands and α on real playtests. The thresholds are guesses.
+- [ ] The 85% rule comes from machine-learning models, not students. Check whether it holds for humans.
+- [ ] What counts as "correct"? Today it's a yes/no per answer. Consider partial credit (share of key claims covered).
+- [ ] Accuracy alone can't tell "bored" from "already knows it", or "frustrated" from "trying hard and learning". Consider adding other numbers: answer length, "just tell me" requests, confidence vs. correctness, time per answer.
+- [ ] Per concept or per session? Today it's one running estimate; a hard new concept might deserve a fresh start.
+- [ ] Recovery is slow: 3 wrong → high frustration, but it takes 5 right to get back to the sweet spot. Maybe recover faster (e.g. a larger α on right answers after frustration) so a struggling student feels progress sooner.
+- [ ] Should a high-confidence wrong answer count differently from a low-confidence one?
