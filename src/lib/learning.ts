@@ -66,6 +66,7 @@ export function recordAttempt(state: LearnerState, attempt: AttemptRecord): Lear
 
 export type NextReason =
   | 'targets-misconception'
+  | 'prerequisite-gap'
   | 'harder-same-concept'
   | 'retry-same-level'
   | 'weakest-concept'
@@ -125,6 +126,7 @@ export function selectNext(state: LearnerState, bank: PublicQuestion[]): NextPic
 
 export const NEXT_REASON_TEXT: Record<NextReason, string> = {
   'targets-misconception': 'Picked because you went along with a mistake last round. Let’s make sure it’s gone.',
+  'prerequisite-gap': 'Let’s shore up the underlying idea first before coming back to that one.',
   'harder-same-concept': 'You set Kai straight right away, so here is a harder one on the same topic.',
   'retry-same-level': 'Same topic, same level: let’s make it stick.',
   'weakest-concept': 'Switching to your weakest topic.',

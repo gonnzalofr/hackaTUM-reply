@@ -66,6 +66,7 @@ export function Session({ question, onDone }: { question: PublicQuestion; onDone
   function finish() {
     const first = history[0]
     if (!result || !first || confidence === null) return
+    const firstClaims = new Map(first.claims.map((c) => [c.claimId, c.status]))
     onDone({
       questionId: question.id,
       conceptId: question.conceptId,
@@ -76,6 +77,17 @@ export function Session({ question, onDone }: { question: PublicQuestion; onDone
       spottedMistake: first.belief.status === 'corrected',
       // Every misconception agreed with at any point this round, so the next question can confront it.
       misconceptionIds: [...new Set(history.flatMap((a) => a.misconceptions.map((m) => m.id)))],
+      claimOutcomes: result.claims.map((c) => ({
+        claimId: c.claimId,
+        firstStatus: firstClaims.get(c.claimId) ?? 'missing',
+        finalStatus: c.status,
+        evidence: c.evidence,
+      })),
+      plantedBelief: {
+        misconceptionId: result.belief.misconceptionId,
+        finalStatus: result.belief.status,
+      },
+      finalMisconceptionIds: result.misconceptions.map((m) => m.id),
       reflection: reflection.trim() || null,
       ts: Date.now(),
     })

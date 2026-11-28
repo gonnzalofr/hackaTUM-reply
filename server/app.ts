@@ -10,7 +10,10 @@ import {
   type PublicQuestion,
 } from '../src/types/contracts'
 import { QUESTIONS, getQuestion } from '../src/mocks/questions'
+import { PUBLIC_KNOWLEDGE_GRAPH } from '../src/mocks/graph'
 import { assess, type AssessDeps } from './assess'
+
+export { PUBLIC_KNOWLEDGE_GRAPH }
 
 export const PUBLIC_QUESTIONS: PublicQuestion[] = QUESTIONS.map((q) => ({
   id: q.id,
@@ -30,6 +33,8 @@ export function createApp(deps: AssessDeps) {
   app.get('/api/health', (c) => c.json<Health>({ ok: true, demoMode: deps.demoMode, model: deps.demoMode ? 'offline-heuristic' : deps.model }))
 
   app.get('/api/questions', (c) => c.json(PUBLIC_QUESTIONS))
+
+  app.get('/api/graph', (c) => c.json(PUBLIC_KNOWLEDGE_GRAPH))
 
   app.post('/api/assess', async (c) => {
     const body = await c.req.json().catch(() => null)

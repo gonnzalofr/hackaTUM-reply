@@ -8,6 +8,7 @@ import { leaksClaim, type Grader } from '../server/assess'
 import { heuristicGrade } from '../server/heuristic'
 import { getQuestion, QUESTIONS } from '../src/mocks/questions'
 import { AssessmentSchema, type Assessment } from '../src/types/contracts'
+import { PublicKnowledgeGraphSchema } from '../src/types/knowledgeGraph'
 
 const demo = createApp({ demoMode: true, model: 'x', grade: () => Promise.reject(new Error('must not be called')) })
 
@@ -169,9 +170,22 @@ describe('guardrails on live output', () => {
 })
 
 describe('check 4 - demo mode needs no network', () => {
-  it('health reports demo mode and questions strip the answers', async () => {
+  it('health reports demo mode and questions/graph strip the answers', async () => {
     expect(await (await demo.request('/api/health')).json()).toMatchObject({ ok: true, demoMode: true })
     const qs = await (await demo.request('/api/questions')).json()
     expect(JSON.stringify(qs)).not.toContain(getQuestion('sp-dijkstra-negative')!.keyClaims[0].text)
+
+    const graphRes = await demo.request('/api/graph')
+    expect(graphRes.status).toBe(200)
+    const graphJson = await graphRes.json()
+    expect(PublicKnowledgeGraphSchema.parse(graphJson)).toBeTruthy()
+    const serialized = JSON.stringify(graphJson)
+    for (const q of QUESTIONS) {
+      for (const kc of q.keyClaims) expect(serialized).not.toContain(kc.text)
+      for (const m of q.misconceptions) {
+        expect(serialized).not.toContain(m.text)
+        expect(serialized).not.toContain(m.correction)
+      }
+    }
   })
 })
