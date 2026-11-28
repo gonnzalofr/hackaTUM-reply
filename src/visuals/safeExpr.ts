@@ -64,9 +64,20 @@ function tokenize(raw: string): Token[] {
     if (/[0-9.]/.test(ch)) {
       let end = i
       while (end < s.length && /[0-9.]/.test(s[end])) end++
-      const val = Number(s.slice(i, end))
+      const mantissa = s.slice(i, end)
+      if (/[0-9]/.test(mantissa) && end < s.length && (s[end] === 'e' || s[end] === 'E')) {
+        let expEnd = end + 1
+        if (expEnd < s.length && (s[expEnd] === '+' || s[expEnd] === '-')) expEnd++
+        const digitStart = expEnd
+        while (expEnd < s.length && /[0-9]/.test(s[expEnd])) expEnd++
+        if (expEnd > digitStart) {
+          end = expEnd
+        }
+      }
+      const slice = s.slice(i, end)
+      const val = Number(slice)
       if (!Number.isFinite(val) || Math.abs(val) > 1e4) {
-        throw new Error(`Invalid or out-of-bounds number "${s.slice(i, end)}".`)
+        throw new Error(`Invalid or out-of-bounds number "${slice}".`)
       }
       tokens.push({ kind: 'num', val })
       i = end
@@ -161,13 +172,12 @@ function parseTokens(tokens: Token[], allowedVars: Set<string>): ExprNode {
     if (t?.kind === 'op' && t.op === '^') {
       pos++
       const exp = parseUnary(depth + 1)
-      if (exp.type === 'bin' && exp.op === '^') {
+      let unwrapped = exp
+      while (unwrapped.type === 'neg') unwrapped = unwrapped.arg
+      if (unwrapped.type === 'bin' && unwrapped.op === '^') {
         throw new Error('Nested exponents are disallowed.')
       }
-      if (exp.type === 'num' && Math.abs(exp.val) > MAX_EXP) {
-        throw new Error(`Exponent must be <= ${MAX_EXP}.`)
-      }
-      if (exp.type === 'neg' && exp.arg.type === 'num' && Math.abs(exp.arg.val) > MAX_EXP) {
+      if (unwrapped.type === 'num' && Math.abs(unwrapped.val) > MAX_EXP) {
         throw new Error(`Exponent must be <= ${MAX_EXP}.`)
       }
       return { type: 'bin', op: '^', left: base, right: exp }

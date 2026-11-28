@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { SceneCatalog } from '../../../../shared/modes/visual'
+import { LAB_PARAM_DOCS } from '../../../../src/visuals/labParams'
 
 export interface CatalogAsset {
   id: string
@@ -24,8 +25,9 @@ export function loadSceneCatalog(): FullSceneCatalog {
   return cached
 }
 
-/** One catalog entry as the model reads it. */
+/** One catalog entry as the model reads it, including generated lab parameter keys from `LAB_PARAM_DOCS`. */
 export function describeAsset(a: CatalogAsset): string {
   const chapters = a.chapters.map((c) => `${c.id}${c.title ? ` (${c.title})` : ''}`).join(', ')
-  return `- ${a.id} (lab: ${a.interactiveLab}): ${a.title}${a.summary ? `. ${a.summary}` : ''}${a.keyFormula ? ` Key formula: ${a.keyFormula}.` : ''} Chapters: ${chapters}.`
+  const labParams = LAB_PARAM_DOCS[a.interactiveLab as keyof typeof LAB_PARAM_DOCS]
+  return `- ${a.id} (lab: ${a.interactiveLab}): ${a.title}${a.summary ? `. ${a.summary}` : ''}${a.keyFormula ? ` Key formula: ${a.keyFormula}.` : ''} Chapters: ${chapters}.${labParams ? ` Lab params: ${labParams}.` : ''}`
 }

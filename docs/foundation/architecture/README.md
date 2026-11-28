@@ -55,7 +55,7 @@ server/
   knowledge/               concept notes, export
   routes/                  teacher/, student/
 src/
-  components/ui/           design-system primitives (shadcn, Linear look)
+  components/ui/           design-system primitives (coss, Linear look)
   features/session/        SessionView and TOOL_CARD_RENDERERS (tool name -> card component)
   features/<mode>/         each mode owner's card and screens
   features/teacher/  features/student/  features/knowledge/

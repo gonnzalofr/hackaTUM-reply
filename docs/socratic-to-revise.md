@@ -2,15 +2,6 @@
 
 Preliminary decisions we took to move fast. Each one needs a second look once we have playtest data.
 
-## 6. The professor's Socratic report (preliminary)
-**Where:** `server/socratic/report.ts`, `suggestion.ts`, `report-data.ts`; design in `docs/agent-harness/socratic/report.md`.
-
-**Revisit:**
-- [ ] Anonymity threshold: groups under 3 students are hidden. Enough for a lecture of 30; check for small seminars.
-- [ ] "Struggled" uses the accuracy-based engagement estimate (moderate/high frustration at any point on the topic), which flags about half the demo class; tune with real data.
-- [ ] The suggestion filter drops sentences that describe the results by keyword; check it does not drop useful advice.
-- [ ] Unknown misconceptions from "explain my thinking" are not in the report yet (explain.ts is not wired into the mode).
-
 ## 5. Difficulty: a 1–10 scale with a moving target (preliminary)
 **Where:** `server/socratic/difficulty.ts`
 
@@ -86,7 +77,7 @@ Preliminary decisions we took to move fast. Each one needs a second look once we
 - [ ] The judge vetoes off-target difficulty in every state. With the ±1 band, expect more live rejections and fallbacks to the professor pool: measure on the first live run.
 - [ ] 1-hop questions (direct prerequisites) are allowed whenever the score is low. Only allow them when the student is frustrated and the prerequisite is blocking?
 - [ ] Small-model drift scores vary between runs. Check how much; consider averaging 2 calls.
-- [ ] Confirm with one live call per function that `eu.anthropic.claude-haiku-5-5` (`SOCRATIC_MODEL`) works with structured output and `effort` on the `AnthropicBedrock` client, and that no call hits `max_tokens` (Haiku thinks by default; budgets are 1500–4000 tokens).
+- [ ] Confirm with one live call per function that `eu.anthropic.claude-haiku-5-5` (`BEDROCK_MODEL`) works with structured output and `effort` on the `AnthropicBedrock` client, and that no call hits `max_tokens` (Haiku thinks by default; budgets are 1500–4000 tokens).
 - [ ] Hook `graph` and the misconception ids up to the knowledge graph (`src/types/knowledgeGraph.ts`, merged in #18).
 - [ ] `Mcq`, `McqOption` and `KnownMisconception` are local types that overlap `src/types/knowledgeGraph.ts` and `contracts.ts`. Before any question reaches the client, add a shared public type WITHOUT the answer key, `whyWrong`, `explanation` or misconception ids (owner A).
 - [ ] Decide whether this module moves to `server/agent/modes/socratic/` once the core loop's `ModeModule` lands (docs/decisions.md: one tutor agent, one module per mode).
@@ -120,12 +111,3 @@ In practice: 1 / 2 / 3 wrong in a row → low / moderate / high frustration; 2 /
 - [ ] Per concept or per session? Today it's one running estimate; a hard new concept might deserve a fresh start.
 - [ ] Recovery is slow: 3 wrong → high frustration, but it takes 5 right to get back to the sweet spot. Maybe recover faster (e.g. a larger α on right answers after frustration) so a struggling student feels progress sooner.
 - [ ] Should a high-confidence wrong answer count differently from a low-confidence one?
-
-## Later (not needed for the hackathon)
-Useful extensions, left out to keep the proof of concept focused (Bart, 2026-11-28).
-
-**Question-quality flags for the professor** (classical item analysis, from the same answer data). Built and tested once in PR #47, then removed from the hackathon scope; the approach:
-- **A wrong option nobody picks:** it isn't a misconception the students actually hold, so the option tells the professor nothing. Flag when its share is 0 with at least 10 answers.
-- **A question almost everyone gets right** (≥ 90% on the first try, at least 10 answers): too easy to tell the professor anything about the class.
-- **A wrong option picked more often than the right one by strong students:** the question may be ambiguous, or its answer key wrong. "Strong" = at or above the median first-try accuracy on the OTHER questions; flag when, among at least 5 strong students, a wrong option beats the correct one.
-

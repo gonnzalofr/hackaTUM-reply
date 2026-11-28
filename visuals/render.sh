@@ -24,6 +24,9 @@ mkdir -p "$BUILD_DIR/media" "$BUILD_DIR/timings" "$OUT_CLIPS" "$OUT_POSTERS"
 
 # Scene registry: id|file|class|poster_seek_sec
 SCENES=(
+  "precalc-functions-and-graphs|visuals/scenes/precalc_functions_graphs.py|PrecalcFunctionsGraphs|14.5"
+  "precalc-average-rate-of-change|visuals/scenes/precalc_average_rate.py|PrecalcAverageRateOfChange|8.0"
+  "precalc-limits-intuition|visuals/scenes/precalc_limits_intuition.py|PrecalcLimitsIntuition|10.5"
   "precalc-unit-circle-euler|visuals/scenes/precalc_unit_circle.py|PrecalcUnitCircleEuler|16.8"
   "calc-derivative-tangent|visuals/scenes/calc_derivative.py|CalcDerivativeTangent|14.0"
   "calc-riemann-ftc|visuals/scenes/calc_riemann_ftc.py|CalcRiemannFTC|13.5"

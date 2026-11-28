@@ -23,7 +23,7 @@ Brief: https://studentclash.reply.com/challenges/AI_on_Campus_DE.html. Reply's d
 Vitruvian is a web app for universities, used by individual teachers: the teacher uploads a lecture's material and agrees a short roadmap with an AI, and every student works through that roadmap before the lecture (visual explanations, Socratic questions) and practises on past exams afterwards. The goal is that all students arrive at the lecture prepared and understanding the ideas intuitively. One cloud agent, steered by a per-session mode, does the tutoring; the demo course is a pre-calculus introduction.
 
 ## Stack and commands
-- **Stack:** Vite + React 19 + TypeScript + Tailwind v4 + shadcn (UI) · Hono on Node (API and SSE, `server/`) · Zod · Postgres 16 + Drizzle · Mafs + KaTeX + mathjs (visuals) · Vitest · oxlint
+- **Stack:** Vite + React 19 + TypeScript + Tailwind v4 + coss (UI: Base UI primitives via the shadcn CLI; skills `coss` and `vitruvian-design`) · Hono on Node (API and SSE, `server/`) · Zod · Postgres 16 + Drizzle · Mafs + KaTeX + mathjs (visuals) · Vitest · oxlint
 - **AI:** Claude on Amazon Bedrock (`@anthropic-ai/bedrock-sdk`), our own tool loop in `server/agent/`. Client and model: `AnthropicBedrock`, Haiku 5.5 (see Current state); model id in env `LLM_MODEL`.
 - **Package manager:** pnpm 12 (pinned in `packageManager`), Node ≥ 22
 - **Dev:** `pnpm dev` (Vite :5173, API :8797, `/api` proxied). Without `DATABASE_URL` the API uses a seeded in-memory store (demo users, the pre-calculus lecture). With Postgres: `docker compose up -d db`, set `DATABASE_URL`, `pnpm db:push && pnpm db:seed`.
@@ -59,7 +59,7 @@ Who owns every other folder: [`docs/roles.md`](docs/roles.md). Stay inside your 
 From Bart's PR #12; Reply's deck itself confirms the region, small/mid instances, no GPUs and no secrets in Git.
 - **Region `eu-west-1` only.** The team's services only work there (default `AWS_REGION` in `server/env.ts`).
 - **Prefix everything you create with `team18-`**, especially global names: IAM roles and policies, S3 buckets, CloudFront.
-- **Bedrock is EU only.** Use EU routing: on `bedrock-runtime`, use the `eu.` inference profiles (e.g. `eu.amazon.nova-lite-v1:0`). Our Mantle client in `eu-west-1` takes `anthropic.claude-*` IDs. *(Superseded by the 17:00 probe: Mantle is denied; use `AnthropicBedrock` with `eu.anthropic.claude-haiku-5-5`.)*
+- **Bedrock is EU only.** Use EU routing: on `bedrock-runtime`, use the `eu.` inference profiles (e.g. `eu.amazon.nova-lite-v1:0`). Claude requests use `AnthropicBedrock` with `eu.anthropic.claude-haiku-5-5`.
 - **Small and mid-size instances only** (EC2, SageMaker, RDS), no GPUs. Databases: RDS MySQL, MariaDB or PostgreSQL.
 - **Stop or delete what you don't use.** Access ends with the event and the accounts are wiped, so keep all code in our Git repo.
 - **Never commit secrets** (access keys, passwords), not even to a private repo.

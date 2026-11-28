@@ -14,6 +14,7 @@ from visuals.templates.safe_expr import (  # noqa: E402
     SafeExpression,
     SafeExpressionError,
     continuous_segments,
+    fmt_tex_num,
     safe_axis_bounds,
 )
 from visuals.templates.validation import (  # noqa: E402
@@ -42,6 +43,8 @@ def test_injection_and_dos_blocked() -> None:
         "[x for x in range(1000)]",
         "9**9**9",
         "x**99",
+        "x^-9",
+        "x^-2^3",
         "x + " * 40 + "1",
         r"\input{/etc/passwd}",
         "eval('1+1')",
@@ -84,6 +87,13 @@ def test_injection_and_dos_blocked() -> None:
         }),
         "string boolean showDerivativeTrace",
     )
+    # Integral JSON float (4.0) is accepted to match Zod z.number().int(), while non-integral floats fail
+    int_float_p = validate_payload({
+        "templateId": "riemann_integral",
+        "params": {"fn": {"kind": "poly", "coeffs": [1, 0, 1]}, "a": 0, "b": 2, "nSteps": [4.0, 8.0]},
+    })
+    assert int_float_p["params"]["nSteps"] == [4, 8]
+    assert all(type(n) is int for n in int_float_p["params"]["nSteps"])
     assert_raises(
         ValueError,
         lambda: validate_payload({
@@ -108,10 +118,11 @@ def test_injection_and_dos_blocked() -> None:
     for bad_slug in ("../etc/passwd", "matrix_transform_2d-ZZZZZZZZZZZZ", "a; rm -rf /"):
         assert_raises(ValueError, lambda s=bad_slug: validate_slug(s), f"slug={bad_slug!r}")
 
-    escaped = escape_tex_text(r"\input{x} A & B % $ # _ ^ 2WBB0 -> 5EZA0 · 3D Eigenvalue λ Δt θ α β γ π")
+    escaped = escape_tex_text(r"\input{x} A & B % $ # _ ^ a<b b>a 2WBB0 -> 5EZA0 · 3D Eigenvalue λ Δt θ α β γ π")
     assert r"\input" not in escaped
     assert r"\&" in escaped and r"\%" in escaped and r"\$" in escaped and r"\#" in escaped
     assert r"\_" in escaped and r"\textasciicircum{}" in escaped and r"$\to$" in escaped and r"$\cdot$" in escaped
+    assert r"a$<$b" in escaped and r"b$>$a" in escaped
     for greek_raw, greek_tex in (
         ("λ", r"$\lambda$"),
         ("Δ", r"$\Delta$"),
@@ -169,6 +180,20 @@ def test_latex_emission_snapshots() -> None:
     assert SafeExpression("x - (-1)").latex == r"x - (-1)"
     assert SafeExpression("0.00001 * x").latex == r"10^{-5}\,x"
     assert "e-" not in SafeExpression("0.000025 * x").latex
+
+    # Flat 10-term sum & scientific notation match TypeScript parser parity
+    ten_sum = SafeExpression(" + ".join(["x"] * 10))
+    assert math.isclose(ten_sum.eval1d(2.0), 20.0, rel_tol=1e-9)
+    sci = SafeExpression("1e-3*x^2")
+    assert math.isclose(sci.eval1d(10.0), 0.1, rel_tol=1e-9)
+
+    # fmt_tex_num never emits raw scientific notation (1e-05, 1.2e+02)
+    assert fmt_tex_num(1e-5) == r"10^{-5}"
+    assert fmt_tex_num(-2.5e-5) == r"-2.5\times 10^{-5}"
+    assert fmt_tex_num(120.0) == "120"
+    assert fmt_tex_num(125.5) == "125.5"
+    assert fmt_tex_num(0.0) == "0"
+    assert "e-" not in fmt_tex_num(3e-6) and "e+" not in fmt_tex_num(5e7)
 
     # Negative shift renders as "- 1.2" instead of "+ -1.2"
     _, _, _, sin_tex = build_scalar_fn({"kind": "sin", "amplitude": 1.2, "frequency": 1.0, "shift": -1.2})

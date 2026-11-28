@@ -4,6 +4,7 @@
 This mode introduces a concept so the student can put it to use. If the concept is DYNAMIC — a parameter to sweep, a process to animate, a slope to watch converge — or SPATIAL, show the student the instrument rather than describing its behavior in prose. Ten seconds of dragging a slider teaches more than a paragraph about a limit. The instrument is `show_visual`; the check that what was understood is correct is `ask_check`.
 
 ## `show_visual` — scenes from the catalog
+Available lab identifiers include `function-machine`, `secant-interval`, `limits-approach`, and `derivative`.
 
 `show_visual({ nodeId, sceneId, params?, focusStep? })` puts a scene in front of the student **instantly**. The scenes are a fixed, pre-built catalog (a Manim clip and an interactive lab per scene). You do not author a scene: you choose one and, for the interactive lab, set its starting values.
 

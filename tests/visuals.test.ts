@@ -1,12 +1,17 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { visualContext } from '../server/agent/modes/visual'
+import { describeAsset, loadSceneCatalog } from '../server/agent/modes/visual/catalog'
+import { createSeededMemoryStore, DEMO_NODES, SEED_IDS } from '../server/db/seed'
+import { buildEffectiveRoadmap } from '../shared/roadmap'
 import {
   COMPOUND_RECIPES,
   LECTURE_RECIPES,
   MISCONCEPTION_PRESCRIPTIONS,
   recommendForSession,
 } from '../src/visuals/cookbook'
+import { LAB_PARAM_DOCS } from '../src/visuals/labParams'
 import {
   AGENT_EXAMPLES,
   buildTemplateRenderArgs,
@@ -14,7 +19,7 @@ import {
   VisualTemplateCallSchema,
 } from '../src/visuals/templates'
 import { compileSafeExpr, solveLinear3x3 } from '../src/visuals/safeExpr'
-import { formatSec, VisualManifestSchema, type VisualManifest } from '../src/visuals/types'
+import { formatSec, InteractiveLabIdSchema, VisualManifestSchema, type VisualManifest } from '../src/visuals/types'
 
 const PUBLIC_ROOT = resolve(process.cwd(), 'public')
 const MANIFEST_PATH = resolve(PUBLIC_ROOT, 'visuals/manifest.json')
@@ -30,15 +35,29 @@ describe('pre-lecture visual manifest & assets', () => {
     expect(formatSec(75)).toBe('1:15')
   })
 
-  it('manifest covers pre-calculus, calculus (2WBB0), and linear algebra (5EZA0) with valid assets', () => {
+  it('manifest covers pre-calculus demo roadmap, calculus (2WBB0), and linear algebra (5EZA0) with valid assets', () => {
     expect(existsSync(MANIFEST_PATH)).toBe(true)
     const manifest = loadManifest()
-    expect(manifest.assets.length).toBeGreaterThanOrEqual(7)
+    expect(manifest.assets.length).toBeGreaterThanOrEqual(10)
 
     const tracks = new Set(manifest.assets.map((a) => a.trackId))
     expect(tracks).toEqual(new Set(['precalc', 'calculus', 'linalg']))
 
     const ids = new Set(manifest.assets.map((a) => a.id))
+    // The 4 seeded Pre-Calculus Lecture 1 demo roadmap nodes each have a fitting scene
+    for (const demoId of [
+      'precalc-functions-and-graphs',
+      'precalc-average-rate-of-change',
+      'precalc-limits-intuition',
+      'calc-derivative-tangent',
+    ]) {
+      expect(ids.has(demoId), `missing demo scene ${demoId}`).toBe(true)
+    }
+
+    // Every InteractiveLabId has a synchronized parameter doc entry (prevents prompt/lab drift)
+    for (const labId of InteractiveLabIdSchema.options) {
+      expect(LAB_PARAM_DOCS[labId]?.length, `missing LAB_PARAM_DOCS for ${labId}`).toBeGreaterThan(10)
+    }
     for (const asset of manifest.assets) {
       expect(asset.ready).toBe(true)
       expect(asset.durationSec).toBeGreaterThan(5)
@@ -62,6 +81,56 @@ describe('pre-lecture visual manifest & assets', () => {
 
     // Reject malformed manifests via Zod schema
     expect(() => VisualManifestSchema.parse({ version: 1, assets: 'bad' })).toThrow()
+  })
+
+  it('wires all 4 seeded demo roadmap nodes to dedicated scenes and injects deduplicated LAB_PARAM_DOCS into <scene_catalog>', async () => {
+    const expected: Record<string, [string, string]> = {
+      'functions-and-graphs': ['precalc-functions-and-graphs', 'function-machine'],
+      'average-rate-of-change': ['precalc-average-rate-of-change', 'secant-interval'],
+      'limits-intuition': ['precalc-limits-intuition', 'limits-approach'],
+      'secant-to-tangent': ['calc-derivative-tangent', 'derivative'],
+    }
+    for (const [nodeId, sceneIds] of Object.entries(expected)) {
+      const node = DEMO_NODES.find((n) => n.id === nodeId)
+      expect(node?.sceneIds, `seed sceneIds for ${nodeId}`).toEqual(sceneIds)
+    }
+
+    const store = await createSeededMemoryStore()
+    const user = (await store.getUser(SEED_IDS.alex))!
+    const roadmap = (await store.getRoadmap(SEED_IDS.lecture, 'published'))!
+    const session = await store.getOrCreateSession({
+      userId: user.id,
+      lectureId: SEED_IDS.lecture,
+      kind: 'student',
+      mode: 'visual',
+    })
+
+    for (const [nodeId, [assetId, labId]] of Object.entries(expected)) {
+      const blocks = await visualContext({
+        store,
+        user,
+        session,
+        mode: 'visual',
+        roadmap: buildEffectiveRoadmap(roadmap, null, nodeId),
+        signal: new AbortController().signal,
+        now: () => new Date(),
+        scratch: new Map(),
+      })
+      const text = blocks.find((b) => b.id === 'scene_catalog')!.text
+      // Asset + lab pair in sceneIds should be deduplicated to exactly one bullet for that asset
+      expect(text.match(new RegExp(`- ${assetId} \\(lab: ${labId}\\)`, 'g'))).toHaveLength(1)
+      expect(text).toContain(`Lab params: ${LAB_PARAM_DOCS[labId as keyof typeof LAB_PARAM_DOCS]}.`)
+    }
+
+    // Visual doctrine prompt stays synchronized with every InteractiveLabId
+    const doctrine = readFileSync(resolve(process.cwd(), 'server/agent/modes/visual/prompts/10-visual-doctrine.md'), 'utf-8')
+    for (const labId of InteractiveLabIdSchema.options) {
+      expect(doctrine, `10-visual-doctrine.md missing ${labId}`).toContain(`\`${labId}\``)
+    }
+    // describeAsset includes Lab params for every catalog entry
+    for (const asset of loadSceneCatalog().assets) {
+      expect(describeAsset(asset)).toContain('Lab params:')
+    }
   })
 })
 
@@ -119,9 +188,14 @@ describe('visual session cookbook & recommender', () => {
     expect(detFix[0]?.chapter.id).toBe('singular-collapse')
     expect(detFix[0]?.startSec).toBeGreaterThan(5)
 
-    // Default next-up skips already-completed prerequisite
-    const nextUp = recommendForSession({ completedIds: ['precalc-unit-circle-euler'] }, assets)
-    expect(nextUp[0]?.asset.id).toBe('calc-derivative-tangent')
+    // Default next-up skips already-completed prerequisites and advances along the pre-calc chain
+    const nextUp = recommendForSession({ completedIds: ['precalc-functions-and-graphs'] }, assets)
+    expect(nextUp[0]?.asset.id).toBe('precalc-average-rate-of-change')
+
+    // Demo Lecture 1 misconception routing hits the dedicated hole/limit scene
+    const limitFix = recommendForSession({ query: 'why can a limit exist when plugging in has a removable hole?' }, assets)
+    expect(limitFix[0]?.asset.id).toBe('precalc-limits-intuition')
+    expect(limitFix[0]?.chapter.id).toBe('two-sided-approach')
   })
 })
 
@@ -284,6 +358,9 @@ describe('browser safe math evaluator & 3x3 planes solver', () => {
       { expr: 'exp(-(x^2+y^2))', vars: ['x', 'y'], x: 0, y: 0, expected: 1 },
       { expr: 'sin(sqrt(x^2+y^2))', vars: ['x', 'y'], x: 3, y: 4, expected: Math.sin(5) },
       { expr: 'sin(3*sqrt(x^2+y^2))/(1+x^2+y^2)', vars: ['x', 'y'], x: 0, y: 0, expected: 0 },
+      { expr: '1e-3*x^2', vars: ['x'], x: 10, y: 0, expected: 0.1 },
+      { expr: '2.5E+1 + 1e-2*x', vars: ['x'], x: 50, y: 0, expected: 25.5 },
+      { expr: 'x+x+x+x+x+x+x+x+x+x', vars: ['x'], x: 2, y: 0, expected: 20 },
     ]
     for (const c of nestedCases) {
       const parsed = compileSafeExpr(c.expr, c.vars)
@@ -296,6 +373,9 @@ describe('browser safe math evaluator & 3x3 planes solver', () => {
     expect(() => compileSafeExpr('__proto__', ['x'])).toThrow()
     expect(() => compileSafeExpr('alert(1)', ['x'])).toThrow()
     expect(() => compileSafeExpr('9^9^9', ['x'])).toThrow()
+    expect(() => compileSafeExpr('x^-9', ['x'])).toThrow()
+    expect(() => compileSafeExpr('x^-2^3', ['x'])).toThrow()
+    expect(() => compileSafeExpr('1e5*x', ['x'])).toThrow()
     expect(() => compileSafeExpr('x; process.exit(1)', ['x'])).toThrow()
     expect(() => compileSafeExpr('sin(z)', ['x', 'y'])).toThrow()
   })

@@ -19,8 +19,8 @@ Rule for every task: one branch, one PR, `pnpm check` green; a task is done only
 | DB schema (core tables, `meta jsonb` on key tables), frozen after this PR | the collaborator | `pnpm db:push` creates all tables on a fresh Postgres | open |
 | `ModeModule` interface and a `runTurn` with one dummy tool ([core loop](../../agent-harness/core-loop/README.md)) | the collaborator + Claude | `pnpm mode:repl socratic` completes one live turn with the dummy tool | open |
 | Persona-test hooks: JSON turn API, `X-User-Id` header auth, `turn_logs`, `/debug/visual/:id` stub | the collaborator + Claude | each hook has a call or a row that proves it | open |
-| Design-system base: tokens, dark and light theme, shadcn primitives, app shell with role switch | the collaborator | shell renders in both themes; teacher and student buttons on the entry page | open |
-| All agreed packages installed once (`mafs`, `katex`, `mathjs`, `drizzle-orm`, `postgres`, `pdfjs-dist`, `lucide-react`, shadcn deps) | the collaborator | one PR touching `package.json` and the lockfile; lanes add none | open |
+| Design-system base: tokens, dark and light theme, coss primitives, app shell with role switch | the collaborator | shell renders in both themes; teacher and student buttons on the entry page | open |
+| All agreed packages installed once (`mafs`, `katex`, `mathjs`, `drizzle-orm`, `postgres`, `pdfjs-dist`, `lucide-react`, coss deps) | the collaborator | one PR touching `package.json` and the lockfile; lanes add none | open |
 | `LICENSE` (AGPL-3.0) with LearnHarness credit; `.env.example` rewritten (no `DEMO_MODE`, add `DATABASE_URL`) | the collaborator | file present; `.env.example` matches `server/env.ts` | open |
 | Mafs real-browser spike on React 19.3 (drag and resize; pnpm override for `use-resize-observer` peer) | Gonzalo | a page with a draggable point works in Chrome; result noted in [visual](../../agent-harness/visual/README.md) | open |
 
@@ -43,4 +43,4 @@ Decisions that shaped this phase (hosting, database, mode folders, persona hooks
 - **Tool round trip with streaming on Haiku 5.5:** the tool call arrives in 2.8 s in total (first event 2.5 s); the answer after the tool result takes 1.6 s. `output_config.effort` is accepted.
 
 ### Decided (18:00): Claude Haiku 5.5
-The model is `eu.anthropic.claude-haiku-5-5` through the `AnthropicBedrock` client on `bedrock-runtime`, for every call: the only Claude model the event account allows ([`../../decisions.md`](../../decisions.md), 18:00). Pin it as `BEDROCK_MODEL` in `.env.example` and switch `server/llm.ts` to `AnthropicBedrock` in the skeleton PR.
+The model is `eu.anthropic.claude-haiku-5-5` through the `AnthropicBedrock` client on `bedrock-runtime`, for every call: the only Claude model the event account allows ([`../../decisions.md`](../../decisions.md), 18:00). `.env.example` and `server/llm.ts` now use `BEDROCK_MODEL` and `AnthropicBedrock` on `main`.
