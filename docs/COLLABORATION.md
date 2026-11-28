@@ -2,7 +2,7 @@
 
 Two repos, one codebase:
 
-- **[gonnzalofr/hackaTUM-reply](https://github.com/gonnzalofr/hackaTUM-reply)** is the source of truth. Only its `main` counts.
+- **[gonnzalofr/hackaTUM-reply](https://github.com/gonnzalofr/hackaTUM-reply)** is the source of truth. Only its `main` counts. Its `main` is locked by the ruleset "Protect main: PRs only": nobody, admins included, can push to it directly, force-push it or delete it. Changes land only as squash-merged PRs, and only once both CI checks (`App (pnpm check)` and `Shell scripts`) are green.
 - **[gonnzalofr/hackaTUM-reply-collab](https://github.com/gonnzalofr/hackaTUM-reply-collab)** ("the copy") is where Dani works. Every push to `main` in hackaTUM-reply force-pushes `main` to the copy (`.github/workflows/sync-collab.yml`).
 
 How work in the copy reaches hackaTUM-reply:
