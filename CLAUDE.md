@@ -21,6 +21,8 @@ Reply's decks for this event live in `docs/reply/` (reference only; never edit t
 - **Verify all (run before every merge):** `pnpm check` = lint + typecheck + test + build (same steps as CI)
 - **Prod:** `pnpm build && pnpm start` (one Node process serves `dist/` and `/api`; respects `PORT`)
 - **Demo mode:** `DEMO_MODE=true` (the default) grades offline with keywords, so no AWS is needed. Set `DEMO_MODE=false` plus AWS credentials for the live AI (Kai + hidden grader).
+- **Optional Visuals toolchain (Python/Docker):** pre-rendered Manim Community assets live in `public/visuals/` (`./visuals/render.sh` rebuilds them via pinned Docker digest; `visuals/render_template.py` is a standalone prototype CLI not yet wired to `server/`). Not required for `pnpm dev` or `pnpm check`.
+- **Default route:** `/` defaults to `Teach Kai (Socratic)` (`#socratic`); `#visuals` opens the Pre-Lecture Visual Studio.
 
 ## Module ownership
 Stay inside your directories. Ask the owner before touching theirs.
@@ -28,6 +30,7 @@ Stay inside your directories. Ask the owner before touching theirs.
 - **B (UI & flow):** `src/App.tsx`, `src/components/`, `src/hooks/`, `src/lib/api.ts`, `src/index.css`
 - **C (Server, AI, deploy):** `server/` (`env.ts`, `llm.ts` prompt + Bedrock call, `assess.ts` guardrails, `app.ts` routes, `heuristic.ts`), `.env.example`, hosting config
 - **D (Content, tests, QA):** `src/mocks/questions.ts` (question bank, key claims, keywords, examples), `src/mocks/graph.ts` (domain knowledge graph), `tests/`, `docs/playtests.md`
+- **Visual + Interactive (Gonzalo):** `visuals/`, `public/visuals/`, `src/visuals/`, `docs/visual-cookbook.md`, `tests/visuals.test.ts`
 
 ## DO NOT EDIT without asking Teammate A
 - `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` (new dependency → ask A)
