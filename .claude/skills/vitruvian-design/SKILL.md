@@ -6,7 +6,8 @@ description: Vitruvian's design system. Linear's visual identity (tokens read of
 # Vitruvian design system
 
 The look is **Linear's identity**: near-black ground, surfaces one or two steps up, Inter set tight,
-one indigo accent, hairlines instead of shadows, quick ease-out motion, and a lot of space. Decided
+indigo for the one primary action and a small set of accents that each do one job, hairlines instead of shadows, quick
+ease-out motion, and a lot of space. Decided
 in `docs/decisions.md` ("Linear.app reference"); the logo, wordmark and slogan are our own
 (`branding/README.md`). Linear's name, logo and illustrations are never used.
 
@@ -16,29 +17,35 @@ Components are coss primitives (the `coss` skill); this skill decides how they l
 
 | File | What it is |
 |---|---|
-| `assets/theme.css` | **The theme.** Source of `src/index.css`: Linear's values on coss's variable names, dark and light, fonts, type ramp, weights, easings, the `bloom` utility. |
+| `src/index.css` (in the app, not in this skill) | **The theme.** Linear's values on coss's variable names, dark and light, the accents and concept states, fonts, type ramp, weights, easings, the `bloom`, `surface-ring` and `text-shimmer` utilities, the diagram tokens. Edit it there. |
 | `assets/components.json` | The shadcn CLI config for this app (aliases, the `@coss` registry). |
 | `references/linear-tokens.md` | Every token linear.app serves (dark, light, glass, type, radii, easings, layers), verbatim, read 2026-11-28. Look here before inventing a value. |
 | `references/linear-identity.md` | What Linear wrote about its design, the taste entry the direction came from (vocabulary and brief), and secondary analyses. |
-| `references/gallery-dark.png`, `gallery-light.png` | The theme on real coss components (button, card, badge, input, toggle group, tabs, progress, kbd): what correct looks like. |
+| `references/gallery-dark.png`, `gallery-light.png` | An early shot of the theme on coss components (before our own components and accents); the live `/debug/gallery` is the reference now. |
 | `scripts/contrast.mjs` | WCAG check of every text pairing in both themes. |
 
 ## The rules
 
 **Colour.** Use coss's semantic classes only; the theme fills them.
-- Surfaces climb one step at a time: `bg-background` (#08090a, never #000) → `bg-card` (#0f1011) →
-  `bg-popover` (#141516) → `bg-surface-3` (#191a1b). Hover is `bg-accent` (white at 5%).
+- Surfaces climb one step at a time: `bg-background` (#08090a, never #000; the frame and page) → `bg-card`
+  (#0f1011; the content panel) → `bg-surface-2` (#141516; cards, our `Card`) → `bg-popover` (#1c1c1f; menus,
+  dialogs, tooltips, with `shadow-floating`); `bg-surface-3` (#191a1b) is one step more. Hover is `bg-accent` (white at
+  4%), a selected row `bg-selected`.
 - Text: `text-foreground` (#f7f8f8), `text-text-secondary` (#d0d6e0) for body prose,
   `text-muted-foreground` (#8a8f98) for labels and meta, `text-text-quaternary` (#62666d) only for
-  placeholders and disabled text (it is 3.45:1).
-- **One accent, indigo.** `bg-primary` (#5e6ad2) is the primary action; `text-link` (#828fff dark)
-  links; the focus ring is indigo. No second accent, no gradients on surfaces.
-- Status uses Linear's named colours: `success` green #27a644, `destructive` red, `warning` yellow
-  #f0bf00, `info` blue #4ea7fc, as `text-*-foreground` or a coss `Badge` variant. The roadmap node
-  states proposed in the design discuss (A4): upcoming `muted-foreground`, introduced `primary`,
-  struggling `destructive`, consolidated `success`.
-- Lines: `border-border` (#23252a) hairlines, 1 px. `border-line-strong` (#37393a) only where a
-  line must be seen.
+  placeholders and disabled text (it is below 4.5:1).
+- **Indigo is for the one primary action, focus and selection.** `bg-primary` (#5e6ad2) is the primary action;
+  `text-link` (#828fff dark) links; the focus ring is indigo. It never marks a state. No gradients on surfaces.
+- **Several accents, each with one job** (decided 2026-11-28 19:20): `text-red` struggling and errors, `text-orange`,
+  `text-yellow` introduced, deadlines and the key-concept star, `text-green` consolidated and success, `text-blue`
+  info, `text-teal`. Light theme uses Linear's darker stops (`#d9343f #cf4608 #967000 #008a2a #007def #00889c`) so
+  icons hold 3:1. For status as a badge or text use coss's `success`, `warning`, `info`, `destructive`
+  (`text-*-foreground`, `Badge` variants).
+- **Concept states** (the roadmap): upcoming `state-upcoming` (tertiary text), introduced `state-introduced`
+  (yellow: seen with the tutor, not yet shown understood), struggling `state-struggling` (red), consolidated
+  `state-consolidated` (green). Drawn by `StatusIcon`.
+- Lines: `border-border` (#23252a) hairlines, 1 px. `border-line-strong` (#37393a) only where a line must be seen.
+  Cards and chips take their hairline as an inset ring, `surface-ring`, so it works on any surface.
 
 **Type.** Inter Variable with the optical-size axis (headings get Inter Display automatically),
 features `cv01` and `ss03`, all set in the theme. Weights are Linear's: `font-medium` is 510,
@@ -57,10 +64,9 @@ A hero jumps straight from 15 px body to 56 to 72 px display with nothing betwee
 Mono (`font-mono`, standing in for Linear's commercial Berkeley Mono): code, keys, step numbers,
 small uppercase labels.
 
-**Space and shape.** 4 px unit (Tailwind's spacing scale already is). Controls are 28 or 32 px tall
-(coss `sm` and default), rows 32 to 36 px. Radii follow Linear's ladder, which is Tailwind's:
-`rounded-sm` 4 chips, `rounded-md` 6 controls, `rounded-lg` 8 inputs and frames, `rounded-xl` 12,
-`rounded-2xl` 16 panels, `rounded-full` pills and icon buttons. Group with space, not boxes.
+**Space and shape.** 4 px unit (Tailwind's spacing scale already is). Controls are 24, 28, 32 or 40 px tall (our `Button` sizes xs, sm, md, lg), rows 28 to 36 px. Radii follow Linear's ladder, which is Tailwind's:
+`rounded-sm` 4 kbd and tags, `rounded-md` 6 controls, `rounded-lg` 8 rows and inputs, `rounded-card` 9 (ours) cards,
+`rounded-xl` 12 floating panels, `rounded-2xl` 16, `rounded-full` pills and icon buttons. Group with space, not boxes.
 
 **Depth.** Elevation is the surface ladder plus a hairline, never a shadow you add. **One glow per
 page:** the `bloom` utility, on the element behind the focal thing (the hero, the session panel,
@@ -84,38 +90,35 @@ on Linear's light values. Every surface is checked in both before a PR.
 | Token | Linear | Ours | Why |
 |---|---|---|---|
 | light `--primary` | #7070ff | #5e6ad2 | white text on #7070ff is 3.85:1; #5e6ad2 is 4.70:1 |
-| light `--link` | #7070ff | #5763cc | #5e6ad2 is 4.43:1 on the light card |
+| light `--link` | #7070ff | #4e59be | #5e6ad2 is 4.43:1 on the light card |
 | `--destructive` | #eb5757 | #d93b3b | white text on #eb5757 is 3.48:1; #eb5757 stays as red text on dark |
+| light `--muted-foreground` | #6f6e77 | #62666d | #6f6e77 is 4.38:1 on the light frame |
+| light accents | the app ramp | its darker stops (see Colour) | icons hold 3:1 on light surfaces |
+| dark `--popover` | bg-level-2 #141516 | #1c1c1f | floating surfaces must sit above cards (`surface-2`, #141516) |
+| body weight | 400 | 450 | measured in Linear's app |
 | mono font | Berkeley Mono | JetBrains Mono | Berkeley Mono is commercial; JetBrains Mono is the branding's choice |
-| light `--background`, text | #fff, #282a30 | same as Linear | `branding/README.md` proposed #FBFBFC and #0F1011; Linear's values win |
+| sans font | Inter Variable | `inter-ui` (Inter with `cv01`, `ss03`) | `@fontsource-variable/inter` lacks those glyph features |
+| light `--background` | #fff | #efeff0 | the app frame; content sits on `card` #f9f9fa, cards on white |
 
-## Setting it up (the design-foundation PR)
+## Setting it up (done)
 
-Replayed as written on 2026-11-28 on a fresh copy of `feat/phase0-integration`: contrast
-`0 failing`, `pnpm check` exit 0 (it exits 1 without step 7). The gallery screenshots are that theme. Touches files whose owner is the collaborator (`docs/roles.md`).
+The design-foundation PR did this: the `@/` alias (`tsconfig.json` for the shadcn CLI, `tsconfig.app.json`,
+`vite.config.ts`), `components.json` (copy of `assets/components.json`), the coss primitives in
+`src/components/ui/` (installed one at a time with `pnpm dlx shadcn@4.23.0 add @coss/<name>`), the theme in
+`src/index.css`, `<html class="dark">` in `index.html`, and the oxlint override for `src/components/ui/**`.
 
-1. Alias `@/` to `src/`: add `"@/*": ["./src/*"]` to `paths` in `tsconfig.app.json`, add
-   `"compilerOptions": {"baseUrl": ".", "paths": {"@/*": ["./src/*"]}}` to `tsconfig.json` (the
-   shadcn CLI reads the root file), and `'@': fileURLToPath(new URL('./src', import.meta.url))` to
-   `resolve.alias` in `vite.config.ts`.
-2. `cp .claude/skills/vitruvian-design/assets/components.json components.json`
-3. `pnpm add @fontsource-variable/inter@5.3.0 @fontsource-variable/jetbrains-mono@5.3.0`
-4. `pnpm dlx shadcn@4.23.0 add @coss/utils @coss/button @coss/card @coss/badge @coss/input @coss/tabs @coss/toggle-group @coss/tooltip @coss/dialog @coss/progress @coss/separator @coss/scroll-area @coss/kbd --yes`
-   (adds `@base-ui/react`; then `@radix-ui/react-slot` can go).
-5. `cp .claude/skills/vitruvian-design/assets/theme.css src/index.css` (after the CLI, which
-   appends coss's neutral colours to the CSS file; the theme replaces them).
-6. `<html lang="en" class="dark">` in `index.html`; the theme toggle adds or removes `dark`.
-7. In `.oxlintrc.json`, add `"overrides": [{"files": ["src/components/ui/**"], "rules": {"react/only-export-components": "off"}}]`.
-   coss files export their variants next to the component (`buttonVariants`), and
-   `oxlint --deny-warnings` otherwise fails `pnpm check` on five of them.
-8. `node .claude/skills/vitruvian-design/scripts/contrast.mjs` must print `0 failing`, then `pnpm check`.
+Adding a primitive: `pnpm dlx shadcn@4.23.0 add @coss/<name> --yes`, then `git diff src/index.css`: the CLI
+appends coss's neutral colours and animation variables to the theme; keep the animation variables and delete the
+colour lines (our values are already there). Restyle the new file to the Linear specs the existing ones carry
+(13px/510 controls, 6px radius, `shadow-floating` on floating surfaces, no border plus shadow stack).
 
-From then on `src/index.css` is the theme; edit it there and keep `assets/theme.css` in step, or
-delete the asset and point this file at `src/index.css`.
+Our own components in `src/components/ui/` (`Row`, `Segmented`, `Chip`, `Tag`, `Card`/`Panel`/`SectionLabel`,
+`StatusIcon`, `ConfidenceSlider`, and our variants on `Button`) are built on Base UI (`render` prop, `useRender`),
+never `asChild`.
 
 ## Checks
 
-- `node .claude/skills/vitruvian-design/scripts/contrast.mjs [file]` checks 40 pairings (text 4.5:1,
+- `node .claude/skills/vitruvian-design/scripts/contrast.mjs [file]` checks 84 pairings (text and status text on cards and tints 4.5:1,
   focus ring 3:1) in both themes and exits 1 on any failure. Seen failing: with Linear's own light
   primary #7070ff it prints `FAIL light: --primary-foreground #ffffff on --primary #7070ff is 3.85:1`,
   and it caught the light link at 4.43:1 before the fix above.

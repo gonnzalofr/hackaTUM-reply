@@ -19,7 +19,7 @@ constraint wins. The look itself (Linear's identity, tokens, type, motion) is th
 `vitruvian-design` skill: read it before styling anything.
 
 1. **The theme is one file.** Every colour, font, type size, weight and easing comes from
-   `src/index.css`, whose source is `.claude/skills/vitruvian-design/assets/theme.css`. Components
+   `src/index.css`, which is the theme (there is no second copy). Components
    read coss's variable names (`bg-background`, `text-muted-foreground`, `bg-primary`,
    `border-border`, `text-success-foreground`); the theme fills them with Linear's values. Never
    recolour a component with `className` (`bg-blue-500`, `text-white`, `bg-[#5e6ad2]`): position
@@ -37,7 +37,7 @@ constraint wins. The look itself (Linear's identity, tokens, type, motion) is th
    in `tsconfig.json`, `tsconfig.app.json` and `vite.config.ts`, and `components.json` must exist
    (see `vitruvian-design`, "Setting it up"). Without `init`, the CLI does not create
    `src/lib/utils.ts`: run `pnpm dlx shadcn@4.23.0 add @coss/utils` once. Fonts load in
-   `src/index.css` from `@fontsource-variable/inter` and `@fontsource-variable/jetbrains-mono`,
+   `src/main.tsx` from `inter-ui` (InterVariable with the cv01/ss03 features) and `@fontsource-variable/jetbrains-mono`,
    never through `next/font`. Mapping `--font-sans`, `--font-heading` and `--font-mono` is done in
    the theme already.
 5. **Primitives go in `src/components/ui/`, owned by the design-system item.** Mode cards and

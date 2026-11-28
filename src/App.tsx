@@ -6,6 +6,7 @@ import { BrowserRouter, Link, Navigate, Outlet, Route, Routes } from 'react-rout
 import { TopBar } from './components/TopBar'
 import { UserProvider } from './lib/user-context'
 import { DebugVisualPage } from './pages/DebugVisualPage'
+import { GalleryPage } from './pages/GalleryPage'
 import { EntryPage } from './pages/EntryPage'
 import { LecturePage } from './pages/LecturePage'
 import { StudentHome } from './pages/StudentHome'
@@ -14,7 +15,7 @@ import { VisualHub } from './visuals/VisualHub'
 
 function Shell() {
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900">
+    <div className="min-h-dvh bg-background text-foreground">
       <TopBar />
       <Outlet />
     </div>
@@ -23,13 +24,13 @@ function Shell() {
 
 function VisualsPage() {
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
+    <div className="min-h-dvh bg-background text-foreground">
+      <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <Link to="/" className="text-lg font-bold tracking-tight">
             Vitruvian
           </Link>
-          <span className="text-xs text-slate-500">Pre-lecture visual &amp; interactive concepts</span>
+          <span className="text-xs text-muted-foreground">Pre-lecture visual &amp; interactive concepts</span>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6">
@@ -57,6 +58,7 @@ export default function App() {
             <Route path="/debug/visual/:id" element={<DebugVisualPage />} />
           </Route>
           <Route path="/visuals" element={<VisualsPage />} />
+          <Route path="/debug/gallery" element={<GalleryPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </UserProvider>

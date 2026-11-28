@@ -137,7 +137,7 @@ function Overview({ report }: { report: Report }) {
   const dist = report.firstTry.distribution
   const total = dist.reduce((s, d) => s + d.students, 0)
   const tone = ['bg-rose-400', 'bg-amber-300', 'bg-emerald-400']
-  const countsHidden = report.roster === null // the server withholds counts below the privacy threshold
+  const countsHidden = report.cohort === 'students' && report.roster < 3
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

@@ -16,5 +16,16 @@
   },
   "ignorePatterns": [
     "dist/**"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "src/components/ui/**",
+        "src/lib/theme.tsx"
+      ],
+      "rules": {
+        "react/only-export-components": "off"
+      }
+    }
   ]
 }

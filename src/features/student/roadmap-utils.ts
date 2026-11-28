@@ -2,10 +2,10 @@ import type { NodeState } from '@shared/core'
 import type { EffectiveNode, EffectiveRoadmap } from '@shared/roadmap'
 
 export const STATE_STYLE: Record<NodeState, { label: string; cls: string }> = {
-  upcoming: { label: 'Upcoming', cls: 'bg-slate-100 text-slate-600' },
-  introduced: { label: 'Introduced', cls: 'bg-sky-100 text-sky-800' },
-  struggling: { label: 'Struggling', cls: 'bg-amber-100 text-amber-900' },
-  consolidated: { label: 'Consolidated', cls: 'bg-emerald-100 text-emerald-800' },
+  upcoming: { label: 'Upcoming', cls: 'bg-muted text-muted-foreground' },
+  introduced: { label: 'Introduced', cls: 'bg-warning/10 text-warning-foreground' },
+  struggling: { label: 'Struggling', cls: 'bg-destructive/10 text-destructive-foreground' },
+  consolidated: { label: 'Consolidated', cls: 'bg-success/10 text-success-foreground' },
 }
 
 /** Base nodes in given order; student-added nodes follow the base node they attach to; strays go last. */

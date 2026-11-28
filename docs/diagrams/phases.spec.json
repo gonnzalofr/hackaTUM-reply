@@ -1,67 +1,275 @@
-{"title": "Vitruvian · phases and progress",
- "sub": "Updated Sat 2026-11-28 18:50 · submission Sun 10:00 · Reply AWS desk closes Sat 20:00 · edit this spec and regenerate",
- "legend": {"done": "done", "doing": "in progress", "todo": "not started", "problem": "problem", "decision": "the collaborator decides"},
- "cols": 4, "fs": 14, "wrap": 26,
- "sections": [
-  {"id": "bar", "t": "35 tasks across 4 phases", "layout": "row", "ngap": 0, "nodes": [
-    {"t": "3 done", "role": "done", "w": 120}, {"t": "3 in progress", "role": "doing", "w": 150}, {"t": "28 not started", "role": "todo", "w": 440}, {"t": "1 problem", "role": "problem", "w": 120}]},
-
-  {"id": "p0", "t": "Phase 0 · Foundation", "sub": "2/14 · the collaborator + Claude · blocks the lanes", "role": "doing", "br": true, "nodes": [
-    {"t": "AWS key in .env (the collaborator)", "role": "done"},
-    {"t": "Model: Haiku 5.5 via AnthropicBedrock (decided 18:00)", "role": "done"},
-    {"t": "Tool round trip: tools + streaming OK; caching, schema left", "role": "doing"},
-    {"t": "Docs for the new direction: collab PR #10 in review", "role": "doing"},
-    {"t": "EC2 up, /api/health = 200 (Caddy placeholder); app + Postgres next", "role": "doing"},
-    {"t": "Skeleton: folders, TODO per file, compose, db:push", "role": "todo"},
-    {"t": "Contracts: shared/core, roadmap, modes", "role": "todo"},
-    {"t": "DB schema, frozen after merge", "role": "todo"},
-    {"t": "ModeModule + runTurn + mode:repl", "role": "todo"},
-    {"t": "Persona-test hooks (4)", "role": "todo"},
-    {"t": "Design-system base, dark + light, role switch", "role": "todo"},
-    {"t": "Packages installed once", "role": "todo"},
-    {"t": "LICENSE AGPL-3.0, .env.example", "role": "todo"},
-    {"t": "Mafs browser spike (Gonzalo)", "role": "todo"}]},
-
-  {"id": "p1", "t": "Phase 1 · Parallel lanes", "sub": "1/11 · each in its own folders", "nodes": [
-    {"t": "Core: shared tools, guards, test:live (the collaborator)", "role": "todo"},
-    {"t": "Roadmap: lecturer + student overlay (the collaborator)", "role": "todo"},
-    {"t": "Knowledge base: notes, export, map (the collaborator + Claude)", "role": "todo"},
-    {"t": "Visual: scene spec, 6 components (Gonzalo)", "role": "todo"},
-    {"t": "Socratic: prompts, ask_socratic (Bart)", "role": "todo"},
-    {"t": "Practice, LearnHarness way: rewrite docs (collab issue #12), past exams end to end (Jaime)", "role": "todo"},
-    {"t": "Design: components gallery (the collaborator)", "role": "todo"},
-    {"t": "Marketing: problem, structure, decisions (Bart)", "role": "todo"},
-    {"t": "Content: pre-calculus seed (Gonzalo + Jaime, done)", "role": "done"},
-    {"t": "Teacher platform UI (owner once the app exists)", "role": "problem"},
-    {"t": "Student app UI (the collaborator)", "role": "todo"}]},
-
-  {"id": "p2", "t": "Phase 2 · Integrate the demo path", "sub": "0/3 · the last task stops new features", "nodes": [
-    {"t": "Demo path live on the public URL, 3 runs in a row (the collaborator)", "role": "todo"},
-    {"t": "Fix integration breaks, mode by mode (owners)", "role": "todo"},
-    {"t": "Stop features once the demo path works", "role": "todo"}]},
-
-  {"id": "p3", "t": "Phase 3 · Sunday morning", "sub": "0/7 · deploy freeze at ~09:30, submit before 10:00", "nodes": [
-    {"t": "Persona sweep, labelled simulated (the collaborator)", "role": "todo"},
-    {"t": "2-3 real playtests (once the demo works)", "role": "todo"},
-    {"t": "1-minute demo video (Jaime)", "role": "todo"},
-    {"t": "3-minute pitch rehearsed (Gonzalo + Bart)", "role": "todo"},
-    {"t": "README demo steps, functional vs simulated", "role": "todo"},
-    {"t": "Deploy freeze at ~09:30, image tagged", "role": "todo"},
-    {"t": "Submit before 10:00 (the collaborator)", "role": "todo"}]},
-
-  {"id": "pro", "t": "Open problems", "br": true, "layout": 1, "wrap": 46, "ngap": 14, "nodes": [
-    {"t": "Only Haiku 5.5 on Reply's Bedrock: prompts and guards must work on Haiku", "role": "problem"},
-    {"t": "Docs not yet in the main repo: collab PR #10 waits for the bot review", "role": "problem"},
-    {"t": "Practice docs still on the Teach Kai engine until Jaime rewrites them (collab issue #12)", "role": "problem"},
-    {"t": "Teacher screens: owner decided once the app exists", "role": "problem"}]},
-
-  {"id": "dec", "t": "Waiting on the collaborator", "layout": 1, "wrap": 46, "ngap": 14, "nodes": [
-    {"t": "Build architecture after Gemini's consultation (runtime, context, skeleton contents)", "role": "decision"}]},
-
-  {"id": "nxt", "t": "Next, in order", "ngap": 30, "wrap": 34, "nodes": [
-    {"id": "n1", "t": "Jaime rewrites the Practice docs (collab issue #12)", "role": "doing"},
-    {"id": "n2", "t": "Build discussion with Gemini: runtime, context, skeleton", "role": "doing"},
-    {"id": "n3", "t": "Docs (collab PR #10) imported", "role": "doing"},
-    {"id": "n4", "t": "One fast skeleton PR", "role": "todo"},
-    {"id": "n5", "t": "Lanes start (Phase 1)", "role": "todo"}]}],
- "arrows": [["n1", "n2"], ["n2", "n3"], ["n3", "n4"], ["n4", "n5"]]}
+{
+  "title": "Vitruvian · phases and progress",
+  "sub": "Updated Sat 2026-11-28 22:45 · submission Sun 10:00 · edit this spec and regenerate",
+  "legend": {
+    "done": "done",
+    "doing": "in progress",
+    "todo": "not started",
+    "problem": "problem",
+    "decision": "the collaborator decides"
+  },
+  "cols": 4,
+  "fs": 14,
+  "wrap": 26,
+  "sections": [
+    {
+      "id": "bar",
+      "t": "30 tasks across 4 phases",
+      "layout": "row",
+      "ngap": 0,
+      "nodes": [
+        {
+          "t": "6 done",
+          "role": "done",
+          "w": 120
+        },
+        {
+          "t": "13 in progress",
+          "role": "doing",
+          "w": 200
+        },
+        {
+          "t": "11 not started",
+          "role": "todo",
+          "w": 300
+        }
+      ]
+    },
+    {
+      "id": "p0",
+      "t": "Phase 0 · Foundation",
+      "sub": "5/8 · skeleton on main since 22:38",
+      "role": "doing",
+      "br": true,
+      "nodes": [
+        {
+          "t": "AWS key, Haiku 5.5 via AnthropicBedrock",
+          "role": "done"
+        },
+        {
+          "t": "Skeleton on main: data, core loop, API, UI, 4 modes (main #38)",
+          "role": "done"
+        },
+        {
+          "t": "Contracts, DB schema, mode:repl, test:live",
+          "role": "done"
+        },
+        {
+          "t": "Persona-test hooks",
+          "role": "done"
+        },
+        {
+          "t": "LICENSE AGPL-3.0, .env.example",
+          "role": "done"
+        },
+        {
+          "t": "EC2 server live with the demo gate (redeploy from main next)",
+          "role": "doing"
+        },
+        {
+          "t": "Design system: Linear identity on coss (collab #20)",
+          "role": "doing"
+        },
+        {
+          "t": "Demo access control PR (after #20)",
+          "role": "doing"
+        }
+      ]
+    },
+    {
+      "id": "p1",
+      "t": "Phase 1 · Parallel lanes",
+      "sub": "1/12 · each lane in its own folders",
+      "nodes": [
+        {
+          "t": "Own tutor agent: check-in round, suggest mode, notes, Prepare + Practice (agent orchestrator)",
+          "role": "doing"
+        },
+        {
+          "t": "Exam extraction from PDFs (agent orchestrator)",
+          "role": "doing"
+        },
+        {
+          "t": "Lecture continuity: second lecture, notes carry over",
+          "role": "doing"
+        },
+        {
+          "t": "Lecturer report: misconceptions and flags",
+          "role": "doing"
+        },
+        {
+          "t": "Photo of handwritten work: server (orchestrator), UI (Jaime)",
+          "role": "doing"
+        },
+        {
+          "t": "Session layout: Prepare / Practice, roadmap placement prototypes (design session)",
+          "role": "doing"
+        },
+        {
+          "t": "Visual scenes and guide (Gonzalo, collab #14)",
+          "role": "doing"
+        },
+        {
+          "t": "Socratic multiple choice, professor questions (Bart, main #40, #46)",
+          "role": "doing"
+        },
+        {
+          "t": "Practice card and exam content (Jaime, collab #15)",
+          "role": "doing"
+        },
+        {
+          "t": "Teacher pages and statistics (Bart, after #20)",
+          "role": "todo"
+        },
+        {
+          "t": "Content: pre-calculus seed",
+          "role": "done"
+        },
+        {
+          "t": "Marketing: problem, structure, decisions (Bart)",
+          "role": "doing"
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "t": "Phase 2 · Integrate the demo path",
+      "sub": "0/3 · the last task stops new features",
+      "nodes": [
+        {
+          "t": "Demo path live on the public URL, 3 runs in a row (the collaborator)",
+          "role": "todo"
+        },
+        {
+          "t": "Fix integration breaks, mode by mode (owners)",
+          "role": "todo"
+        },
+        {
+          "t": "Stop features once the demo path works",
+          "role": "todo"
+        }
+      ]
+    },
+    {
+      "id": "p3",
+      "t": "Phase 3 · Sunday morning",
+      "sub": "0/7 · deploy freeze at ~09:30, submit before 10:00",
+      "nodes": [
+        {
+          "t": "Persona sweep, labelled simulated (the collaborator)",
+          "role": "todo"
+        },
+        {
+          "t": "2-3 real playtests (once the demo works)",
+          "role": "todo"
+        },
+        {
+          "t": "1-minute demo video (Jaime)",
+          "role": "todo"
+        },
+        {
+          "t": "3-minute pitch rehearsed (Gonzalo + Bart)",
+          "role": "todo"
+        },
+        {
+          "t": "README demo steps, functional vs simulated",
+          "role": "todo"
+        },
+        {
+          "t": "Deploy freeze at ~09:30, image tagged",
+          "role": "todo"
+        },
+        {
+          "t": "Submit before 10:00 (the collaborator)",
+          "role": "todo"
+        }
+      ]
+    },
+    {
+      "id": "pro",
+      "t": "Open problems",
+      "br": true,
+      "layout": 1,
+      "wrap": 46,
+      "ngap": 14,
+      "nodes": [
+        {
+          "t": "Only Haiku 5.5 on Reply's Bedrock: prompts and guards must work on Haiku",
+          "role": "problem"
+        },
+        {
+          "t": "Every import into main needs CLEAN + green CI; squash imports break stacked branches (merge parent head, then apply the diff onto main)",
+          "role": "problem"
+        },
+        {
+          "t": "Docs on main still name a third-party project: one scrub PR after the agent-loop PR",
+          "role": "problem"
+        }
+      ]
+    },
+    {
+      "id": "dec",
+      "t": "Waiting on the collaborator",
+      "layout": 1,
+      "wrap": 46,
+      "ngap": 14,
+      "nodes": [
+        {
+          "t": "Branding final look and mascot (Jaime to confirm)",
+          "role": "decision"
+        }
+      ]
+    },
+    {
+      "id": "nxt",
+      "t": "Next, in order",
+      "ngap": 30,
+      "wrap": 34,
+      "nodes": [
+        {
+          "t": "Design #20 lands, Bart starts the teacher pages",
+          "role": "doing",
+          "id": "n1"
+        },
+        {
+          "t": "Demo access control PR, then redeploy from main",
+          "role": "todo",
+          "id": "n2"
+        },
+        {
+          "t": "Agent-loop PR, then its lane PRs",
+          "role": "todo",
+          "id": "n3"
+        },
+        {
+          "t": "Docs scrub and build record",
+          "role": "todo",
+          "id": "n4"
+        },
+        {
+          "t": "Feature freeze, persona sweep, playtests",
+          "role": "todo",
+          "id": "n5"
+        }
+      ]
+    }
+  ],
+  "arrows": [
+    [
+      "n1",
+      "n2"
+    ],
+    [
+      "n2",
+      "n3"
+    ],
+    [
+      "n3",
+      "n4"
+    ],
+    [
+      "n4",
+      "n5"
+    ]
+  ]
+}
