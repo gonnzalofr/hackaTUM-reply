@@ -137,7 +137,10 @@ describe('assessCandidate', () => {
     const v = (over: Partial<JudgeVerdict>) => deps({ judge: { ...okJudge, ...over } })
     expect((await assess(good, v({ helpsUnderstanding: false }))).reason).toBe('judge_not_helpful')
     expect((await assess(good, v({ targetsStudentMistake: false }))).reason).toBe('judge_misses_student_mistake')
-    const frustrated = student({ engagement: { zone: 'frustration', level: 'low' } })
+    // Difficulty veto only at moderate/high frustration, same as the code check.
+    const slightly = student({ engagement: { zone: 'frustration', level: 'low' } })
+    expect((await assess(good, v({ difficultyFit: 'too_hard' }), slightly)).verdict).toBe('approve')
+    const frustrated = student({ engagement: { zone: 'frustration', level: 'moderate' } })
     expect((await assess(good, v({ difficultyFit: 'too_hard' }), frustrated)).reason).toBe('too_hard_for_frustrated')
   })
 

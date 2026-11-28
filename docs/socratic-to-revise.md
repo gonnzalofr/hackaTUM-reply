@@ -13,7 +13,7 @@ Preliminary decisions we took to move fast. Each one needs a second look once we
 - **Reply:** leak-checked against the correct option, the key concept and every correction; max 2 sentences / 300 characters; must not name the right option. Any problem → stored template. "Just tell me" always gets the fixed template.
 
 **Revisit:**
-- [ ] One AI call both diagnoses and writes the reply, so the reply writer sees the key concept. If leaks show up in playtests, split into two calls so the reply writer never sees it.
+- [ ] One AI call both diagnoses and writes the reply, so the reply writer sees the key concept. With Haiku, reasoning-based leak defences are weak (research: 38–61% leakage left on small models), so the code check carries most of the load. It now catches the answer by option id, by position ("the second option", "option 2") and near reveal words. If leaks still show up in playtests, split into two calls so the reply writer never sees the key.
 - [ ] Leak check is word-overlap plus a few patterns ("the answer is B"). Red-team it with ~20 extraction attempts.
 - [ ] Nudge threshold (2 wrong in a row) is a guess.
 - [ ] Should a slip count as wrong for the engagement estimate? Today it does.
@@ -28,24 +28,26 @@ Preliminary decisions we took to move fast. Each one needs a second look once we
 2. **Structure (code):** 3–4 options, exactly one correct; each wrong option maps to a known misconception of the concept; no duplicates; the target misconception is among the wrong options.
 3. **Student fit (code):** must target the misconception the student picked; no hard questions (difficulty 3) for moderately/highly frustrated students, no easy ones (difficulty 1) for moderately/highly bored students.
 4. **Repeats (code):** word overlap ≥ 0.8 with any question already asked in this concept → reject.
-5. **Digression:** graph hops from the original concept (2+ → reject) and drift 0–10 from a small model (Haiku). Score = 0.5 × hops/3 + 0.5 × drift/10; above 0.5 → reject.
-6. **Judge + solver, in parallel (main model), both veto-only, both fail closed:**
+5. **Digression:** graph hops from the original concept (2+ → reject) and drift 0–10 from a cheap, low-effort model call. Score = 0.5 × hops/3 + 0.5 × drift/10; above 0.5 → reject.
+6. **Judge + solver, in parallel, both veto-only, both fail closed:**
    - **Judge** knows the student (picked misconception, frustrated/bored state, last exchanges): helps understanding? targets their mistake? difficulty fit?
    - **Solver** answers blind (no key, no misconception labels, options shuffled). Wrong key or a second defensible option → reject.
 
 **After a rejection:** regenerate at most **2 times** (3 attempts in total), with the rejection reason as feedback. Then use the first **unused** professor question for the concept (anchor + twins). Pool used up → **explain and move on**, and flag the concept for the lecturer report.
 
 **Revisit:**
-- [ ] Latency: the worst case is 3 attempts × (generate + drift + judge ∥ solver). Measure it; generate the next question in the background while the student answers.
+- [ ] Latency: the worst case is 3 attempts × (generate + drift + judge ∥ solver), each under the shared `LLM_TIMEOUT_MS` (15 s). The solver runs at effort `medium`; if it times out, every follow-up is rejected and the professor pool is used. Measure before the demo; generate the next question in the background while the student answers.
 - [ ] Tune `safeScore` (0.25, now unused since the judge always runs), `maxScore` (0.5) and the 50/50 weights on hand-labelled generated questions.
 - [ ] The judge runs on every candidate (team choice). Revisit if cost or latency is too high.
 - [ ] Repeat check uses word overlap, so paraphrases with different words slip through. Consider asking the drift scorer to flag "same as an earlier question" too.
-- [ ] The solver and the generator share the same model's blind spots. Consider a different model or a second blind solve with reshuffled options.
+- [ ] All calls use Haiku 5.5 (the only model the event account allows), so the solver, judge and generator share the same blind spots. Consider a second blind solve with reshuffled options, and for maths, verifying answers numerically in code.
 - [ ] Difficulty is declared by the generator (1–3) and checked by the judge; nothing measures it from real answers yet.
 - [ ] 1-hop questions (direct prerequisites) are allowed whenever the score is low. Only allow them when the student is frustrated and the prerequisite is blocking?
 - [ ] Small-model drift scores vary between runs. Check how much; consider averaging 2 calls.
-- [ ] Confirm the Haiku model ID and structured output on our Bedrock endpoint (`SOCRATIC_SCORER_MODEL`).
-- [ ] Hook `graph` and the misconception ids up to Gonzalo's knowledge graph (`knowledge-graph` branch) once merged; align `Mcq` with the shared contracts.
+- [ ] Confirm with one live call per function that `eu.anthropic.claude-haiku-5-5` (`SOCRATIC_MODEL`) works with structured output and `effort` on the `AnthropicBedrock` client, and that no call hits `max_tokens` (Haiku thinks by default; budgets are 1500–4000 tokens).
+- [ ] Hook `graph` and the misconception ids up to the knowledge graph (`src/types/knowledgeGraph.ts`, merged in #18).
+- [ ] `Mcq`, `McqOption` and `KnownMisconception` are local types that overlap `src/types/knowledgeGraph.ts` and `contracts.ts`. Before any question reaches the client, add a shared public type WITHOUT the answer key, `whyWrong`, `explanation` or misconception ids (owner A).
+- [ ] Decide whether this module moves to `server/agent/modes/socratic/` once the core loop's `ModeModule` lands (docs/decisions.md: one tutor agent, one module per mode).
 - [ ] Not built yet: a leak check on the generated stem (does it give away the answer?). Reuse `leaksClaim` from `server/assess.ts`.
 
 ## 1. Engagement estimate from accuracy only (preliminary)

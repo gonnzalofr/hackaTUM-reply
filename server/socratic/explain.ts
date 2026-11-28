@@ -3,7 +3,7 @@
  * One AI call diagnoses it against the concept's KNOWN misconceptions (closed set) and drafts a short reply.
  * Code decides everything else: which misconception the next multiple-choice question targets, whether the
  * reply is safe to show, and what goes into the lecturer report.
- * OWNER: Bart (Socratic pipeline).
+ * OWNER: Socratic mode (role to be assigned, see PR #27).
  *
  * - Offered after every wrong answer (optional, never forced); nudged after 2 wrong in a row on a concept.
  * - Diagnosis needs a verbatim quote from the student; unverified quotes are ignored (fallback).
@@ -17,7 +17,7 @@
  *
  * ⚠ PRELIMINARY: listed in docs/socratic-to-revise.md.
  */
-import { leaksClaim } from '../assess'
+import { evidenceInTranscript, leaksClaim } from '../assess'
 import type { Mcq, StudentContext } from './followup'
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -95,13 +95,44 @@ export function explanationPrompt(answers: readonly boolean[], nudgeAfter = 2): 
 
 // ── Code checks ─────────────────────────────────────────────────────────────
 
-const words = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim()
-
-/** The quote must really appear in the student's text. */
+/** The quote must really appear in the student's text (same normaliser as server/assess.ts). */
 export function evidenceVerified(evidence: string | null, explanation: string): boolean {
-  if (!evidence) return false
-  const e = words(evidence)
-  return e.length > 0 && words(explanation).includes(e)
+  return evidenceInTranscript(evidence, explanation)
+}
+
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth']
+const REVEAL_WORDS = '(?:correct|right|answer|solution|true|best)'
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+const OPT = '⟦opt⟧'
+
+/**
+ * Does `text` point at the correct option, by id ("B", "option B", "(B)") or by position
+ * ("the second option", "option 2"), near a reveal word ("correct", "right", "answer"…)?
+ * Option references are marked first: the bare letter case-sensitively (so the article "a" is not
+ * option A), the rest case-insensitively. Fails safe: a false positive only swaps in a template.
+ */
+function namesOption(text: string, optionId: string, position: number): boolean {
+  const id = escapeRe(optionId)
+  const ordinal = ORDINALS[position]
+  let marked = text
+    .replace(new RegExp(`\\b(?:option|choice|answer)\\s*\\(?${id}\\)?(?![\\p{L}\\p{N}])`, 'giu'), OPT)
+    .replace(new RegExp(`\\(${id}\\)`, 'gi'), OPT)
+    .replace(new RegExp(`(?<![\\p{L}\\p{N}])${id}(?![\\p{L}\\p{N}])`, 'gu'), OPT) // bare "B": case-sensitive
+  if (ordinal) {
+    marked = marked
+      .replace(new RegExp(`\\b(?:the\\s+)?${ordinal}\\s+(?:option|choice|one|answer)\\b`, 'gi'), OPT)
+      .replace(new RegExp(`\\b(?:option|choice)\\s+${position + 1}\\b`, 'gi'), OPT)
+  }
+  if (!marked.includes(OPT)) return false
+  const near = '[^.?!\\n]{0,25}?' // same clause, a few words apart
+  return [
+    new RegExp(`${REVEAL_WORDS}${near}${OPT}`, 'i'), // "the correct one is B", "the right answer: B"
+    new RegExp(`${OPT}${near}${REVEAL_WORDS}`, 'i'), // "B is the right one", "the second option is correct"
+    new RegExp(`\\b(?:pick|choose|go\\s+with|select|try)\\s+${OPT}`, 'i'), // "pick B"
+    new RegExp(`\\b(?:it'?s|it\\s+is)\\s+${OPT}`, 'i'), // "it is the second option", "it's B"
+    new RegExp(`${OPT}\\s+(?:is|'s)\\s+(?:the\\s+one|it)\\b`, 'i'), // "option 2 is the one", "B is it"
+  ].some((re) => re.test(marked))
 }
 
 /** Returns why the reply is unsafe to show, or null if it's fine. */
@@ -118,15 +149,7 @@ export function replyProblem(
   const correct = q.options.find((o) => o.correct)
   const secrets = [keyConcept, ...misconceptions.map((m) => m.correction), ...(correct ? [correct.text] : [])]
   if (secrets.some((s) => leaksClaim(text, s))) return 'leaks the answer'
-  if (correct) {
-    const id = correct.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const namesIt = [
-      new RegExp(`\\b(option\\s+)?${id}\\b\\s+is\\s+(the\\s+)?(right|correct|answer)`, 'i'),
-      new RegExp(`\\b(answer|solution)\\s+is\\s+(option\\s+)?${id}\\b`, 'i'),
-      new RegExp(`\\b(pick|choose|go\\s+with)\\s+(option\\s+)?${id}\\b`, 'i'),
-    ]
-    if (namesIt.some((re) => re.test(text))) return 'names the correct option'
-  }
+  if (correct && namesOption(text, correct.id, q.options.indexOf(correct))) return 'names the correct option'
   return null
 }
 

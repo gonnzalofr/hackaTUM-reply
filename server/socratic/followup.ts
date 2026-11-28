@@ -1,6 +1,6 @@
 /**
  * Generated Socratic follow-up pipeline: generate → check → regenerate (max 2) → professor pool → explain & move on.
- * OWNER: Bart (Socratic pipeline).
+ * OWNER: Socratic mode (role to be assigned, see PR #27).
  *
  * The Socratic element lives in the multiple-choice design: every wrong option maps to a known
  * misconception, and a follow-up attacks the misconception the student just picked.
@@ -24,6 +24,7 @@
  *
  * ⚠ PRELIMINARY thresholds: listed in docs/socratic-to-revise.md.
  */
+import { normaliseText as normalise } from '../assess'
 import type { EngagementState } from './engagement'
 import {
   checkDigression,
@@ -43,6 +44,8 @@ export interface McqOption {
   correct: boolean
   /** The misconception this wrong option embodies; null for the correct option. */
   misconceptionId: string | null
+  /** Wrong options: why it's wrong, shown only AFTER the student gets the question right. */
+  whyWrong?: string
 }
 
 export interface Mcq {
@@ -54,6 +57,8 @@ export interface Mcq {
   targetMisconceptionId: string | null
   /** 1 = easier step towards the idea, 2 = same level, 3 = harder / edge case. */
   intendedDifficulty: 1 | 2 | 3
+  /** Short formal explanation of the correct answer, shown only after the student gets it right. */
+  explanation?: string
 }
 
 export interface StudentContext {
@@ -139,8 +144,6 @@ export interface CandidateReport {
 export function mcqText(q: Pick<Mcq, 'stem' | 'options'>): string {
   return [q.stem, ...q.options.map((o) => `${o.id}) ${o.text}`)].join('\n')
 }
-
-const normalise = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim()
 
 /** Word-set Jaccard similarity, 0..1. */
 export function textSimilarity(a: string, b: string): number {
@@ -277,11 +280,13 @@ export async function assessCandidate(
   if (student.pickedMisconception && !judge.targetsStudentMistake) {
     return reject('judge_misses_student_mistake', judge.reason, extra)
   }
-  const { zone } = student.engagement
-  if (zone === 'frustration' && judge.difficultyFit === 'too_hard') {
+  // Same rule as the code check: only a moderately or highly frustrated/bored student vetoes on difficulty.
+  const { zone, level } = student.engagement
+  const strong = level === 'moderate' || level === 'high'
+  if (zone === 'frustration' && strong && judge.difficultyFit === 'too_hard') {
     return reject('too_hard_for_frustrated', judge.reason, extra)
   }
-  if (zone === 'boredom' && judge.difficultyFit === 'too_easy') {
+  if (zone === 'boredom' && strong && judge.difficultyFit === 'too_easy') {
     return reject('too_easy_for_bored', judge.reason, extra)
   }
 

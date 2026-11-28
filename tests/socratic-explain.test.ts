@@ -81,6 +81,34 @@ describe('code checks', () => {
       expect(replyProblem(leak, question, keyConcept, misconceptions)).toBe('names the correct option')
     }
     expect(replyProblem('Be careful: what happens at node B?', question, keyConcept, misconceptions)).toBeNull()
+  })
+
+  it('catches the phrasings the PR #27 review found, by id and by position', () => {
+    // Correct option is B, the second option.
+    for (const leak of [
+      'The correct one is B.',
+      'The right answer: B.',
+      'It is the second option.',
+      "It's the second one, have another look.",
+      'Option 2 is the one that holds.',
+      'Hmm, (B) is right here.',
+      'Go with option b this time.',
+    ]) {
+      expect(replyProblem(leak, question, keyConcept, misconceptions), leak).toBe('names the correct option')
+    }
+  })
+
+  it('does not mistake the article "a" for option A', () => {
+    const aIsCorrect = {
+      ...question,
+      options: [
+        { ...question.options[1], id: 'A' },
+        { ...question.options[0], id: 'B' },
+        question.options[2],
+      ],
+    }
+    expect(replyProblem("Not quite right, let's try a concrete case.", aIsCorrect, keyConcept, misconceptions)).toBeNull()
+    expect(replyProblem('The right answer is A.', aIsCorrect, keyConcept, misconceptions)).toBe('names the correct option')
     expect(replyProblem('x'.repeat(301), question, keyConcept, misconceptions)).toBe('too long')
   })
 })
