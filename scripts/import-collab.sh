@@ -4,6 +4,11 @@
 #
 # Usage: scripts/import-collab.sh <branch> [message]
 #
+# Run it on a fresh branch whose HEAD is origin/main, e.g.
+#   git switch -c import/<topic> origin/main
+# It refuses to run when HEAD differs from origin/main, since the import commit
+# is built from origin/main's tree and would silently revert other commits.
+#
 # Flow: the friend works on their own branch in the copy (never main — main
 # there is overwritten on every sync); you import it with this script or the
 # "Import collab branch" workflow; once it lands on main, sync-collab.yml
@@ -38,6 +43,10 @@ fi
 
 git fetch --no-tags "$REMOTE" "+refs/heads/$branch:refs/remotes/$REMOTE/$branch"
 git fetch --no-tags origin main
+if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+  echo "HEAD is not origin/main. Start from a fresh branch off origin/main (git switch -c import/<topic> origin/main)." >&2
+  exit 1
+fi
 
 collab_head=$(git rev-parse "refs/remotes/$REMOTE/$branch")
 merge_output=$(git merge-tree --write-tree --name-only origin/main "$collab_head") || {
