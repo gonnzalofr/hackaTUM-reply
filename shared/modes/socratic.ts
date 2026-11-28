@@ -71,7 +71,7 @@ export interface QuestionStats {
   nodeId: string
   stem: string
   /** Students who answered it (first try). */
-  answered: number
+  answered: number | null
   /** true when answered < MIN_GROUP: the breakdown below is withheld. */
   hidden: boolean
   /** true when answered < FEW_ANSWERS: rankings treat it with care. */

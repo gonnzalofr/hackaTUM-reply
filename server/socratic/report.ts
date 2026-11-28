@@ -143,7 +143,7 @@ export function buildSocraticReport(input: {
     const answers = [...(firstTry.get(q.id)?.values() ?? [])]
     const n = answers.length
     const hidden = n < MIN_GROUP
-    const base = { questionId: q.id, nodeId, stem: q.stem, answered: n, hidden, fewAnswers: n < FEW_ANSWERS }
+    const base = { questionId: q.id, nodeId, stem: q.stem, answered: hidden ? null : n, hidden, fewAnswers: n < FEW_ANSWERS }
     if (hidden) return { ...base, correctRate: null, options: null, dontKnowShare: null, topMisconception: null, afterWrong: null }
 
     const picks = new Map<string, number>() // optionId -> count
@@ -228,7 +228,7 @@ export function buildSocraticReport(input: {
 
   const hardest = questionStats
     .filter((q) => !q.hidden && q.correctRate !== null)
-    .sort((a, b) => a.correctRate! - b.correctRate! || b.answered - a.answered)
+    .sort((a, b) => a.correctRate! - b.correctRate! || (b.answered ?? 0) - (a.answered ?? 0))
     .slice(0, 5)
     .map((q) => q.questionId)
 

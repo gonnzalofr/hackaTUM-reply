@@ -217,7 +217,7 @@ function QuestionRow({ q, topic, active, onClick, index }: { q: QuestionStats; t
       <span className="shrink-0 text-right">
         <span className={`block font-semibold ${q.correctRate !== null && q.correctRate < 0.6 ? 'text-rose-700' : 'text-slate-900'}`}>{q.hidden ? '—' : pct(q.correctRate)}</span>
         <span className="block text-xs text-slate-400">
-          {q.answered} answered{q.fewAnswers && !q.hidden ? ' · few' : ''}
+          {q.hidden || q.answered === null ? 'Fewer than 3 students answered' : `${q.answered} answered${q.fewAnswers ? ' · few' : ''}`}
         </span>
       </span>
     </button>
@@ -252,7 +252,7 @@ function QuestionDetail({ lectureId, cohort, q, topic, onClose }: { lectureId: s
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs text-slate-500">
-            {topic} · {q.answered} students answered
+            {q.hidden || q.answered === null ? 'Fewer than 3 students answered' : `${topic} · ${q.answered} students answered`}
           </p>
           <Markdown className="font-medium text-slate-900">{q.stem}</Markdown>
         </div>

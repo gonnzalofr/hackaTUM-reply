@@ -75,7 +75,7 @@ describe('the professor report: statistics', () => {
 
   it('hides a question answered by fewer than 3 students (anonymity)', () => {
     const q3 = r.questions.find((q) => q.questionId === 'fg-3')!
-    expect(q3.answered).toBe(2)
+    expect(q3.answered).toBeNull()
     expect(q3).toMatchObject({ hidden: true, correctRate: null, options: null, topMisconception: null, afterWrong: null })
     expect(r.hardest).not.toContain('fg-3')
   })
