@@ -12,7 +12,12 @@ Use this guide when installing, previewing, or discovering coss components via t
 
 ## Core Commands for coss Usage
 
-### Recommended bootstrap paths
+### Bootstrap paths (upstream; not for this repository)
+
+> **Vitruvian: do not run these.** `@coss/style` and `@coss/ui` rewrite the theme and add all primitives at once,
+> undoing the Linear tokens (`SKILL.md`, rule 2). Here, add one primitive at a time:
+> `pnpm dlx shadcn@4.23.0 add @coss/<name>`, then check that `git diff src/index.css` only adds variables.
+> The commands below are kept as the upstream reference.
 
 ```bash
 # New projects (recommended — includes Inter + Geist Mono fonts + full theme)

@@ -76,4 +76,3 @@ import { Input } from "@/components/ui/input"
 ## Further reading
 
 - Base UI Forms handbook: `https://base-ui.com/react/handbook/forms.md`
-
