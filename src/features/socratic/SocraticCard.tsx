@@ -1,8 +1,11 @@
 /**
- * ask_socratic: free-recall answer box with the confidence picker (AskSocraticAnswerSchema). Minimal on purpose:
- * the socratic owner restyles it; the answer contract and the pending/answered/dismissed states stay as they are.
+ * ask_socratic v2: a multiple-choice question built on the professor's foundational questions (or a follow-up
+ * after a wrong answer), with confidence, "I don't know" and an optional "explain your thinking".
+ * After a RIGHT answer the explanation is revealed; after a wrong one nothing is (the follow-up comes next).
+ * The card never holds an answer key. OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md).
  */
 import { useState } from 'react'
+import type { AskCheckAnswer } from '@shared/core'
 import { AskSocraticPublicSchema, type AskSocraticPublic } from '@shared/modes/socratic'
 import { Markdown } from '../../components/Markdown'
 import { ConfidencePicker } from '../session/cards/ConfidencePicker'
@@ -15,49 +18,73 @@ export function SocraticCard(props: ToolCardProps) {
   return <SocraticBody {...props} q={parsed.data} />
 }
 
-function SocraticBody({ q, state, answer, onAnswer }: ToolCardProps & { q: AskSocraticPublic }) {
-  const [text, setText] = useState('')
+function SocraticBody({ q, state, grade, answer, onAnswer }: ToolCardProps & { q: AskSocraticPublic }) {
+  const [picked, setPicked] = useState<string | null>(null)
   const [confidence, setConfidence] = useState<number | null>(null)
-  const [showHint, setShowHint] = useState(false)
-  const answeredText = answer && !answer.dontKnow && 'text' in answer ? answer.text : null
+  const [thinking, setThinking] = useState('')
+
+  const pending = state === 'pending'
+  const answeredValue = answer && !answer.dontKnow && 'values' in answer ? answer.values[0] : grade?.selected[0]
+  const thinkingField = thinking.trim() ? { thinking: thinking.trim() } : {}
+  const submit = (payload: AskCheckAnswer) => onAnswer(payload)
+
+  const heading =
+    q.source === 'foundational' ? `Socratic · Question${q.progress ? ` ${q.progress.index} of ${q.progress.total}` : ''}` : 'Socratic · Follow-up'
 
   return (
     <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 text-sm">
       <div className="flex items-center justify-between text-[11px] uppercase tracking-wide text-slate-500">
-        <span>{q.type === 'predict' ? 'Socratic · Predict' : 'Socratic · Check'}</span>
+        <span>{heading}</span>
         {state === 'dismissed' && <span>Skipped</span>}
       </div>
       <Markdown className="font-medium text-slate-900">{q.question}</Markdown>
-      {state === 'pending' && (
-        <div className="space-y-2">
-          {q.hint &&
-            (showHint ? (
-              <Markdown className="rounded-md bg-amber-50 p-2 text-slate-700">{q.hint}</Markdown>
-            ) : (
-              <button type="button" onClick={() => setShowHint(true)} className="text-xs text-slate-500 underline">
-                Show a hint
+
+      <ul className="space-y-1.5">
+        {q.options.map((o) => {
+          const isPicked = pending ? picked === o.value : answeredValue === o.value
+          let tone = 'border-slate-200 bg-white'
+          if (grade?.correct) tone = isPicked ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white opacity-70'
+          else if (grade) tone = isPicked ? 'border-amber-400 bg-amber-50' : 'border-slate-200 bg-white'
+          else if (isPicked) tone = 'border-slate-900 bg-slate-50'
+          return (
+            <li key={o.value}>
+              <button
+                type="button"
+                disabled={!pending}
+                aria-pressed={isPicked}
+                onClick={() => setPicked(o.value)}
+                className={`flex w-full items-start gap-2 rounded-md border px-3 py-2 text-left ${tone} ${pending ? 'hover:border-slate-500' : 'cursor-default'}`}
+              >
+                <span className={`mt-1 h-3 w-3 shrink-0 rounded-full border ${isPicked ? 'border-slate-900 bg-slate-900' : 'border-slate-400'}`} />
+                <Markdown>{o.label}</Markdown>
               </button>
-            ))}
+            </li>
+          )
+        })}
+      </ul>
+
+      {pending && (
+        <div className="space-y-2">
+          <ConfidencePicker value={confidence} onChange={setConfidence} />
           <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            rows={3}
-            placeholder="Answer in your own words"
+            value={thinking}
+            onChange={(e) => setThinking(e.target.value)}
+            rows={2}
+            placeholder="Explain your thinking (optional)"
             className="w-full rounded-md border border-slate-300 p-2 text-sm"
           />
-          <ConfidencePicker value={confidence} onChange={setConfidence} />
           <div className="flex gap-2">
             <button
               type="button"
-              disabled={!text.trim() || confidence === null}
-              onClick={() => onAnswer({ dontKnow: false, text: text.trim(), confidence: confidence ?? 0 })}
+              disabled={picked === null || confidence === null}
+              onClick={() => submit({ dontKnow: false, values: [picked!], confidence: confidence ?? 0, ...thinkingField })}
               className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-40"
             >
               Submit answer
             </button>
             <button
               type="button"
-              onClick={() => onAnswer({ dontKnow: true })}
+              onClick={() => submit({ dontKnow: true, ...thinkingField })}
               className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:border-slate-500"
             >
               I don't know
@@ -65,11 +92,24 @@ function SocraticBody({ q, state, answer, onAnswer }: ToolCardProps & { q: AskSo
           </div>
         </div>
       )}
+
       {state === 'answered' && (
-        <p className="border-t border-slate-100 pt-2 text-slate-700">
-          {answeredText ?? (answer?.dontKnow ? "You said you don't know." : 'Answered.')}
-          {answer && !answer.dontKnow && 'confidence' in answer && <span className="ml-2 text-xs text-slate-500">({answer.confidence}% sure)</span>}
-        </p>
+        <div className="space-y-1 border-t border-slate-100 pt-2">
+          {answer?.dontKnow && <p className="text-xs text-slate-500">You said you don't know. That's fine: let's take a smaller step.</p>}
+          {answer && !answer.dontKnow && 'confidence' in answer && <p className="text-xs text-slate-500">Your confidence: {answer.confidence}%</p>}
+          {grade ? (
+            grade.correct ? (
+              <>
+                <p className="font-medium text-emerald-700">Correct</p>
+                <Markdown className="text-slate-700">{grade.explanation}</Markdown>
+              </>
+            ) : (
+              <p className="font-medium text-amber-700">Not quite yet. Let's look at it from another angle.</p>
+            )
+          ) : (
+            <p className="text-xs text-slate-500">Checking your answer…</p>
+          )}
+        </div>
       )}
     </div>
   )
