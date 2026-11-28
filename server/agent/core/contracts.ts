@@ -45,6 +45,8 @@ export interface ModelRequest {
    */
   tail?: string[]
   signal?: AbortSignal
+  /** Skip the wait-queue cap and go to the front of the queue (the presenter's turns in the public demo). */
+  priority?: boolean
   /** Called for every streamed text chunk. */
   onTextDelta?: (text: string) => void
 }
@@ -236,6 +238,8 @@ export interface RunTurnArgs {
   /** Receives every SSE event in order; the API writes each one to the response stream. */
   emit: (event: SSEEvent) => void
   signal?: AbortSignal
+  /** Every model call of this turn gets queue priority (see `ModelRequest.priority`). */
+  priority?: boolean
 }
 
 export type TurnErrorCode = 'locked' | 'not_found' | 'forbidden' | 'invalid_input'

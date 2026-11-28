@@ -61,6 +61,9 @@ export function createMemoryStore(seed: MemorySeed = {}): DataStore {
     async listUsers() {
       return [...users.values()]
     },
+    async upsertUser(user) {
+      users.set(user.id, user)
+    },
     async listCourses(userId) {
       const user = users.get(userId)
       // Demo model: a teacher sees their courses, every student sees all courses.

@@ -4,17 +4,21 @@
  */
 import { Hono, type MiddlewareHandler } from 'hono'
 import type { LectureId, User } from '../shared/core'
+import { allowedUserIds, type Access } from './access'
 import type { Course, DataStore, Lecture } from './db/ports'
 import type { AppEnv } from './routes'
 
 export const USER_HEADER = 'X-User-Id'
 
-export function authMiddleware(store: DataStore): MiddlewareHandler<AppEnv> {
+/** With the demo gate on (`access`), the header is also checked against the visitor's allowed users. */
+export function authMiddleware(store: DataStore, access?: Access): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     const id = c.req.header(USER_HEADER)
     if (!id) return c.json({ error: 'unauthenticated', message: `missing ${USER_HEADER} header` }, 401)
     const user = await store.getUser(id)
     if (!user) return c.json({ error: 'unauthenticated', message: 'unknown user' }, 401)
+    const refusal = access?.checkUser(c, user.id)
+    if (refusal) return refusal
     c.set('user', user)
     await next()
   }
@@ -25,12 +29,21 @@ export const requireTeacher: MiddlewareHandler<AppEnv> = async (c, next) => {
   await next()
 }
 
-/** Public (no header needed): the demo persona list that drives the one-click switcher. */
+/**
+ * The persona list that drives the one-click switcher. No header needed. With the demo gate off it lists everyone (as
+ * before); with it on it needs the cookie and lists only the visitor's allowed users, and says which tier they have.
+ */
 export function userRoutes(store: DataStore): Hono<AppEnv> {
   const app = new Hono<AppEnv>()
   app.get('/users', async (c) => {
-    const users: User[] = await store.listUsers()
-    return c.json({ users: users.map(({ id, role, name, profile }) => ({ id, role, name, profile })) })
+    const visitor = c.get('visitor')
+    const allowed = visitor ? new Set(allowedUserIds(visitor)) : null
+    const users: User[] = (await store.listUsers()).filter((u) => !allowed || allowed.has(u.id))
+    if (allowed) users.sort((a, b) => Number(b.role === 'teacher') - Number(a.role === 'teacher') || a.name.localeCompare(b.name))
+    return c.json({
+      users: users.map(({ id, role, name, profile }) => ({ id, role, name, profile })),
+      demo: visitor ? { tier: visitor.tier } : null,
+    })
   })
   return app
 }

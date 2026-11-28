@@ -100,11 +100,14 @@ export type AskCheckPublic = z.infer<typeof AskCheckPublicSchema>
 /** Confidence slider stops (0-100 probability that the selected answer is correct). */
 export const CONFIDENCE_STOPS = [0, 30, 50, 70, 90, 100] as const
 
+/** Longest free-text input a learner can send (public demo: bounds prompt size and cost per turn). */
+export const MAX_INPUT_CHARS = 2000
+
 const thinkingFields = {
   /** The learner's reasoning on the question. */
-  thinking: z.string().optional(),
+  thinking: z.string().max(MAX_INPUT_CHARS).optional(),
   /** The learner's thinking while reading the teaching prose before the check. */
-  thinkingWhileReading: z.string().optional(),
+  thinkingWhileReading: z.string().max(MAX_INPUT_CHARS).optional(),
 }
 
 /** The learner's answer. `confidence` is required on a real answer and absent on `dontKnow`. */
@@ -131,12 +134,12 @@ export type AskCheckGrade = z.infer<typeof AskCheckGradeSchema>
 // --- ask_socratic: free-recall answer (the tool input lives in modes/socratic.ts) ---
 /** Free-text answer to an ask_socratic question. Same confidence rule as AskCheckAnswer. */
 export const AskSocraticAnswerSchema = z.discriminatedUnion('dontKnow', [
-  z.object({ dontKnow: z.literal(true), thinking: z.string().optional() }),
+  z.object({ dontKnow: z.literal(true), thinking: z.string().max(MAX_INPUT_CHARS).optional() }),
   z.object({
     dontKnow: z.literal(false),
-    text: z.string().min(1),
+    text: z.string().min(1).max(MAX_INPUT_CHARS),
     confidence: z.number().int().min(0).max(100),
-    thinking: z.string().optional(),
+    thinking: z.string().max(MAX_INPUT_CHARS).optional(),
   }),
 ])
 export type AskSocraticAnswer = z.infer<typeof AskSocraticAnswerSchema>
@@ -148,7 +151,7 @@ export type AnswerPayload = z.infer<typeof AnswerPayloadSchema>
 // --- POST /api/sessions/:id/turn input ----------------------------------------------
 export const TurnInputSchema = z.discriminatedUnion('type', [
   /** Free text from the learner. */
-  z.object({ type: z.literal('text'), text: z.string().min(1).max(8000) }),
+  z.object({ type: z.literal('text'), text: z.string().min(1).max(MAX_INPUT_CHARS) }),
   /** Answer to the pending ask_check / ask_socratic card; becomes the real tool_result. */
   z.object({ type: z.literal('answer'), toolUseId: z.string().min(1), answer: AnswerPayloadSchema }),
   /** Learner-driven mode change (never automatic). Dismisses any pending question first. */

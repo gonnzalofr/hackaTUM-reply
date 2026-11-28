@@ -82,7 +82,7 @@ export const ChooseConceptsSchema = z.object({
   concepts: z
     .array(
       z.object({
-        id: z.string().optional(),
+        id: z.string().max(60).optional(),
         name: line(80),
         keyIdea: line(500).optional(),
         misconceptions: z.array(PlanMisconceptionSchema).min(1).max(6).optional(),

@@ -10,28 +10,41 @@ import { existsSync } from 'node:fs'
 import type { ModelFn } from './agent/core/contracts'
 import { MODES } from './agent/modes'
 import { runTurn } from './agent/core/run-turn'
+import { accessFromEnv } from './access'
 import { createApp } from './app'
 import { getStore } from './db'
 import { createSeededMemoryStore } from './db/seed'
 import { env } from './env'
 import { createIngestDocument } from './ingestion/ingest'
+import type { QueuedModelFn } from './llm/client'
 import { createModelClient } from './llm/profiles'
 
 const log = (entry: Record<string, unknown>) => console.log(JSON.stringify({ ts: new Date().toISOString(), ...entry }))
 
-// Built on first use so the server boots (health, static) before the model client (E2) exists.
-let client: ModelFn | null = null
-const model: ModelFn = (req) => (client ??= createModelClient({ provider: env.llmProvider, model: env.llmModel, region: env.awsRegion, concurrency: env.bedrockConcurrency }))(req)
+let client: QueuedModelFn | null = null
+const getClient = (): QueuedModelFn =>
+  (client ??= createModelClient({ provider: env.llmProvider, model: env.llmModel, region: env.awsRegion, concurrency: env.bedrockConcurrency, maxQueue: env.modelQueueMax }))
+const model: ModelFn = (req) => getClient()(req)
+// Built at boot, not on the first turn: the wait queue (and so the 503 for a full queue) must exist from the start. A
+// failure here must not stop health and static files from being served, so it is logged and retried on the first turn.
+try {
+  getClient()
+} catch (err) {
+  log({ event: 'model_client_init_failed', error: err instanceof Error ? err.message : String(err) })
+}
 
 // Postgres when DATABASE_URL is set; otherwise the seeded in-memory demo, so `pnpm dev` needs no database.
 const store = process.env.DATABASE_URL ? getStore() : await createSeededMemoryStore()
-const app = createApp({
-  store,
-  ingestDocument: createIngestDocument(store),
-  runTurn,
-  turnDeps: { model, modelId: env.llmModel, modes: MODES },
-  info: { model: env.llmModel, provider: env.llmProvider },
-})
+const app = createApp(
+  {
+    store,
+    ingestDocument: createIngestDocument(store),
+    runTurn,
+    turnDeps: { model, modelId: env.llmModel, modes: MODES },
+    info: { model: env.llmModel, provider: env.llmProvider },
+  },
+  accessFromEnv(() => client?.queueFull() ?? false),
+)
 
 if (existsSync('./dist/index.html')) {
   app.use('/*', serveStatic({ root: './dist' }))

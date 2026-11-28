@@ -4,8 +4,7 @@
  */
 import Anthropic from '@anthropic-ai/sdk'
 import { AnthropicBedrock } from '@anthropic-ai/bedrock-sdk'
-import type { ModelFn } from '../agent/core/contracts'
-import { bedrockModelFn } from './client'
+import { bedrockModelFn, type QueuedModelFn } from './client'
 
 /** USD per million tokens, for the per-call cost log only (an estimate, never billing). */
 export interface ModelPrice {
@@ -61,18 +60,20 @@ export interface ModelClientEnv {
   region: string
   /** Max concurrent calls per process (env BEDROCK_CONCURRENCY). */
   concurrency?: number
+  /** Callers allowed to wait for a free slot (env MODEL_QUEUE_MAX). */
+  maxQueue?: number
 }
 
 /** Credentials come from the AWS default chain (env vars, profile, instance role); region must be eu-west-1. */
-export function createModelClient(env: ModelClientEnv): ModelFn {
+export function createModelClient(env: ModelClientEnv): QueuedModelFn {
   const profile = profileFor(env.model)
   const concurrency = env.concurrency ?? 4
   if (env.provider === 'bedrock') {
-    return bedrockModelFn(new AnthropicBedrock({ awsRegion: env.region }), { profile, concurrency })
+    return bedrockModelFn(new AnthropicBedrock({ awsRegion: env.region }), { profile, concurrency, maxQueue: env.maxQueue })
   }
   if (env.provider === 'anthropic') {
     // Reads ANTHROPIC_API_KEY. Same wire shape as Bedrock, so the same ModelFn wraps it.
-    return bedrockModelFn(new Anthropic(), { profile, concurrency })
+    return bedrockModelFn(new Anthropic(), { profile, concurrency, maxQueue: env.maxQueue })
   }
   throw new Error(`unknown LLM_PROVIDER "${env.provider}" (expected "bedrock" or "anthropic")`)
 }

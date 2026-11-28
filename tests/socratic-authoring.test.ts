@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { RunTurnDeps } from '../server/agent/core/contracts'
 import { createApp } from '../server/app'
 import { createMemoryStore } from '../server/db/memory-store'
+import { createSeededMemoryStore, SEED_IDS } from '../server/db/seed'
 import { setAuthoringAi } from '../server/routes/lesson-plan'
 import type { AuthoringAi, ConceptIdea, QuestionIdea, WriteRequest } from '../server/socratic/authoring/ai'
 import { setPlanBlobs } from '../server/socratic/authoring/store'
@@ -156,6 +157,49 @@ describe('the lesson plan', () => {
     expect((await call('GET', '', undefined, student)).status).toBe(403)
     expect((await call('GET', '', undefined, otherTeacher)).status).toBe(403)
     expect((await call('POST', '/approve', undefined, student)).status).toBe(403)
+  })
+
+  it('lets no public demo visitor change a plan; the presenter can', async () => {
+    setPlanBlobs(memoryBlobs())
+    let aiCalls = 0
+    setAuthoringAi(fakeAi({ suggestConcepts: async () => (aiCalls++, ['Functions', 'Slopes', 'Limits'].map(idea)) }))
+    const app = createApp(
+      {
+        store: await createSeededMemoryStore(),
+        runTurn: async () => {},
+        ingestDocument: async () => {
+          throw new Error('not used')
+        },
+        turnDeps: { model: () => Promise.reject(new Error('no model in API tests')), modelId: 'fake', modes: {} as RunTurnDeps['modes'] },
+        info: { model: 'fake-model', provider: 'fake' },
+      },
+      { demoCode: 'demo-code', presenterCode: 'presenter-code', cookieSecret: 's'.repeat(32), log: () => {} },
+    )
+    const visit = async (code: string) => {
+      const entered = await app.request('/api/demo/enter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) })
+      const cookie = /(vitruvian_demo=[^;]+)/.exec(entered.headers.get('set-cookie') ?? '')![1]!
+      return (method: string, path: string) =>
+        app.request(`/api/lectures/${SEED_IDS.lecture}/lesson-plan${path}`, { method, headers: { Cookie: cookie, 'X-User-Id': 'prof-mueller', 'Content-Type': 'application/json' } })
+    }
+
+    const visitor = await visit('demo-code')
+    const writes = [
+      ['POST', '/suggest'],
+      ['PUT', '/concepts'],
+      ['POST', '/questions'],
+      ['POST', '/concepts/x/questions'],
+      ['PUT', '/questions/x'],
+      ['DELETE', '/questions/x'],
+      ['POST', '/questions/x/rewrite'],
+      ['POST', '/questions/x/confirm'],
+      ['POST', '/approve'],
+    ] as const
+    for (const [method, path] of writes) {
+      const res = await visitor(method, path)
+      expect([path, res.status, ((await res.json()) as { error: string }).error]).toEqual([path, 403, 'demo_read_only'])
+    }
+    expect(aiCalls).toBe(0)
+    expect((await (await visit('presenter-code'))('POST', '/suggest')).status).toBe(200)
   })
 
   it('takes 3 to 5 concepts, suggested or typed', async () => {

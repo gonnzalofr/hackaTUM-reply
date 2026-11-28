@@ -21,6 +21,7 @@ Code: `server/socratic/authoring/` (`ai.ts` model calls, `plan.ts` rules, `store
 - Approval needs 3–5 concepts and 2–5 questions each.
 - A professor's own key stands: the solver only warns. Wrong options without a misconception are labelled by the AI, which may add a new one to the concept.
 - Past exams are never read (as `read_material`).
+- In the public demo, visitors can read a plan but not change it (403 `demo_read_only`); the team's presenter code can.
 - An AI or file failure changes nothing. One change at a time per lecture.
 - Edits after approval stay in the draft until the professor approves again.
 
@@ -30,6 +31,7 @@ On the demo lecture (`lecture-precalc-1`) a plan can be drafted and reviewed but
 ## What approval does
 - Registers the questions for the Socratic mode and the professor's report.
 - Publishes the chosen concepts as the lecture's roadmap, all marked key. A concept with the name of an existing node keeps its id, summary and visual scenes; the others replace the old nodes.
+- **This replaces the published roadmap, it does not merge into it:** nodes the professor did not choose are dropped, and when the set of nodes changes, the edges become one straight chain (the teacher's other edges are lost). Students' added nodes and progress on dropped nodes no longer show.
 - Saves the plan as `lesson-plans/<lectureId>.json` in the upload store (S3 or local volume), so it survives a restart. No database change.
 
 ## API

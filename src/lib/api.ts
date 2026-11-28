@@ -38,11 +38,24 @@ export function getStoredUserId(): string | null {
 
 export class ApiError extends Error {
   readonly status: number
-  constructor(status: number, message: string) {
+  /** The server's error code (`demo_access_required`, `rate_limited`, `demo_read_only`, ...), when it sent one. */
+  readonly code: string | undefined
+  /** Seconds to wait before retrying (429 / 503). */
+  readonly retryAfterSec: number | undefined
+  constructor(status: number, message: string, extra: { code?: string; retryAfterSec?: number } = {}) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.code = extra.code
+    this.retryAfterSec = extra.retryAfterSec
   }
+}
+
+/** Called when any request is refused because the demo access cookie is missing or expired (the gate page takes over). */
+const gateListeners = new Set<() => void>()
+export function onGateRequired(fn: () => void): () => void {
+  gateListeners.add(fn)
+  return () => void gateListeners.delete(fn)
 }
 
 function headers(extra?: Record<string, string>): Record<string, string> {
@@ -53,14 +66,20 @@ function headers(extra?: Record<string, string>): Record<string, string> {
 
 async function errorFrom(res: Response): Promise<ApiError> {
   let message = `Request failed (${res.status})`
+  let code: string | undefined
+  let retryAfterSec = Number(res.headers.get('Retry-After')) || undefined
   try {
-    const body = (await res.json()) as { error?: unknown; message?: unknown }
+    const body = (await res.json()) as { error?: unknown; message?: unknown; retryAfterSec?: unknown }
     const m = body.message ?? body.error
     if (typeof m === 'string' && m) message = m
+    if (typeof body.error === 'string') code = body.error
+    if (typeof body.retryAfterSec === 'number' && body.retryAfterSec > 0) retryAfterSec = body.retryAfterSec
   } catch {
     /* non-JSON error body */
   }
-  return new ApiError(res.status, message)
+  const err = new ApiError(res.status, message, { code, retryAfterSec })
+  if (res.status === 401 && code === 'demo_access_required') gateListeners.forEach((fn) => fn())
+  return err
 }
 
 export async function apiFetch<T>(path: string, init: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
@@ -104,11 +123,23 @@ export interface SessionPayload {
 
 export const getHealth = () => apiFetch<Health>('/health')
 
-/** GET /api/users answers `{ users: [...] }`. */
-export async function listUsers(): Promise<User[]> {
-  const raw = await apiFetch<User[] | { users: User[] }>('/users')
-  return Array.isArray(raw) ? raw : raw.users
+export interface Personas {
+  users: User[]
+  /** Set when the demo gate is on: the visitor's tier. null on an open server. */
+  demo: { tier: 'demo' | 'presenter' } | null
 }
+
+/** GET /api/users answers `{ users, demo }`: with the gate on, only the visitor's own personas (401 without the cookie). */
+export async function getPersonas(): Promise<Personas> {
+  const raw = await apiFetch<User[] | { users: User[]; demo?: Personas['demo'] }>('/users')
+  return Array.isArray(raw) ? { users: raw, demo: null } : { users: raw.users, demo: raw.demo ?? null }
+}
+
+/** Swap a demo or presenter code for the access cookie. Rejects with ApiError (401 wrong code, 429 too many tries). */
+export const enterDemo = (code: string) => apiFetch<{ ok?: boolean; gate?: boolean; tier?: string }>('/demo/enter', { method: 'POST', body: { code } })
+
+/** A fresh empty sandbox for the same tier. */
+export const resetDemo = () => apiFetch<{ ok: boolean }>('/demo/reset', { method: 'POST' })
 
 /** Courses with their lectures attached (see ApiCourse). */
 export async function listCoursesWithLectures(): Promise<ApiCourse[]> {
