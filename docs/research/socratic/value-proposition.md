@@ -16,7 +16,7 @@
 - **Metacognition:** the confidence check teaches students *when they know*, not just *what* they know.
 - **Psychological safety:** the teacher's report shows **class-level, anonymous** patterns ("40% think Dijkstra handles negative edges"), never which student got what wrong. Students can be wrong in private, which they often can't be in a lecture hall. That links straight back to the core problem: students who are lost stay quiet.
 
-**Ties to the Uber note:** humanise education. See [Socratic method summary.md](Socratic%20method%20summary.md).
+**Ties to the Uber note:** humanise education. See [summary.md](summary.md).
 
 ## To verify before pitching
 - Meta-analytic evidence linking SDT's three needs to motivation and learning.

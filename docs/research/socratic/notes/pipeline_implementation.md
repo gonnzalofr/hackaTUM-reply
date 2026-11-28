@@ -1,5 +1,7 @@
 # Pipeline Implementation Patterns for an LLM Socratic Tutor (Claude on Bedrock, code-decides architecture)
 
+> **Status (2026-11-28):** raw research notes. The pipeline patterns are background; what is built is the multiple-choice Socratic mode in `server/socratic/` ([PR #27](https://github.com/gonnzalofr/hackaTUM-reply/pull/27)). The team uses Claude Haiku 5.5 via `AnthropicBedrock` (`docs/decisions.md`), not `AnthropicBedrockMantle`.
+
 ## Dialogue policy: separating "what to do next" from "how to say it"
 
 ### Takeaway

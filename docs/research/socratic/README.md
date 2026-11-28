@@ -1,12 +1,12 @@
 # Socratic method research
 
-Research behind the Socratic agent (pre-lecture prep). Start with the summary.
+Research behind the Socratic mode (pre-lecture prep). Start with the summary.
 
 | File | Read it for |
 |---|---|
-| [Socratic method summary.md](Socratic%20method%20summary.md) | **Start here.** One-page version: the Uber note (humanise education), how the method works, AI tutor flaws with pitch stats, our differentiator, avoiding the gadfly. |
-| [Socratic method for AI tutoring.md](Socratic%20method%20for%20AI%20tutoring.md) | Full report with every source. Use it when building the AI pipeline. |
-| [Psychology centred value proposition.md](Psychology%20centred%20value%20proposition.md) | Marketing draft: "Other AI tutors read the answer. Ours reads the student." Claims still to verify. |
+| [summary.md](summary.md) | **Start here.** One page: the Uber note (humanise education), how the method works, AI tutor flaws with pitch stats, our differentiator, avoiding the gadfly, and the pipeline as built. |
+| [report.md](report.md) | Full report with every source: the evidence base. Its pipeline section is the earlier free-text proposal (see its status note). |
+| [value-proposition.md](value-proposition.md) | Marketing draft: "Other AI tutors read the answer. Ours reads the student." Claims still to verify. |
 | [notes/](notes/) | Raw research notes behind the report (foundations, AI tutor landscape, flaws, pipeline, pre-lecture science). |
 
-Some sections were written before the switch to multiple-choice Socratic questions and still mention Teach Kai; the design decisions that followed are in [`docs/socratic-to-revise.md`](../../socratic-to-revise.md) (on the pipeline PR).
+**What is actually built:** multiple-choice Socratic questions in `server/socratic/`, proposed in [PR #27](https://github.com/gonnzalofr/hackaTUM-reply/pull/27). Its decisions are in `docs/decisions.md` and its preliminary thresholds in `docs/socratic-to-revise.md` (both added in #27).
