@@ -4,6 +4,7 @@
  * Derived from stored answers every turn; never set by the model.
  * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md).
  */
+import { loadPlan } from '../../../socratic/authoring/store'
 import { DIFFICULTY_SCALE } from '../../../socratic/difficulty'
 import { foundationalFor } from '../../../socratic/foundational'
 import type { ContextBlock, TurnCtx } from '../../core/contracts'
@@ -36,6 +37,8 @@ export function socraticDirective(s: SocraticNodeState): string {
 }
 
 export async function socraticNodeContext(ctx: TurnCtx): Promise<ContextBlock[]> {
+  // The professor's approved questions, after a restart. A failing file store must not stop the session.
+  await loadPlan(ctx.session.lectureId).catch((err: Error) => console.warn('lesson plan not loaded:', err.message))
   const current = ctx.roadmap?.currentNodeId ?? ctx.session.currentNodeId
   // No current node yet: the first roadmap node that has the professor's foundational questions.
   const nodeId = current ?? ctx.roadmap?.nodes.find((n) => foundationalFor(ctx.session.lectureId, n.id))?.id ?? null

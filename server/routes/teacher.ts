@@ -9,6 +9,7 @@ import type { DocumentKind, DocumentRow } from '../db/ports'
 import { loadQuestionSuggestion, loadSocraticReport } from '../socratic/report-data'
 import { REPORT_COHORTS } from '../../shared/modes/socratic'
 import type { AppEnv, RouteFactory } from './index'
+import { lessonPlanRoutes } from './lesson-plan'
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 const DOCUMENT_KINDS = ['slides', 'textbook', 'exam'] as const satisfies readonly DocumentKind[]
@@ -46,8 +47,10 @@ export function roadmapProblem(nodes: RoadmapNode[], edges: RoadmapEdge[]): stri
   return nodes.some((n) => hasCycle(n.id)) ? 'the prerequisite graph has a cycle' : null
 }
 
-export const teacherRoutes: RouteFactory = ({ store, ingestDocument }) => {
+export const teacherRoutes: RouteFactory = (deps) => {
+  const { store, ingestDocument } = deps
   const app = new Hono<AppEnv>()
+  app.route('/', lessonPlanRoutes(deps))
   app.use('/lectures/:id/documents', requireTeacher)
   app.use('/lectures/:id/roadmap/publish', requireTeacher)
   app.use('/lectures/:id/readiness', requireTeacher)

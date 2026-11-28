@@ -35,11 +35,11 @@ function getClient(): AnthropicBedrock {
   return client
 }
 
-async function structured<S extends z.ZodType>(
+export async function structured<S extends z.ZodType>(
   system: string,
   user: string,
   schema: S,
-  opts: { effort: 'low' | 'medium' | 'high'; maxTokens: number },
+  opts: { effort: 'low' | 'medium' | 'high'; maxTokens: number; timeoutMs?: number },
   signal?: AbortSignal,
 ): Promise<z.infer<S>> {
   // Same guards as the tutor loop (shared semaphore, 429/5xx retry, cost log): server/llm/structured.ts.
@@ -53,7 +53,7 @@ async function structured<S extends z.ZodType>(
           output_config: { format: zodOutputFormat(schema), effort: opts.effort },
           messages: [{ role: 'user', content: user }],
         },
-        { timeout: env.llmTimeoutMs, maxRetries: 0, ...(sig ? { signal: sig } : {}) },
+        { timeout: opts.timeoutMs ?? env.llmTimeoutMs, maxRetries: 0, ...(sig ? { signal: sig } : {}) },
       ),
     { modelId: env.llmModel, signal },
   )

@@ -26,6 +26,8 @@ export function createApp(deps: AppDeps, accessOptions: AccessOptions = { demoCo
   app.post('/api/lectures/:id/documents', access.requireTeacherWrite)
   app.post('/api/lectures/:id/roadmap/publish', access.requireTeacherWrite)
   app.post('/api/sessions', access.requireTeacherWrite)
+  // Every change to a lesson plan: it spends model calls and there is one draft per lecture, shared by all visitors.
+  app.on(['POST', 'PUT', 'DELETE'], ['/api/lectures/:id/lesson-plan', '/api/lectures/:id/lesson-plan/*'], access.requireTeacherWrite)
   app.get('/api/sessions/:id', access.guardSessionRead)
   app.post('/api/sessions/:id/turn', access.turnGuard)
   mountRoutes(app, deps)
