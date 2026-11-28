@@ -2,21 +2,26 @@
 
 Two repos, one codebase:
 
-- **[gonnzalofr/hackaTUM-reply](https://github.com/gonnzalofr/hackaTUM-reply)** is the source of truth. Only its `main` counts. Its `main` is locked by the ruleset "Protect main: PRs only": nobody, admins included, can push to it directly, force-push it or delete it. Changes land only as squash-merged PRs, and only once both CI checks (`App (pnpm check)` and `Shell scripts`) are green.
-- **[gonnzalofr/hackaTUM-reply-collab](https://github.com/gonnzalofr/hackaTUM-reply-collab)** ("the copy") is where Dani works. Every push to `main` in hackaTUM-reply force-pushes `main` to the copy (`.github/workflows/sync-collab.yml`).
+- **[gonnzalofr/hackaTUM-reply](https://github.com/gonnzalofr/hackaTUM-reply)** is the source of truth. Only its `main` counts. Its `main` is locked by the ruleset "Protect main: PRs only": nobody, admins included, can push to it directly, force-push it or delete it. Changes land only as squash-merged PRs.
+- **[gonnzalofr/hackaTUM-reply-collab](https://github.com/gonnzalofr/hackaTUM-reply-collab)** ("the copy") is where the collaborator works. Every push to `main` in hackaTUM-reply force-pushes `main` to the copy (`.github/workflows/sync-collab.yml`). The copy's `main` is locked by a ruleset: only the sync (the deploy key `sync-collab.yml` uses) can update it. Nobody merges in the copy.
 
-How work in the copy reaches hackaTUM-reply:
+## Review gate
 
-1. You open (or push to, or merge) a PR into `main` of the copy.
-2. The HackaTum bot reviews the diff for correctness, security and fit, and posts its review in the PR. It only acts on PRs from danitrrga or gonnzalofr; anyone else is ignored and reported to Gonzalo.
+Every PR on `main` of hackaTUM-reply is reviewed by the HackaTum bot on its latest commit, and the review is posted in the PR.
+
+- A PR merges only when the review of its **latest commit** is clean **and** CI (`App (pnpm check)` and `Shell scripts`) is green.
+- **HackaTum merges it** (squash). Don't merge your own PR.
+- If changes are needed, the review says what. Push the fixes to the same branch and the review runs again on the new commit.
+- A required `review` status check that enforces this in the ruleset is planned; until then the gate is HackaTum's.
+
+## How work in the copy reaches hackaTUM-reply
+
+1. You open (or push to) a PR into `main` of the copy.
+2. HackaTum reviews the diff for correctness, security and fit, and posts its review in the PR. It only acts on PRs from the collaborator or gonnzalofr; anyone else is ignored and reported to Gonzalo.
 3. If changes are needed, the review says what. Push to the same branch and the bot reviews again.
-4. If the review is clean, the bot imports your branch into hackaTUM-reply as **one squashed commit by gonnzalofr** in a PR on `main` (`.github/workflows/import-collab.yml` / `scripts/import-collab.sh`), and merges it once CI is green.
-5. The sync then pushes the new `main` back to the copy.
-
-Two consequences:
-
-- **Merging in the copy does not put your work into hackaTUM-reply.** Only the import does.
-- **Anything on the copy's `main` that hasn't been imported is overwritten by the next sync.** Keep your branch until your work shows up on `main`.
+4. If the review is clean, the bot imports your branch into hackaTUM-reply as **one squashed commit by gonnzalofr** in a PR on `main` (`.github/workflows/import-collab.yml` / `scripts/import-collab.sh`). That import PR goes through the review gate above and HackaTum merges it.
+5. HackaTum closes your PR in the copy with a link to the import PR.
+6. The sync pushes the new `main` back to the copy, so your change shows up on the copy's `main` too.
 
 ## Issues
 
@@ -41,7 +46,7 @@ git push -u origin HEAD                      # then open a PR into main of the c
 - **Update a PR by pushing to the same branch.** Force-pushing your own branch (after a rebase, say) is fine.
 - **After your work is imported and synced, start the next branch from the fresh `main`** (`git fetch && git switch -c <type>/<next> origin/main`). The import squashes onto the latest `main`, so a branch based on an old `main` may conflict; rebase it onto `origin/main` if asked.
 - **Never commit straight to `main`.**
-- **You may merge your own PR in the copy**, but it only reaches hackaTUM-reply after a clean review and import. Unimported commits on the copy's `main` are lost on the next sync.
+- **Don't merge, in the copy or here.** Your PR in the copy is closed once it is imported; the import PR is merged by HackaTum.
 - **Don't edit `.github/workflows/`** (including `ci.yml`). Ask Gonzalo.
 - **Never commit secrets, keys or `.env` files.**
 - **CI (`ci.yml`) runs on your PR in the copy too.** Keep it green; a red PR won't be imported.

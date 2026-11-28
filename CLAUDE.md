@@ -53,7 +53,7 @@ Stay inside your directories. Ask the owner before touching theirs.
 - **Never commit secrets** (access keys, passwords), not even to a private repo.
 
 ## Workflow & AI quota hygiene
-- One task from `TASKS.md` at a time on a short-lived branch. Everything reaches `main` through a pull request (see README → Collaboration; `gonnzalofr/hackaTUM-reply-collab` mirrors `main`). Self-merge (squash) once CI is green, provided you stayed in your folders.
+- One task from `TASKS.md` at a time on a short-lived branch. Everything reaches `main` through a pull request (see README → Collaboration; `gonnzalofr/hackaTUM-reply-collab` mirrors `main`). HackaTum (the review bot) reviews every PR on its latest commit and merges it (squash) once that review is clean and CI is green; push fixes to the same branch and it reruns. Don't self-merge.
 - Do not loop on a failing command without reading the error. Do not refactor files you don't own.
 - Sonnet for routine work; escalate to Opus only for hard bugs/architecture. `/clear` between tasks.
 - Changing prompts in `server/llm.ts`? Run the live path by hand on both examples of 2 questions and note the result in `docs/playtests.md`.
