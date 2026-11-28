@@ -1,4 +1,4 @@
-// Generates the Vitruvian brand SVGs into <out>/logo, <out>/illustration and <out>/mascot.
+// Generates the Vitruvian brand SVGs into <out>/logo and <out>/illustration.
 // Usage (from the repo root): node branding/generate.mjs [out]   (default: the folder this script is in)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
@@ -139,32 +139,8 @@ const svg = (body, { vb = '0 0 200 200', label = 'Vitruvian', anim = false } = {
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" role="img" aria-label="${label}">\n${anim ? ANIM_CSS + '\n' : ''}${body}\n</svg>\n`;
 
 // ---------------------------------------------------------------------------
-// Kai (draft): the apprentice's copy of the drawing, with one limb at the wrong angle.
-// Still drawn in the earlier solid-pictogram style; redraw in the technical style when Kai is settled.
-const KAI = { bg: '#04060A', fig: '#ECECEC', circle: '#58C4DD', square: '#F9DC5C' };
-function taper(a, b, w1, w2) {
-  const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
-  const p = [[a[0] + nx * w1 / 2, a[1] + ny * w1 / 2], [b[0] + nx * w2 / 2, b[1] + ny * w2 / 2], [b[0] - nx * w2 / 2, b[1] - ny * w2 / 2], [a[0] - nx * w1 / 2, a[1] - ny * w1 / 2]];
-  return `<polygon points="${p.map((q) => `${+q[0].toFixed(2)},${+q[1].toFixed(2)}`).join(' ')}"/><circle cx="${a[0]}" cy="${a[1]}" r="${w1 / 2}"/><circle cx="${b[0]}" cy="${b[1]}" r="${w2 / 2}"/>`;
-}
-const outline = (shapes, col, bg, t) => `<g fill="${col}" stroke="${col}" stroke-width="${t * 2}" stroke-linejoin="round">${shapes}</g><g fill="${bg}">${shapes}</g>`;
-function kai(state, p = KAI) {
-  const torso = '<path d="M82 69 Q100 63 118 69 L113 100 Q112 112 113 119 Q100 125 87 119 Q88 112 87 100 Z"/><rect x="95" y="58" width="10" height="10"/><ellipse cx="100" cy="49" rx="10.5" ry="12"/>';
-  const wrongArm = taper([114, 73], [150, 118], 9, 5);
-  const rightArm = taper([114, 73], [167, 50], 9, 5);
-  const base = torso + taper([86, 73], [33, 50], 9, 5) + taper([93, 117], [60, 167], 13, 6) + taper([107, 117], [140, 167], 13, 6);
-  const coral = '#FC6255', green = '#83C167';
-  const q = `<text x="150" y="40" font-family="'Noto Serif', Georgia, serif" font-style="italic" font-size="34" fill="${p.circle}">?</text>`;
-  let limbs = '';
-  if (state === 'confident') limbs = `<g fill="${coral}">${wrongArm}</g>`;
-  if (state === 'confused') limbs = `<g fill="${coral}" opacity=".85">${wrongArm}</g>${q}`;
-  if (state === 'corrected') limbs = `<g opacity=".55">${outline(wrongArm, coral, p.bg, 1)}</g><line x1="122" y1="108" x2="146" y2="84" stroke="${coral}" stroke-width="2.4" stroke-linecap="round"/><g fill="${green}">${rightArm}</g>`;
-  const frameKai = `<g fill="none" stroke-linecap="round"><path d="M 100 12 A 84 84 0 1 1 88 12.9" stroke="${p.circle}" stroke-width="1.6"/><rect x="30" y="40" width="140" height="140" stroke="${p.square}" stroke-width="1.6" transform="rotate(-2 100 110)"/></g>`;
-  return `<rect width="200" height="200" fill="${p.bg}"/>${frameKai}<g fill="${p.fig}">${base}</g>${limbs}`;
-}
-
-// ---------------------------------------------------------------------------
-for (const dir of ['logo', 'illustration', 'mascot']) mkdirSync(join(out, dir), { recursive: true });
+// The mascot is not generated here: it is the animated canvas in mascot/orb.js.
+for (const dir of ['logo', 'illustration']) mkdirSync(join(out, dir), { recursive: true });
 const files = {
   // Logo (transparent background: use -dark on dark surfaces, -light on light ones)
   'logo/logo-dark.svg': svg(logo(DARK, 'l'), { vb: '0 0 360 80' }),
@@ -184,9 +160,6 @@ const files = {
   'illustration/vitruvian-light.svg': svg(mark(LIGHT)),
   'illustration/vitruvian-animated-dark.svg': svg(mark(DARK), { anim: true }),
   'illustration/vitruvian-animated-light.svg': svg(mark(LIGHT), { anim: true }),
-  'mascot/kai-confident.svg': svg(kai('confident'), { label: 'Kai, confidently wrong' }),
-  'mascot/kai-confused.svg': svg(kai('confused'), { label: 'Kai, confused' }),
-  'mascot/kai-corrected.svg': svg(kai('corrected'), { label: 'Kai, corrected' }),
 };
 // Give every file its own id prefix (from its file name) and namespaced animation classes,
 // so any number of these SVGs can be inlined on one page without clashing.

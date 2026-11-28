@@ -1,12 +1,12 @@
 # Branding
 
-This folder holds the visual identity of the web app: name, logo, slogan, colours, type and the Kai mascot.
+This folder holds the visual identity of the web app: name, logo, slogan, colours, type and the mascot.
 
 > **Name: Vitruvian** (settled; see `docs/decisions.md`, "name is Vitruvian").
 
 **Owner:** Jaime Blanchard. Ask before changing files in this folder.
 
-**Status: proposed.** The logo, slogan, colours and type are the proposal for the team; they become settled once Teammate A records them in `docs/decisions.md`. The Kai mascot is still a draft. Nothing in the app uses these files yet. Replacing `public/favicon.svg` or putting the logo in the header is Teammate B's area (UI), so agree with them first.
+**Status: proposed.** The logo, slogan, colours and type are the proposal for the team; they become settled once Teammate A records them in `docs/decisions.md`. The mascot (the orb) is a proposal too. Nothing in the app uses these files yet. Replacing `public/favicon.svg` or putting the logo in the header is Teammate B's area (UI), so agree with them first.
 
 ## Logo
 
@@ -76,7 +76,7 @@ A Linear-style palette: a near-black base, greyscale linework and a single indig
 | Accent: spiral and circle gradient | `#828FFF` → `#5E6AD2` | same |
 | Accent: spiral square tint, second pose, "fig. 1" | `#828FFF` lavender | same |
 
-Indigo is the only brand colour. Keep everything else greyscale.
+Indigo is the only brand colour. Keep everything else greyscale. The one exception is the mascot: its iridescent edge adds violet, teal, peach and pink, and its moods use coral `#EB5757` (wrong) and green `#4CB782` (corrected).
 
 ## Type
 
@@ -84,21 +84,37 @@ Indigo is the only brand colour. Keep everything else greyscale.
 - **Slogan:** Inter Regular, muted grey.
 - **Labels on the illustration:** JetBrains Mono, like annotations on a drawing.
 
-## Mascot: Kai (`mascot/`)
+## Mascot: the orb (`mascot/`)
 
-Kai is the classmate who is confidently wrong. In this identity, **Kai is the apprentice's copy of the master drawing**: the same figure in the same lines, but slightly off. Kai's circle doesn't quite close, the square is tilted, and one limb is at the wrong angle. That wrong limb is Kai's misconception.
+The mascot is the confidently wrong classmate, drawn as an **iridescent particle orb**: a slowly morphing sphere of fine dots on the near-black base, with the indigo/lavender accent at its heart and violet, teal, peach and pink around its edge. The dots are placed by the golden angle (137.5°), the same Fibonacci rule as the spiral in the logo. It replaces the earlier Kai pictogram drafts, which are removed.
 
-| File | `BeliefStatus` | State | When it shows in the app |
+**Name: open.** The orb has no name yet. The repo still calls the classmate "Kai" (`docs/decisions.md`, `CLAUDE.md`); renaming or dropping that is Teammate A's call.
+
+It is a live `<canvas>` animation, not an SVG, so it reacts to the student:
+
+- **Pointer:** moving the pointer over it (no click) makes the surface rise slightly toward the pointer and those dots brighten.
+- **Moods** follow the assessment the code already computes, so the UI picks the mood without asking the model:
+
+| Mood | `BeliefStatus` | What the orb does | When it shows in the app |
 |---|---|---|---|
-| `kai-confident.svg` | `reinforced` | Wrong limb in coral | The learner agreed with Kai's misconception, so Kai doubles down |
-| `kai-confused.svg` | `unresolved` | Wrong limb plus a blue "?" | Not fixed yet; Kai asks the follow-up about the weakest link |
-| `kai-corrected.svg` | `corrected` | Wrong limb struck through, correct limb in green | The learner set Kai straight (matches the struck-through mistake in Kai's notes) |
+| `idle` | (none yet) | Slow drift and spin | Before the student answers |
+| `wrong` | `reinforced` | Sharp coral spikes snap out and quiver | The learner agreed with the misconception, so the classmate doubles down |
+| `confused` | `unresolved` | Surface turns turbulent | Not fixed yet; the follow-up about the weakest link |
+| `corrected` | `corrected` | Turns green and hops for joy (three bounces, then a small hop every few seconds) | The learner set the classmate straight |
 
-The states map one-to-one onto `BeliefStatusSchema` in `src/types/contracts.ts`, which `server/assess.ts` computes in code, so the UI can choose the picture without asking the model.
+`BeliefStatus` refers to `BeliefStatusSchema` in `src/types/contracts.ts`, computed in `server/assess.ts`.
 
-**Kai is still in the earlier solid-pictogram style and the old 3Blue1Brown colours.** Redraw Kai in the technical style and the Linear palette once the mascot is agreed (keep coral for wrong and green for corrected).
+| File | Use |
+|---|---|
+| `orb.js` | The orb, as a dependency-free script. `VitruvianOrb.create(canvas, { scale, mood })` returns `{ setMood, mood, destroy }`. Size the canvas with CSS; `scale` is the orb radius as a share of the canvas width (default 0.2). |
+| `orb.html` | Demo page: the mood buttons, plus the orb at 120, 64 and 32 px. Open it in a browser. |
 
-Kai is our own character. Don't borrow 3Blue1Brown's "pi creatures" or any other existing character.
+Notes for using it in the app (Teammate B's area):
+- It respects `prefers-reduced-motion` (the orb holds still and switches moods instantly) and stops drawing while it is off-screen.
+- The number and size of the dots scale with the drawn size, so it still reads at avatar size. At 32 px the spikes barely show; use 64 px or more where the mood matters.
+- Call `destroy()` when the canvas unmounts.
+
+The orb is our own design. Don't copy existing characters or product mascots.
 
 ## Regenerating
 
@@ -110,4 +126,4 @@ node branding/generate.mjs
 
 With no argument it writes next to the script (into `branding/`). Pass a folder to write somewhere else.
 
-This overwrites the files in `logo/`, `illustration/` and `mascot/`.
+This overwrites the files in `logo/` and `illustration/`. The mascot in `mascot/` is hand-written and not generated.

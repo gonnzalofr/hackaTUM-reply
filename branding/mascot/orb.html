@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitruvian mascot</title>
+<style>
+  body { margin: 0; padding: 24px 16px; background: #08090A; color: #F7F8F8; font-family: Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; }
+  .bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font: 11px 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; color: #6B6F78; }
+  .bar button { font: inherit; padding: 5px 11px; border-radius: 999px; border: 1px solid #26272B; background: transparent; color: #8A8F98; cursor: pointer; }
+  .bar button:hover { color: #F7F8F8; border-color: #3A3C42; }
+  .bar button[aria-pressed="true"] { color: #F7F8F8; border-color: #5A5E68; background: #1A1B1E; }
+  .bar .hint { margin-left: auto; }
+  #main { display: block; width: 100%; max-width: 420px; aspect-ratio: 1 / 1; margin: 0 auto; touch-action: none; }
+  .sizes { display: flex; gap: 22px; align-items: end; justify-content: center; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid #1C1D21; }
+  .sizes figure { margin: 0; text-align: center; font: 10px 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; color: #6B6F78; }
+  .sizes canvas { display: block; margin: 0 auto 6px; touch-action: none; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar" role="group" aria-label="Mood">
+    <button data-mood="idle" aria-pressed="true">idle</button>
+    <button data-mood="wrong" aria-pressed="false">confident · wrong</button>
+    <button data-mood="confused" aria-pressed="false">confused</button>
+    <button data-mood="corrected" aria-pressed="false">corrected</button>
+    <span class="hint">move the pointer across it</span>
+  </div>
+  <canvas id="main" aria-label="Vitruvian mascot"></canvas>
+  <div class="sizes">
+    <figure><canvas data-scale=".3" style="width:120px;height:120px"></canvas>120 px · panel</figure>
+    <figure><canvas data-scale=".32" style="width:64px;height:64px"></canvas>64 px · chat avatar</figure>
+    <figure><canvas data-scale=".34" style="width:32px;height:32px"></canvas>32 px · inline</figure>
+  </div>
+</main>
+<script src="orb.js"></script>
+<script>
+  const orbs = [VitruvianOrb.create(document.getElementById('main'))];
+  document.querySelectorAll('.sizes canvas').forEach((c) => orbs.push(VitruvianOrb.create(c, { scale: +c.dataset.scale })));
+  document.querySelectorAll('.bar button').forEach((b) => b.addEventListener('click', () => {
+    orbs.forEach((o) => o.setMood(b.dataset.mood));
+    document.querySelectorAll('.bar button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+</script>
+</body>
+</html>
