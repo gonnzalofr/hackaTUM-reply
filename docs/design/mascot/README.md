@@ -15,5 +15,5 @@ None until the demo path is green and an owner exists.
 
 ## Open questions
 - Owner, and whether it is worth doing before the pitch.
-- Orb, pixel character or humanoid.
+- Orb, pixel character or humanoid. **Proposed:** an iridescent particle orb with moods (idle, wrong, confused, corrected); prototype and API in [`branding/mascot/`](../../../branding/README.md#mascot-the-orb-mascot). Still cut for the event (S53); this only answers the look if it is ever built.
 - Which states it needs (idle, thinking, asking, celebrating) if built.
