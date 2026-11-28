@@ -266,6 +266,18 @@ describe('ask_socratic: follow-ups', () => {
     expect((await run(FOLLOWUP, ctxWith([wrongOnFg1()]))).model).toContain('judge_not_helpful')
   })
 
+  it('rejects a follow-up whose correctOption matches no label, or several', async () => {
+    const none = await run({ ...FOLLOWUP, correctOption: '$999$' }, ctxWith([wrongOnFg1()]))
+    expect(none.isError).toBe(true)
+    expect(none.ui).toBeUndefined()
+    expect(none.model).toContain('correctOption must be the exact label of exactly one option')
+    const twice = [FOLLOWUP.options![0], { ...FOLLOWUP.options![1], label: '$5$' }, FOLLOWUP.options![2]]
+    const many = await run({ ...FOLLOWUP, options: twice }, ctxWith([wrongOnFg1()]))
+    expect(many.isError).toBe(true)
+    expect(many.ui).toBeUndefined()
+    expect(many.model).toContain('matches 2')
+  })
+
   it('stops after the follow-up budget', async () => {
     const answers = [wrongOnFg1(), ...[1, 2, 3].map(() => row({ source: 'followup', stem: 'x' }, false))]
     expect((await run(FOLLOWUP, ctxWith(answers))).model).toContain('budget')
