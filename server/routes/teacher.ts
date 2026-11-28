@@ -5,6 +5,8 @@ import { NODE_STATES, type NodeState } from '../../shared/core'
 import { RoadmapEdgeSchema, RoadmapNodeSchema, type RoadmapEdge, type RoadmapNode } from '../../shared/roadmap'
 import { lectureAccess, requireTeacher } from '../auth'
 import type { DocumentKind, DocumentRow } from '../db/ports'
+import { loadQuestionSuggestion, loadSocraticReport } from '../socratic/report-data'
+import { REPORT_COHORTS } from '../../shared/modes/socratic'
 import type { AppEnv, RouteFactory } from './index'
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -14,6 +16,8 @@ const DOCUMENT_KINDS = ['slides', 'textbook', 'exam'] as const satisfies readonl
 function publicDocument({ storageKey: _storageKey, ...rest }: DocumentRow) {
   return rest
 }
+
+const CohortSchema = z.enum(REPORT_COHORTS).optional()
 
 const PublishSchema = z
   .object({ nodes: z.array(RoadmapNodeSchema).min(1), edges: z.array(RoadmapEdgeSchema) })
@@ -46,6 +50,8 @@ export const teacherRoutes: RouteFactory = ({ store, ingestDocument }) => {
   app.use('/lectures/:id/documents', requireTeacher)
   app.use('/lectures/:id/roadmap/publish', requireTeacher)
   app.use('/lectures/:id/readiness', requireTeacher)
+  app.use('/lectures/:id/socratic-report', requireTeacher)
+  app.use('/lectures/:id/socratic-report/*', requireTeacher)
 
   app.post('/lectures/:id/documents', bodyLimit({ maxSize: MAX_UPLOAD_BYTES + 1024 * 1024, onError: (c) => c.json({ error: 'too_large', message: 'The file is over 20 MB.' }, 413) }), async (c) => {
     const access = await lectureAccess(store, c.get('user'), c.req.param('id'))
@@ -148,6 +154,28 @@ export const teacherRoutes: RouteFactory = ({ store, ingestDocument }) => {
       nodes,
       students,
     })
+  })
+
+  // The professor's Socratic report: class-level only (never which student picked what), see server/socratic/report.ts.
+  app.get('/lectures/:id/socratic-report', async (c) => {
+    const access = await lectureAccess(store, c.get('user'), c.req.param('id'))
+    if (!access.ok) return c.json({ error: access.error }, access.status)
+    const cohort = CohortSchema.safeParse(c.req.query('cohort'))
+    if (!cohort.success) return c.json({ error: 'invalid_input', message: `"cohort" must be one of ${REPORT_COHORTS.join(', ')}` }, 400)
+    const report = await loadSocraticReport(store, access.lecture.id, cohort.data)
+    if (!report) return c.json({ error: 'not_found', message: 'this lecture has no foundational questions yet' }, 404)
+    return c.json(report)
+  })
+
+  // AI suggestion (code-ranked inputs, AI-written advice, template fallback) for one foundational question.
+  app.post('/lectures/:id/socratic-report/questions/:questionId/suggestion', async (c) => {
+    const access = await lectureAccess(store, c.get('user'), c.req.param('id'))
+    if (!access.ok) return c.json({ error: access.error }, access.status)
+    const cohort = CohortSchema.safeParse(c.req.query('cohort'))
+    if (!cohort.success) return c.json({ error: 'invalid_input', message: `"cohort" must be one of ${REPORT_COHORTS.join(', ')}` }, 400)
+    const out = await loadQuestionSuggestion(store, access.lecture.id, c.req.param('questionId'), cohort.data)
+    if ('error' in out) return c.json({ error: out.error }, out.error === 'not_found' ? 404 : 409)
+    return c.json(out.suggestion)
   })
 
   return app

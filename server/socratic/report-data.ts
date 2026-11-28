@@ -1,0 +1,65 @@
+/**
+ * Loads what the professor's Socratic report needs from the store, for the teacher routes.
+ * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md).
+ *
+ * - One cohort at a time, never mixed (privacy: the simulated class is public and deterministic, so mixing would let
+ *   it be subtracted out). 'students' = real students only, with the roster of the readiness overview (active on this
+ *   lecture: overlay or answer). 'simulated' = the demo lecture's SIMULATED class (examples/demo-class.ts) only.
+ *   Without a choice, the demo lecture shows the simulated class, every other lecture its students.
+ * - Topics follow the published roadmap's order (else the order the professor's lessons were registered in).
+ * - Suggestions cite slide excerpts from the lecture's documents, never past exams (as read_material does).
+ */
+import type { ReportCohort } from '../../shared/modes/socratic'
+import type { DataStore } from '../db/ports'
+import { simulatedClassAnswers, SIMULATED_STUDENTS } from './examples/demo-class'
+import { DEMO_LECTURE_ID, foundationalLessons } from './foundational'
+import { buildSocraticReport, type SocraticReport } from './report'
+import { questionSuggestion, type QuestionSuggestion, type SlideExcerpt } from './suggestion'
+
+export async function loadSocraticReport(store: DataStore, lectureId: string, requested?: ReportCohort): Promise<SocraticReport | null> {
+  const lessons = foundationalLessons(lectureId)
+  if (lessons.length === 0) return null
+  const demoClassAvailable = lectureId === DEMO_LECTURE_ID
+  const cohort: ReportCohort = demoClassAvailable ? (requested ?? 'simulated') : 'students'
+  const roadmap = await store.getRoadmap(lectureId, 'published')
+  const titled = new Map(lessons.map((l) => [l.conceptId, l.name]))
+  const nodes = roadmap
+    ? roadmap.nodes.filter((n) => titled.has(n.id)).map((n) => ({ id: n.id, title: n.title }))
+    : lessons.map((l) => ({ id: l.conceptId, title: l.name }))
+  const shared = { lectureId, nodes, lessons, cohort, demoClassAvailable }
+
+  if (cohort === 'simulated') {
+    return buildSocraticReport({ ...shared, answers: simulatedClassAnswers(lectureId, lessons), roster: SIMULATED_STUDENTS, simulatedStudents: SIMULATED_STUDENTS })
+  }
+  const [users, answers, overlays] = await Promise.all([store.listUsers(), store.listAnswersForLecture(lectureId), store.listOverlaysForLecture(lectureId)])
+  // Same roster as the readiness overview: students who worked on this lecture (a progress overlay or an answer).
+  // There is no enrollment table, so activity on the teacher's lecture is the course boundary.
+  const active = new Set([...overlays.map((o) => o.studentId), ...answers.map((a) => a.studentId)])
+  return buildSocraticReport({ ...shared, answers, roster: users.filter((u) => u.role === 'student' && active.has(u.id)).length })
+}
+
+export async function loadQuestionSuggestion(
+  store: DataStore,
+  lectureId: string,
+  questionId: string,
+  cohort?: ReportCohort,
+): Promise<{ suggestion: QuestionSuggestion } | { error: 'not_found' | 'too_few_answers' }> {
+  const report = await loadSocraticReport(store, lectureId, cohort)
+  const stats = report?.questions.find((q) => q.questionId === questionId)
+  const lesson = stats ? foundationalLessons(lectureId).find((l) => l.conceptId === stats.nodeId) : undefined
+  if (!report || !stats || !lesson) return { error: 'not_found' }
+  if (stats.hidden) return { error: 'too_few_answers' }
+
+  const exams = new Set((await store.listDocuments(lectureId)).filter((d) => d.kind === 'exam').map((d) => d.id))
+  const query = [lesson.name, stats.topMisconception?.belief ?? '', lesson.keyConcept].join(' ')
+  const hits = (await store.searchChunks(lectureId, query, 8)).filter((h) => !exams.has(h.documentId)).slice(0, 3)
+  const excerpts: SlideExcerpt[] = hits.map((h) => ({ filename: h.filename, page: h.pageNum, text: h.content }))
+  const topic = report.topics.find((t) => t.nodeId === stats.nodeId)
+
+  const suggestion = await questionSuggestion(
+    `${lectureId}:${report.cohort}`,
+    { topicTitle: topic?.title ?? lesson.name, keyConcept: lesson.keyConcept, stats, lesson, excerpts },
+    async () => (await import('./llm')).suggestionLive,
+  )
+  return { suggestion }
+}

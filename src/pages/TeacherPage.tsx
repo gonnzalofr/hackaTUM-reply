@@ -1,4 +1,5 @@
-/** /teacher : stub. The upload, roadmap draft and approval controls are placeholders until the teacher platform is built. */
+/** /teacher : the upload, roadmap draft and approval controls are placeholders until the teacher platform is built; the Socratic report is live. */
+import { SocraticReport } from '../features/teacher/SocraticReport'
 import { listCoursesWithLectures } from '../lib/api'
 import { useAsync } from '../lib/use-async'
 import { useUser } from '../lib/user-state'
@@ -16,13 +17,17 @@ const Placeholder = ({ title, children, action }: { title: string; children: str
 export function TeacherPage() {
   const { user } = useUser()
   const { data } = useAsync(() => listCoursesWithLectures(), user?.id)
+  const lectures = (data ?? []).flatMap((c) => c.lectures ?? [])
   return (
-    <main className="mx-auto max-w-3xl space-y-4 px-4 py-8">
+    <main className="mx-auto max-w-4xl space-y-4 px-4 py-8">
       <h1 className="text-2xl font-bold tracking-tight">Teacher</h1>
       {data?.map((c) => (
         <p key={c.id} className="text-sm text-muted-foreground">
           {c.title}: {(c.lectures ?? []).length} lecture(s)
         </p>
+      ))}
+      {lectures.map((l) => (
+        <SocraticReport key={l.id} lectureId={l.id} />
       ))}
       <Placeholder title="Lecture material" action="Upload slides or a past exam">
         Upload the lecture's slides, textbook pages and past exams. Not wired yet.

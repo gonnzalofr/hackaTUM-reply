@@ -1,9 +1,8 @@
 /**
  * show_visual: renders the scene named by `ShowVisualUi` (shared/modes/visual.ts) with the Visual Hub's own
- * `VisualResourceCard` (src/visuals/). `kind: 'asset'` opens the clip cued to `focusStep`; `kind: 'lab'`, or any
- * scene given `params`, opens on the interactive lab tab with `initialLabParams` forwarded, while keeping the
- * Animation/Interactive Lab toggle, chapter navigation, and compact Linear-style chat chrome. A bad scene or bad
- * params degrade to a message, never a blank transcript.
+ * components (src/visuals/). `kind: 'asset'` opens the clip cued to `focusStep`; `kind: 'lab'`, or any scene given
+ * `params`, opens the interactive lab with the model's `params` forwarded to it. A bad scene or bad params degrade to a message,
+ * never a blank transcript.
  */
 import { useEffect, useState } from 'react'
 import { ShowVisualUiSchema, type ShowVisualUi } from '@shared/modes/visual'
@@ -11,6 +10,7 @@ import { ErrorBoundary } from '../../components/ErrorBoundary'
 import { JsonCard } from '../session/JsonCard'
 import type { ToolCardProps } from '../session/types'
 import type { AnyLabParams } from '../../visuals/labParams'
+import { InteractiveLab } from '../../visuals/labs/InteractiveLab'
 import { opensLab } from './scene-params'
 import { fetchVisualManifest, type VisualAsset, type VisualManifest } from '../../visuals/types'
 import { VisualResourceCard } from '../../visuals/VisualResourceCard'
@@ -29,7 +29,7 @@ function findAsset(m: VisualManifest, ui: ShowVisualUi): VisualAsset | undefined
 }
 
 const Notice = ({ children }: { children: string }) => (
-  <div className="rounded-xl border border-[#E6E7EA] bg-[#FBFBFC] px-3.5 py-2.5 text-xs text-[#62666D]">{children}</div>
+  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">{children}</div>
 )
 
 export function VisualCard(props: ToolCardProps) {
@@ -60,13 +60,18 @@ export function SceneView({ ui }: { ui: ShowVisualUi }) {
   const labParams = ui.params && Object.keys(ui.params).length > 0 ? (ui.params as AnyLabParams) : undefined
   return (
     <ErrorBoundary fallback={<Notice>{`The visual "${ui.title}" could not be drawn.`}</Notice>}>
-      <VisualResourceCard
-        asset={asset}
-        initialChapterId={ui.focusStep}
-        initialMode={opensLab(ui) ? 'interactive' : 'video'}
-        initialLabParams={labParams}
-        compact
-      />
+      {labParams ? (
+        <div className="space-y-2 rounded-xl border border-sky-200 bg-white p-4">
+          <p className="text-xs font-semibold text-sky-700">{ui.title}</p>
+          <InteractiveLab labId={asset.interactiveLab} initialParams={labParams} />
+        </div>
+      ) : (
+        <VisualResourceCard
+          asset={asset}
+          initialChapterId={ui.focusStep}
+          initialMode={opensLab(ui) ? 'interactive' : 'video'}
+        />
+      )}
     </ErrorBoundary>
   )
 }
