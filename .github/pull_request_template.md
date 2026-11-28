@@ -14,7 +14,7 @@
 
 - [ ] `pnpm check` passes
 
-<!-- HackaTum reviews the latest commit and merges once the review is clean and CI is green. Push fixes to this branch; don't merge it yourself. -->
+<!-- HackaTum reviews the latest commit and merges once CI is green and it has approved that commit. Pushing a fix dismisses the approval and the review reruns. Don't merge it yourself. -->
 
 ## Touches CI, workflows, deps or binaries?
 
