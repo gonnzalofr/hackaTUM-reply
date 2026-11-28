@@ -20,8 +20,26 @@ export type ToolUseId = string
 export const NodeIdSchema = z.string().regex(/^[a-z0-9][a-z0-9-]*$/, 'node ids are lowercase slugs')
 
 // --- modes, users, sessions -----------------------------------------------------
-export const MODE_IDS = ['visual', 'socratic', 'practice', 'teacher-roadmap'] as const
+/** `diagnose`: the opening round of a student's lecture session (decision F1); core-owned, never a switch target. */
+export const MODE_IDS = ['visual', 'socratic', 'practice', 'teacher-roadmap', 'diagnose'] as const
 export const ModeIdSchema = z.enum(MODE_IDS)
+
+/**
+ * How the student app presents the stored modes (the owner, 2026-11-28): two modes, Prepare (the pre-lecture work:
+ * the check-in round, then Visual and Socratic as its sub-modes) and Practice. The stored mode stays one of MODE_IDS;
+ * this grouping is presentation only. Switching inside or across groups is the existing `switch_mode` input.
+ */
+export const MODE_GROUPS = {
+  prepare: ['diagnose', 'visual', 'socratic'],
+  practice: ['practice'],
+} as const satisfies Record<string, readonly ModeId[]>
+export type ModeGroup = keyof typeof MODE_GROUPS
+
+/** The student-facing group of a stored mode; null for the teacher's roadmap mode. */
+export function modeGroupOf(mode: ModeId): ModeGroup | null {
+  for (const [group, modes] of Object.entries(MODE_GROUPS) as Array<[ModeGroup, readonly ModeId[]]>) if (modes.includes(mode)) return group
+  return null
+}
 export type ModeId = z.infer<typeof ModeIdSchema>
 
 export const RoleSchema = z.enum(['teacher', 'student'])
@@ -46,14 +64,14 @@ export interface Session {
   lectureId: LectureId
   kind: SessionKind
   mode: ModeId
-  /** Latest node the conversation is about (derived from tagged tool calls), orthogonal to NodeState. */
+  /** Latest node the conversation is about (taken from the latest tagged tool call), orthogonal to NodeState. */
   currentNodeId: NodeId | null
   createdAt: string
   updatedAt: string
 }
 
 // --- roadmap node progress ------------------------------------------------------
-/** Derived from session_messages + answers, never set by the model. */
+/** Computed from session_messages + answers, never set by the model. */
 export const NODE_STATES = ['upcoming', 'introduced', 'struggling', 'consolidated'] as const
 export const NodeStateSchema = z.enum(NODE_STATES)
 export type NodeState = z.infer<typeof NodeStateSchema>
@@ -62,11 +80,15 @@ export type NodeState = z.infer<typeof NodeStateSchema>
 // Field order is part of the contract: z.toJSONSchema keeps it, and models emit tool
 // arguments in schema order. `type` and `nodeId` come first; `explanation` (the
 // reasoning) comes BEFORE `correctAnswer` so the answer is committed after thinking.
-// Options carry no `description` field (LearnHarness ruling: it leaked correctness).
+// Options carry no `description` field (a per-option description leaked which one was correct).
 
 export const AskCheckOptionSchema = z.object({
   label: z.string().min(1).describe('Display label: a bare claim, no reasoning'),
   value: z.string().optional().describe('Machine value returned for the option. Defaults to the label.'),
+  misconceptionId: z
+    .string()
+    .optional()
+    .describe('For a wrong option: the id of the misconception that would make a student pick it. Never shown to the student.'),
 })
 export type AskCheckOption = z.infer<typeof AskCheckOptionSchema>
 
@@ -97,7 +119,7 @@ export const AskCheckPublicSchema = z.object({
 })
 export type AskCheckPublic = z.infer<typeof AskCheckPublicSchema>
 
-/** Confidence slider stops (0-100 probability that the selected answer is correct). */
+/** Confidence selector stops (0-100 probability that the selected answer is correct). */
 export const CONFIDENCE_STOPS = [0, 30, 50, 70, 90, 100] as const
 
 /** Longest free-text input a learner can send (public demo: bounds prompt size and cost per turn). */
@@ -151,7 +173,10 @@ export type AnswerPayload = z.infer<typeof AnswerPayloadSchema>
 // --- POST /api/sessions/:id/turn input ----------------------------------------------
 export const TurnInputSchema = z.discriminatedUnion('type', [
   /** Free text from the learner. */
-  z.object({ type: z.literal('text'), text: z.string().min(1).max(MAX_INPUT_CHARS) }),
+  /** `nodeId`: the student picked this roadmap concept; the message is about it. Blank text is refused. */
+  z.object({ type: z.literal('text'), text: z.string().trim().min(1).max(MAX_INPUT_CHARS), nodeId: NodeIdSchema.optional() }),
+  /** Opens a session before the tutor has said anything (stored hidden, never a student bubble). */
+  z.object({ type: z.literal('start') }),
   /** Answer to the pending ask_check / ask_socratic card; becomes the real tool_result. */
   z.object({ type: z.literal('answer'), toolUseId: z.string().min(1), answer: AnswerPayloadSchema }),
   /** Learner-driven mode change (never automatic). Dismisses any pending question first. */
@@ -160,6 +185,8 @@ export const TurnInputSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('next') }),
   /** Re-run the last turn after an error. */
   z.object({ type: z.literal('retry') }),
+  /** One more turn after a turn that used up its model calls (turn_end.canContinue). */
+  z.object({ type: z.literal('continue') }),
 ])
 export type TurnInput = z.infer<typeof TurnInputSchema>
 
@@ -190,7 +217,7 @@ export const SSEEventSchema = z.discriminatedUnion('type', [
    * (kept as unknown here because roadmap.ts imports core.ts).
    */
   z.object({ type: z.literal('roadmap_updated'), roadmap: z.unknown() }),
-  z.object({ type: z.literal('turn_end'), messageId: z.string(), suggestedAction: SuggestedActionSchema.optional() }),
+  z.object({ type: z.literal('turn_end'), messageId: z.string(), suggestedAction: SuggestedActionSchema.optional(), canContinue: z.literal(true).optional() }),
   z.object({ type: z.literal('error'), code: z.string(), message: z.string(), retryable: z.boolean() }),
 ])
 export type SSEEvent = z.infer<typeof SSEEventSchema>

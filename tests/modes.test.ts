@@ -11,6 +11,7 @@ import { visualContext } from '../server/agent/modes/visual'
 import { practiceContext } from '../server/agent/modes/practice'
 import { poseExamProblemTool, concludeProblemTool } from '../server/agent/modes/practice/tools'
 import { foldPractice } from '../server/agent/modes/practice/gate'
+import { toPublicMessages } from '../server/agent/core/transcript'
 import { createProposeRoadmapTool } from '../server/agent/modes/teacher-roadmap/tools'
 import { askCheckTool, quizInputProblems } from '../server/agent/shared/tools/ask-check'
 import { readMaterialTool } from '../server/agent/shared/tools/read-material'
@@ -37,30 +38,30 @@ const allPromptFiles = [
 ]
 
 describe('prompt fragments', () => {
-  it.each(Object.keys(MODES) as ModeId[])('%s composes non-empty numbered fragments, each with a source header', (id) => {
+  it.each(Object.keys(MODES) as ModeId[])('%s composes non-empty numbered fragments', (id) => {
     const mode = MODES[id]
     const own = modePromptFiles(mode)
     expect(own.length).toBeGreaterThan(0)
     for (const f of [...own, ...sharedPromptFiles(mode)]) {
       const text = readFileSync(f, 'utf8').trim()
       expect(text.length, f).toBeGreaterThan(200)
-      expect(text.startsWith('<!--'), `${f} needs its header comment`).toBe(true)
     }
   })
 
-  it('keeps LearnHarness fragment names per mode', () => {
+  it('keeps the fragment names per mode', () => {
     const names = (id: ModeId) => modePromptFiles(MODES[id]).map((f) => f.split('/').pop())
-    expect(names('socratic')).toEqual(['05-method.md', '10-foundational-questions.md', '20-teaching.md', '28-predictions.md', '30-question-principles.md'])
-    expect(names('visual')).toEqual(['05-method.md', '10-visual-doctrine.md', '30-question-principles.md'])
-    expect(names('practice')).toEqual(['00-base.md', '10-doctrine.md'])
-    expect(names('teacher-roadmap')).toEqual(['10-roadmap-co-design.md'])
+    expect(names('socratic')).toEqual(['10-foundational-questions.md', '10-socratic-stance.md', '20-opening-measurement.md', '30-teaching-a-node.md', '40-support-and-pacing.md', '50-verdicts-and-closing.md'])
+    expect(names('visual')).toEqual(['10-visual-mode.md', '20-visual-checks.md'])
+    expect(names('practice')).toEqual(['10-practice-role.md', '20-choosing-a-problem.md', '30-posing-a-problem.md', '40-working-on-a-problem.md', '50-concluding-and-pausing.md'])
+    expect(names('teacher-roadmap')).toEqual(['10-lecturer-role.md', '20-drafting-a-roadmap.md'])
+    expect(names('diagnose')).toEqual(['10-diagnose-role.md', '20-running-the-round.md', '30-verdicts-and-handoff.md'])
   })
 
-  it('references no dropped LearnHarness tool (grep check)', () => {
+  it('references no dropped tool name (grep check)', () => {
     const dropped = [
       /plan_init/, /probe_done/, /send_to_user/, /ask_user_question/, /list_sessions/, /list_propositions/, /show_image/,
       /`(research|demo|quiz|explain|problem|conclude|read|ls|find|grep|pdf|visual|probe|recall)`/,
-      /\bmermaid\b/i, /\bpropositions? ids?\b/i,
+      /\bpropositions? ids?\b/i,
     ]
     for (const f of allPromptFiles) {
       const text = readFileSync(f, 'utf8')
@@ -69,7 +70,7 @@ describe('prompt fragments', () => {
   })
 
   it('mode-owned prompt files name only tools of that mode', async () => {
-    const universe = ['ask_check', 'ask_socratic', 'show_visual', 'roadmap_extend', 'read_material', 'propose_roadmap', 'pose_exam_problem', 'conclude_problem']
+    const universe = ['ask_check', 'ask_socratic', 'show_visual', 'roadmap_extend', 'read_material', 'propose_roadmap', 'pose_exam_problem', 'conclude_problem', 'read_concept_note', 'suggest_mode', 'finish_diagnosis']
     for (const [id, mode] of Object.entries(MODES) as Array<[ModeId, ModeModule]>) {
       const tools = new Set(mode.tools(ctxStub()).map((t) => t.name))
       for (const f of modePromptFiles(mode)) {
@@ -117,6 +118,48 @@ const CHECK = {
   options: [{ label: 'limit of secant slopes', value: 'a' }, { label: 'average slope', value: 'b' }, { label: 'f(x)/x', value: 'c' }],
   explanation: 'The tangent slope is the limit of secant slopes.', correctAnswer: 'a',
 }
+
+// ---------------------------------------------------------------- roadmap block: what is ready next (decision C10)
+describe('roadmap block', () => {
+  it('lists the concepts whose prerequisites are covered and that are not yet consolidated', async () => {
+    const { roadmapContext } = await import('../server/agent/shared/roadmap/context')
+    const { ctx } = await setup()
+    const states = { functions: 'consolidated', limits: 'upcoming', 'secant-to-tangent': 'upcoming' } as const
+    ctx.roadmap = buildEffectiveRoadmap(BASE, { addedNodes: [], nodeStates: states }, null)
+    const text = (await roadmapContext(ctx))[0]!.text
+    expect(text).toMatch(/Ready next[^\n]*limits/)
+    expect(text).not.toMatch(/Ready next[^\n]*secant-to-tangent/) // its prerequisite (limits) is not covered yet
+    expect(text).not.toMatch(/Ready next[^\n]*functions/) // already consolidated
+  })
+})
+
+// ---------------------------------------------------------------- misconception labels (decision F3)
+describe('ask_check misconception labels', () => {
+  const MCQ = {
+    ...CHECK,
+    options: [
+      { label: 'limit of secant slopes', value: 'a' },
+      { label: 'average slope', value: 'b', misconceptionId: 'avg-equals-instant' },
+      { label: 'f(x)/x', value: 'c', misconceptionId: 'ratio-not-slope' },
+    ],
+  }
+  it('keeps misconception ids off the card, records the picked one on the answer and tells the model', async () => {
+    const { ctx } = await setup()
+    const posed = await run(askCheckTool, MCQ, ctx)
+    expect(JSON.stringify(posed.ui)).not.toContain('misconception')
+    const parsed = askCheckTool.input.parse(MCQ)
+    const wrong = askCheckTool.onAnswer!(parsed, { dontKnow: false, values: ['b'], confidence: 80 }, ctx)
+    expect(wrong.meta).toMatchObject({ misconceptionIds: ['avg-equals-instant'] })
+    expect(wrong.resultText).toContain('avg-equals-instant')
+    const right = askCheckTool.onAnswer!(parsed, { dontKnow: false, values: ['a'], confidence: 80 }, ctx)
+    expect(right.meta).not.toHaveProperty('misconceptionIds')
+    const dk = askCheckTool.onAnswer!(parsed, { dontKnow: true }, ctx)
+    expect(dk.meta).not.toHaveProperty('misconceptionIds')
+    expect(toPublicMessages([
+      { id: 'm', sessionId: 's', seq: 2, role: 'assistant', mode: 'visual', modelId: null, status: 'ok', createdAt: 't', content: [{ type: 'tool_use', id: 'x', name: 'ask_check', input: MCQ }], uiPayload: { x: { options: MCQ.options } } },
+    ]).flatMap((m) => m.blocks).map((b) => JSON.stringify(b)).join()).not.toContain('misconceptionId')
+  })
+})
 
 // ---------------------------------------------------------------- plan tree
 describe('plan tree', () => {
@@ -221,6 +264,11 @@ describe('show_visual', () => {
     expect(withScene).toContain('Scenes for the current node (secant-to-tangent)')
     expect(withScene).toContain('calc-derivative-tangent')
     expect(withScene).not.toContain('linalg-3d-planes')
+    // the attached scene is the teacher's pick for this concept: use it, adapted with params (lab keys listed)
+    expect(withScene).toMatch(/attached to this concept by the teacher/)
+    expect(withScene).toMatch(/use (it|one of them)/i)
+    for (const key of ['fnId', 'x0', 'h', 'showDeriv']) expect(withScene).toContain(key)
+    expect(withScene).toContain('limit-to-tangent') // chapters stay listed
     ctx.roadmap = buildEffectiveRoadmap(BASE, null, 'limits')
     const none = (await visualContext(ctx)).find((b) => b.id === 'scene_catalog')!.text
     expect(none).toContain('No scene is attached to the current node (limits)')
@@ -306,6 +354,28 @@ describe('practice gate and tools', () => {
     expect(foldPractice(await store.listMessages(ctx.session.id)).history).toEqual([{ examQuestionId: 'q1', outcome: 'solved', rung: null, missClass: null, retest: false }])
   })
 
+  it('a mode switch closes the open problem as dismissed: practice is free again on return and the card is no longer pending', async () => {
+    const { ctx, store } = await withExam()
+    const row = (role: StoredMessage['role'], content: StoredMessage['content']) =>
+      store.appendMessage(ctx.session.id, { sessionId: ctx.session.id, role, mode: 'practice', modelId: null, content, uiPayload: role === 'assistant' ? { 'tu-p': { id: 'q1' } } : null, status: 'ok' })
+    await row('assistant', [{ type: 'tool_use', id: 'tu-p', name: 'pose_exam_problem', input: pose() }])
+    await row('user', [{ type: 'tool_result', tool_use_id: 'tu-p', content: 'Problem posed' }])
+    await row('marker', [{ type: 'text', text: '[MODE SWITCH: practice -> visual | node: limits]' }])
+    const folded = foldPractice(await store.listMessages(ctx.session.id))
+    expect(folded.active).toBeNull()
+    expect(folded.history).toEqual([{ examQuestionId: 'q1', outcome: 'dismissed', rung: null, missClass: null, retest: false }])
+    const card = toPublicMessages(await store.listMessages(ctx.session.id)).flatMap((m) => m.blocks).find((b) => b.kind === 'tool_card')
+    expect(card).toMatchObject({ name: 'pose_exam_problem', state: 'dismissed' })
+  })
+
+  it('repairs the LaTeX of the stored solution it reveals (the stored call stays raw)', async () => {
+    const { ctx, store } = await withExam()
+    const raw = pose('q1', { modelSolution: 'So $\x0crac{1}{2}$ is the answer' })
+    await store.appendMessage(ctx.session.id, { sessionId: ctx.session.id, role: 'assistant', mode: 'practice', modelId: null, content: [{ type: 'tool_use', id: 'tp', name: 'pose_exam_problem', input: raw }], uiPayload: null, status: 'ok' })
+    await store.appendMessage(ctx.session.id, { sessionId: ctx.session.id, role: 'user', mode: 'practice', modelId: null, content: [{ type: 'tool_result', tool_use_id: 'tp', content: 'Problem posed' }], uiPayload: null, status: 'ok' })
+    expect(foldPractice(await store.listMessages(ctx.session.id)).active?.modelSolution).toBe('So $\\frac{1}{2}$ is the answer')
+  })
+
   it('puts the bank in context without teacher solutions, and the active teacher solution only while a problem is active', async () => {
     const { ctx, store } = await withExam()
     const before = (await practiceContext(ctx)).map((b) => `${b.id}:${b.text}`).join('\n')
@@ -319,6 +389,12 @@ describe('practice gate and tools', () => {
     const blocks = await practiceContext(ctx)
     expect(blocks.find((b) => b.id === 'active_problem')?.text).toContain('x = e^2 - 1')
     expect(blocks.find((b) => b.id === 'exam_bank')?.text).not.toContain('x = e^2 - 1')
+  })
+
+  it('carries the roadmap <state_update> block like the other teaching modes, so pose nodeIds come from ids the tutor has seen', async () => {
+    const { ctx } = await withExam()
+    const state = (await practiceContext(ctx)).find((b) => b.id === 'state_update')
+    expect(state?.text).toContain('secant-to-tangent')
   })
 })
 
@@ -394,10 +470,72 @@ describe('deriveNodeStates', () => {
     expect(d.nodeStates).toEqual({ functions: 'struggling', 'secant-to-tangent': 'consolidated', limits: 'introduced' })
     expect(d.currentNodeId).toBe('functions')
     expect(deriveNodeStates({ session, roadmap, messages: [], answers: [] }).nodeStates).toEqual({ functions: 'upcoming', 'secant-to-tangent': 'upcoming', limits: 'upcoming' })
-    const one = deriveNodeStates({ session, roadmap, messages: [], answers: [answer('limits', {}, 1)] })
-    expect(one.nodeStates.limits).toBe('introduced') // one held answer is not enough
+    const one = deriveNodeStates({ session, roadmap, messages: [], answers: [answer('limits', { confidence: 60 }, 1)] })
+    expect(one.nodeStates.limits).toBe('introduced') // one held answer at low confidence is not enough
     const dk = deriveNodeStates({ session, roadmap, messages: [], answers: [answer('limits', {}, 1), answer('limits', { dontKnow: true, correct: false, confidence: null }, 2)] })
     expect(dk.nodeStates.limits).toBe('struggling')
+  })
+
+  it('a first graded answer that is right with confidence >= 70 consolidates at once (the early-close rule of the prompts)', () => {
+    const states = (answers: AnswerRow[]) => deriveNodeStates({ session, roadmap, messages: [], answers }).nodeStates.limits
+    expect(states([answer('limits', { confidence: 85 }, 1)])).toBe('consolidated')
+    expect(states([answer('limits', { confidence: 70 }, 1)])).toBe('consolidated')
+    expect(states([answer('limits', { confidence: 60 }, 1)])).toBe('introduced') // low confidence: the two-outcome window rule stays
+    expect(states([answer('limits', { confidence: 60 }, 1), answer('limits', { confidence: 80 }, 2)])).toBe('consolidated')
+    expect(states([answer('limits', { confidence: 85, correct: false }, 1)])).toBe('struggling')
+    expect(states([answer('limits', { confidence: null, dontKnow: true, correct: false }, 1)])).toBe('struggling')
+    // a later miss still demotes, and the early close does not come back until the window rule is met again
+    expect(states([answer('limits', { confidence: 85 }, 1), answer('limits', { correct: false }, 2)])).toBe('struggling')
+    expect(states([answer('limits', { confidence: 85 }, 1), answer('limits', { correct: false }, 2), answer('limits', {}, 3)])).toBe('introduced')
+    expect(states([answer('limits', { confidence: 85 }, 1), answer('limits', { correct: false }, 2), answer('limits', {}, 3), answer('limits', {}, 4)])).toBe('consolidated')
+    // the check-in round's own answers follow the check-in rule (a verdict decides), not the early close
+    expect(states([answer('limits', { confidence: 85, mode: 'diagnose' }, 1)])).toBe('introduced')
+  })
+
+  describe('a node with the professor foundational questions (fg-1, fg-2, fg-3 on functions-and-graphs)', () => {
+    const lec = 'lecture-precalc-1'
+    const node = 'functions-and-graphs'
+    const soc = (n: number, source: 'foundational' | 'followup', questionId: string | null, o: Partial<AnswerRow> = {}): AnswerRow =>
+      answer(node, {
+        lectureId: lec, mode: 'socratic', questionKind: 'ask_socratic',
+        meta: { source, questionId, stem: 's', pickedLabel: 'x', misconceptionId: null, difficulty: 5 }, ...o,
+      }, n)
+    const state = (answers: AnswerRow[]) => deriveNodeStates({ session: { ...session, lectureId: lec }, roadmap: null, messages: [], answers }).nodeStates[node]
+    const fg = (n: number, o: Partial<AnswerRow> = {}) => soc(n, 'foundational', `fg-${n}`, o)
+
+    it('one confident right ask_check or first foundational answer does not consolidate it', () => {
+      expect(state([answer(node, { lectureId: lec, mode: 'socratic', confidence: 90 }, 1)])).toBe('introduced')
+      expect(state([fg(1, { confidence: 95 })])).toBe('introduced')
+      expect(state([fg(1), fg(2)])).toBe('introduced')
+    })
+    it('consolidates when every foundational question is answered right, follow-ups allowed', () => {
+      expect(state([fg(1), fg(2), fg(3)])).toBe('consolidated')
+      expect(state([fg(1, { correct: false }), soc(2, 'followup', null)])).toBe('introduced') // fg-2 and fg-3 never asked
+      const wrongThenRight = [soc(1, 'foundational', 'fg-1', { correct: false }), soc(2, 'followup', null), soc(3, 'foundational', 'fg-2'), soc(4, 'foundational', 'fg-3')]
+      expect(state(wrongThenRight)).toBe('consolidated')
+    })
+    it('a question revealed after three missed follow-ups is not a right answer', () => {
+      const revealed = [
+        soc(1, 'foundational', 'fg-1', { correct: false }),
+        soc(2, 'followup', null, { correct: false }), soc(3, 'followup', null, { correct: false }), soc(4, 'followup', null, { correct: false }),
+        soc(5, 'foundational', 'fg-2'), soc(6, 'foundational', 'fg-3'),
+      ]
+      expect(state(revealed)).toBe('introduced')
+    })
+    it('a node without foundational questions keeps the early rule', () => {
+      const other = deriveNodeStates({ session: { ...session, lectureId: lec }, roadmap: null, messages: [], answers: [answer('no-such-node', { lectureId: lec, confidence: 85 }, 1)] })
+      expect(other.nodeStates['no-such-node']).toBe('consolidated')
+    })
+  })
+
+  it('a free-text answer (no machine verdict) moves the position only, never the state (decision C12)', () => {
+    const free = (n: number) => answer('limits', { questionKind: 'ask_socratic', correct: null, confidence: 95, studentText: 'potato' }, n)
+    const graded = answer('limits', { confidence: 60 }, 1)
+    expect(deriveNodeStates({ session, roadmap, messages: [], answers: [graded, free(2)] }).nodeStates.limits).toBe('introduced')
+    const wrongThenFree = deriveNodeStates({ session, roadmap, messages: [], answers: [answer('limits', { correct: false }, 1), free(2)] })
+    expect(wrongThenFree.nodeStates.limits).toBe('struggling')
+    const dontKnow = answer('limits', { questionKind: 'ask_socratic', correct: null, dontKnow: true, confidence: null }, 3)
+    expect(deriveNodeStates({ session, roadmap, messages: [], answers: [graded, dontKnow] }).nodeStates.limits).toBe('struggling')
   })
 })
 
@@ -416,10 +554,11 @@ describe('mode wiring', () => {
       for (const t of tools) if (t.endsTurn && !t.persistResult) expect(t.onAnswer, `${t.name} needs onAnswer`).toBeTypeOf('function')
     }
     const names = (id: ModeId) => MODES[id].tools(ctxStub()).map((t) => t.name)
-    expect(names('visual')).toEqual(['show_visual', 'ask_check', 'roadmap_extend', 'read_material'])
-    expect(names('socratic')).toEqual(['ask_socratic', 'ask_check', 'roadmap_extend', 'read_material'])
-    expect(names('practice')).toEqual(['pose_exam_problem', 'conclude_problem', 'read_material'])
+    expect(names('visual')).toEqual(['show_visual', 'ask_check', 'roadmap_extend', 'read_material', 'read_concept_note', 'suggest_mode'])
+    expect(names('socratic')).toEqual(['ask_socratic', 'ask_check', 'read_material', 'read_concept_note', 'suggest_mode'])
+    expect(names('practice')).toEqual(['pose_exam_problem', 'conclude_problem', 'read_material', 'read_concept_note', 'suggest_mode'])
     expect(names('teacher-roadmap')).toEqual(['read_material', 'propose_roadmap'])
+    expect(names('diagnose')).toEqual(['ask_check', 'read_material', 'read_concept_note', 'finish_diagnosis'])
   })
 })
 

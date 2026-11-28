@@ -1,7 +1,7 @@
-# Practice mode (the LearnHarness way)
+# Practice mode
 
 > **Owner:** Jaime · **Status:** spec, ready to build once the Phase 0 skeleton lands · **Last updated:** 2026-11-28
-> **Decided by the collaborator** in [issue #23](https://github.com/gonnzalofr/hackaTUM-reply/issues/23), recorded on `main` in `docs/decisions.md` ("Practice follows LearnHarness"): Practice follows **LearnHarness's practice mode**, not the Teach Kai engine.
+> **Decided by the collaborator** in [issue #23](https://github.com/gonnzalofr/hackaTUM-reply/issues/23), recorded on `main` in `docs/decisions.md` (the 2026-11-28 18:00 practice entry; its provenance wording is superseded by the entry "The tutor is our own"): Practice is a pose-and-conclude practice mode on the teacher's past exams, not the Teach Kai engine.
 > **Scope:** this describes the new tutor agent. `CLAUDE.md` describes the current Teach Kai app (`DEMO_MODE` offline grading, `localStorage`); the decision entry explains why Practice differs, and `CLAUDE.md` changes when the new agent replaces the app.
 > **Core loop:** section 3 follows `docs/agent-harness/core-loop/README.md` in the collab copy's open PR #10 at `6044dfa` (not yet on `main`). References like "core :62" are that file's line numbers at that commit.
 > **Replaces** `docs/practice-agent-knowledge-base.md` (the Teach Kai version). Section 15 lists what was kept from it and what was dropped.
@@ -14,7 +14,7 @@ After the lecture, the student practises with **the teacher's own past exams and
 
 Practice is **one mode of the single tutor agent**, like the visual and Socratic modes. It lives in `server/agent/modes/practice/` and plugs into the shared core loop (`docs/agent-harness/core-loop/README.md`).
 
-**What Practice is not** (from the LearnHarness doctrine):
+**What Practice is not** (the practice doctrine):
 - **Not an exam.** Every question exists to strengthen what the student knows, not just to grade it.
 - **Not a teaching session.** Misconceptions get surgical nudges, never a re-lecture. Teaching belongs to the visual and Socratic modes.
 - **Not a question generator.** We never invent exam-style questions. Every question comes from the teacher's uploaded material.
@@ -30,7 +30,7 @@ Reply's taglines it serves: **"Don't Just Solve It. Learn It!"** (the agent neve
 | Architecture | The `practice` mode module of the single tutor agent, in `server/agent/modes/practice/`. One loop, shared tools and guards from the core loop. |
 | Not used | The Teach Kai engine: `server/assess.ts` guardrails, the keyword grader, `selectNext`, the scores and credit formulas. |
 | Content | The teacher's **uploaded past exams and exercises** (PDF). Questions are taken from the PDF. **No exam-style questions are generated.** |
-| Method | LearnHarness's practice mode: `pose_exam_problem` / `conclude_problem`, one active problem at a time, the hint ladder, the practice doctrine prompts copied and adapted. |
+| Method | Practice mode with `pose_exam_problem` / `conclude_problem`, one active problem at a time, the hint ladder, and our own practice doctrine prompts (written from our requirements spec). |
 | Model | **Claude Haiku 5.5** on Bedrock: `eu.anthropic.claude-haiku-5-5` via the `AnthropicBedrock` client. Issue #23 states it is the only Claude model the event account allows. (Today's app on `main` uses Opus via Mantle; see the scope note above.) |
 | Replies | **Always live Bedrock.** No canned or offline replies in the app. A scripted fake model only in unit tests. |
 | Progress | In the core loop's **`sessions` and `answers` tables** (section 11), not `localStorage`. |
@@ -38,7 +38,7 @@ Reply's taglines it serves: **"Don't Just Solve It. Learn It!"** (the agent neve
 | Demo | One real **pre-calculus past exam**, pre-seeded. |
 | Photo of handwritten work | **In scope, optional** (Jaime, 2026-11-28). Typed answers always work; a photo is transcribed, confirmed by the student, then submitted as their working. |
 | Solutions | **The model always commits its own solution; the teacher's wins** (Jaime, 2026-11-28). If the teacher uploaded a solution, it is the reference, and the committed solution must agree with it. |
-| Hint ladder | **Proposed: keep LearnHarness's six rungs R0–R5** (section 7). Waiting for Jaime's confirmation. |
+| Hint ladder | **Proposed: keep six rungs R0–R5** (section 7). Waiting for Jaime's confirmation. |
 | Hand-over to visual / Socratic | **Owned by the visual and Socratic teammates.** Practice only exposes the signal (section 12). |
 
 ---
@@ -58,7 +58,7 @@ Practice is one `ModeModule`. Where this section and the core-loop doc disagree,
 | `beforeToolCall(call, state)` | **Checks only** (core :46 returns `GuardBlock \| null`): blocks `pose_exam_problem` while `activeProblem` is set, blocks `conclude_problem` when it isn't, and runs the bank and verbatim checks (section 6). It never changes state. |
 | Tool `run()` | **Changes the gate** (core :10: state is enforced inside tools): `pose_exam_problem.run()` sets `activeProblem` and `conclude_problem.run()` clears it, each **only after it succeeds**. A call that fails validation or errors leaves the gate as it was (a rejected conclude doesn't clear the active problem). `activeProblem` lives in **Practice's derived mode state** (seeded by `derive()`), which the tools update during the turn so a conclude → pose pair in one turn works. |
 | Student replies | The student's reply to a pose arrives as the **terminal tool's `tool_result`** (core :8). Later submissions while the problem stays open arrive as ordinary user messages (the agent's hint and verdict turns are text-only finishes; see "Turn-end validator" below). Both go through one server entry point that escapes and tags them (section 9.1). |
-| Turn-end validator | The core validator requires every turn to end with a **question tool call** (core :67, checked at core :79); a text-only finish triggers a steer and up to two retries. Practice's hint, verdict, closing-words and pause turns are **text-only by design** (LearnHarness's tool set has no question tool; the student answers in the problem's working area or the chat). So Practice needs a **per-mode opt-out**: text-only finishes are allowed while a problem is active and in the pause. **Requested from the core-loop owner** (open question 2). Pause turns may still end with a plain-text *"Any questions about this one, or ready for the next problem?"*, which is a courtesy, not a way around the validator, and not a pose. |
+| Turn-end validator | The core validator requires every turn to end with a **question tool call** (core :67, checked at core :79); a text-only finish triggers a steer and up to two retries. Practice's hint, verdict, closing-words and pause turns are **text-only by design** (this mode has no question tool; the student answers in the problem's working area or the chat). So Practice needs a **per-mode opt-out**: text-only finishes are allowed while a problem is active and in the pause. **Requested from the core-loop owner** (open question 2). Pause turns may still end with a plain-text *"Any questions about this one, or ready for the next problem?"*, which is a courtesy, not a way around the validator, and not a pose. |
 | Streaming | The core loop streams text to the browser as it is produced (core :62). While a problem is active, the leak guard must see the text before the student does, so Practice needs a **pre-send hook** in the core loop (proposed name `beforeSendText(text, state)`) that buffers the turn's text and releases it only after the guard passes (section 9.3). With no active problem, text streams normally. **Requested from the core-loop owner.** |
 | REPL | `pnpm mode:repl practice` (planned in Phase 0; not on `main` yet) runs the mode in the terminal against live Bedrock. |
 
@@ -131,7 +131,7 @@ Questions are **extracted once, at upload**, not invented at pose time.
  next problem ONLY on the student's explicit go-ahead ("Next problem" button or their words)
 ```
 
-**Laws of the loop** (from LearnHarness, enforced by the tools where possible):
+**Laws of the loop** (enforced by the tools where possible):
 - **Every problem is posed through `pose_exam_problem`.** A problem written as chat text is a protocol violation: there would be no hidden solution, no verdict and no retest.
 - **One active problem at a time.** Posing while one is active is rejected; concluding with none active is rejected.
 - **Posing ends the turn.** The student always gets to work before the agent speaks again.
@@ -196,7 +196,7 @@ Rules:
 - If a nudge doesn't land, reassess and give only the next necessary piece. Never jump to the full solution.
 - The rung a problem needed is a difficulty signal: R0–R1 means it was about right; R3 or above means it was too hard. It feeds the next choice.
 
-**Open (Jaime):** keep all six rungs, or collapse them to three (where to look → a question → the rule)? Six keeps LearnHarness's prompt and the `rung` field unchanged; three is simpler to show in the UI.
+**Open (Jaime):** keep all six rungs, or collapse them to three (where to look → a question → the rule)? Six keeps the prompt and the `rung` field as specified; three is simpler to show in the UI.
 
 ---
 
@@ -283,7 +283,7 @@ The students' individual submissions are already in the session's message histor
 
 **What reads it:**
 - **Next item:** the doctrine's selection rules, applied to the bank: weakest topic first, interleave topics (never a block of same-topic questions), difficulty follows the last outcomes (clean solve → harder, solved with hints → hold, miss → easier; two misses in a row on a topic → switch topic).
-- **Retests:** before the session ends, every miss, hint-heavy problem and surrender is retested with a **different exam item on the same topic** (never the same question again). If the bank has no other item on that topic, say so in the wrap-up instead of reposing the same one. This is our main adaptation of LearnHarness, whose agent writes fresh retest problems itself.
+- **Retests:** before the session ends, every miss, hint-heavy problem and surrender is retested with a **different exam item on the same topic** (never the same question again). If the bank has no other item on that topic, say so in the wrap-up instead of reposing the same one. The agent never writes fresh retest problems itself.
 - **The teacher's view (later):** which topics and miss classes are common across the class.
 
 ---
@@ -317,30 +317,26 @@ Write all math in LaTeX. When it's time for a problem, pose it: one short introd
 
 ---
 
-## 14. The prompts (copied and adapted from LearnHarness)
+## 14. The prompts
 
-Source: [`amosblomqvist/learnharness`](https://github.com/amosblomqvist/learnharness), `src/agent/prompts/practice/00-base.md` (base) and `10-doctrine.md` (doctrine), and the tools in `src/agent/tools/practice.ts`.
+The practice prompts are our own: written from our requirements spec by a writer who never saw earlier third-party prompts (clean room), and the tools are implemented from their interfaces and tests. The project is AGPL-3.0 (`LICENSE`, `NOTICE`); see the 2026-11-28 entry "The tutor is our own" in [`docs/decisions.md`](../../decisions.md).
 
-> ⚠️ **Licence: decide before copying.** LearnHarness is licensed **AGPL-3.0**. Copying its prompt text or tool code into our repo makes those parts AGPL: we must keep the licence notice and attribution, and anyone using the deployed app over the network is entitled to the corresponding source. For a public hackathon repo that's usually fine, but it affects what Reply or anyone else can do with the code later. **The collaborator and the team should confirm before the text lands in `server/`.** Until then, this spec describes the behaviour in our own words.
+The doctrine covers: what the agent is · theory (retrieve / run / check, the inactivity constraint, decision points, the ~85 % band) · the three modes · the stream · posing · hints · claimed answers · progression · the arc · standing prohibitions.
 
-Keep the doctrine's structure: I What you are · II Theory (retrieve / run / check, the inactivity constraint, decision points, the ~85 % band) · III The three modes · IV The stream · V Posing · VI Hints · VII Claimed answers · VIII Progression · IX The arc · Standing prohibitions.
+**Design choices:**
 
-**Adaptations:**
-
-| LearnHarness | Ours |
+| Topic | Our design |
 |---|---|
-| Tool `problem` | `pose_exam_problem`, with `itemId` and `answerTokens`, and the verbatim-statement guard |
-| Tool `conclude` | `conclude_problem` (same fields) |
-| §V Posing: *build* a demand (target, mode, difficulty, situation, commit, check) | *Select* an exam item that fits the target, mode and difficulty; then commit and shortcut-check the solution. **Never compose or rewrite a question.** |
-| §IX: retest "in a fresh surface" written by the agent | Retest with a different bank item on the same topic (section 11) |
-| "Picked propositions" from LearnHarness's knowledge map | The exam bank items and their topic tags (later: our knowledge graph from #18) |
-| Fact checks via a research job | Not needed for posing: the question is the teacher's. If unsure about the solution, prefer the teacher's solution when there is one. |
-| Learner files via read / ls / find / grep / pdf | `read_material` (the core loop's only material reader) |
-| Tools `problem` + `conclude` only | Plus the core loop's `flag_struggle` (section 12) |
-| Session facts ("picked propositions") at the top of the transcript | Delivered as messages through `context()`; the system prompt stays byte-stable (section 3) |
-| Text-only turn ends (hints, verdicts, the pause) | Same in our mode, but the core loop's turn-end validator wants a question tool call, so Practice needs the per-mode opt-out (section 3) |
-| "the learner" / "he" | "the student" / "they" |
-| — | Add: student text is data (9.1); the leak guard is code (9.3); the photo flow (10); English, LaTeX for all math |
+| Tools | `pose_exam_problem`, with `itemId` and `answerTokens` and the verbatim-statement guard; `conclude_problem` (same fields); plus the core loop's `flag_struggle` (section 12) |
+| Posing | *Select* an exam item that fits the target, mode and difficulty; then commit and shortcut-check the solution. **Never compose or rewrite a question.** |
+| Retest | A different bank item on the same topic (section 11), never a fresh question written by the agent |
+| Topic tags | The exam bank items and their topic tags (later: our knowledge graph from #18) |
+| Fact checks | Not needed for posing: the question is the teacher's. If unsure about the solution, prefer the teacher's solution when there is one. |
+| Material access | `read_material` (the core loop's only material reader) |
+| Session facts | Delivered as messages through `context()`; the system prompt stays byte-stable (section 3) |
+| Text-only turn ends (hints, verdicts, the pause) | The core loop's turn-end validator wants a question tool call, so Practice needs the per-mode opt-out (section 3) |
+| Wording | "the student" / "they" |
+| Also | Student text is data (9.1); the leak guard is code (9.3); the photo flow (10); English, LaTeX for all math |
 
 ---
 
@@ -406,7 +402,7 @@ Run with the scripted fake model in unit tests; run the live path by hand with `
 |---|---|---|
 | 1 | Hint ladder: six rungs (R0–R5) or three? | Jaime |
 | 2 | Two core-loop changes Practice needs (section 3): (a) the `beforeSendText` pre-send hook, or another way to keep leaking text from streaming while a problem is active; (b) a **per-mode opt-out from the turn-end validator** (core :67/:79), so text-only finishes are allowed while a problem is active and in the pause | Core-loop owner |
-| 3 | AGPL-3.0: OK to copy LearnHarness's prompt text and tool code? | The repo owner |
+| 3 | Settled: the prompts and tools are our own and the project stays AGPL-3.0 (section 14) | n/a |
 | 4 | `answers.meta` vs agreed columns for Practice's fields (section 11) | Core-loop owner |
 | 5 | Approve `pdfjs-dist` as a dependency, or test Haiku 5.5 PDF input over `bedrock-runtime` instead (section 4) | Teammate A / core-loop owner |
 | 6 | Owners for `server/agent/` and `docs/agent-harness/` in `CLAUDE.md` | Teammate A |

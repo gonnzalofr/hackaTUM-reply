@@ -2,8 +2,8 @@
  * Regression tests for the review of the Phase 0 skeleton (PR #16): each one reproduces a finding of the Gemini and
  * Claude reviews on the seeded demo course, with the real mode modules and a scripted model. No database, no AWS.
  */
-import { describe, expect, it } from 'vitest'
-import { acquireSessionLock } from '../server/agent/core/locks'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { acquireSessionLock, LOCK_TTL_MS } from '../server/agent/core/locks'
 import { TurnError } from '../server/agent/core/contracts'
 import { runTurn } from '../server/agent/core/run-turn'
 import { toPublicMessages } from '../server/agent/core/transcript'
@@ -149,7 +149,7 @@ describe('turn input rules', () => {
   })
 
   it('rejects an answer to a question the learner has since talked past', async () => {
-    const b = await boot('socratic')
+    const b = await boot('visual')
     const model = createScriptedModelFn([reply([textBlock('Think.'), ASK('q1')]), reply([textBlock('Sure.')]), reply([textBlock('late')])])
     await play(b, model, { type: 'text', text: 'hi' })
     await play(b, model, { type: 'text', text: 'actually, a different question' })
@@ -162,7 +162,7 @@ describe('turn input rules', () => {
   })
 
   it('still accepts the answer to the latest question', async () => {
-    const b = await boot('socratic')
+    const b = await boot('visual')
     const model = createScriptedModelFn([reply([textBlock('Think.'), ASK('q1')]), reply([textBlock('Right.')])])
     await play(b, model, { type: 'text', text: 'hi' })
     const events = await play(b, model, { type: 'answer', toolUseId: 'q1', answer: { dontKnow: false, values: ['a'], confidence: 80 } })
@@ -175,10 +175,15 @@ describe('turn input rules', () => {
     const failed = await play(b, model, { type: 'text', text: 'hi' })
     expect(failed.at(-1)).toMatchObject({ type: 'error', retryable: true })
     const rows = await b.store.listMessages(b.session.id)
-    expect(rows.at(-1)).toMatchObject({ role: 'user' })
+    expect(rows.filter((r) => r.role !== 'note').at(-1)).toMatchObject({ role: 'user' })
     const retried = await play(b, model, { type: 'retry' })
     expect(retried.map((e) => e.type)).toContain('turn_end')
-    expect(JSON.stringify(model.requests.at(-1)!.messages.at(-1))).toContain('hi')
+    const sent = model.requests.at(-1)!.messages
+    expect(JSON.stringify(sent.filter((m) => m.role === 'user').at(-1))).toContain('hi')
+    // the failed turn's note is dropped from the projection; only the retry's own note is sent, right after the user row
+    expect(rows.at(-1)!.role).toBe('note') // the failed turn left its note behind
+    expect(sent.map((m) => m.role).slice(-2)).toEqual(['user', 'system'])
+    expect(sent.filter((m) => m.role === 'system')).toHaveLength(1)
   })
 })
 
@@ -196,6 +201,26 @@ describe('turn lock ownership', () => {
     await expect(acquireSessionLock(store, s.id)).rejects.toThrow(TurnError) // B still holds it
     await store.unlockSession(s.id, 'turn-b')
     expect(await store.tryLockSession(s.id, 120_000, 'turn-c')).toBe(true)
+  })
+})
+
+describe('turn lock expiry', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('keeps the lock of a turn that runs longer than the TTL, and frees it after release', async () => {
+    vi.useFakeTimers()
+    const store = createMemoryStore({
+      users: [{ id: 'u', role: 'student', name: 'U', profile: {} }],
+      courses: [{ id: 'c', teacherId: 't', title: 'C', subjectType: 'x', createdAt: '' }],
+      lectures: [{ id: 'l', courseId: 'c', title: 'L', scheduledAt: null, orderIndex: 1, meta: {} }],
+    })
+    const s = await store.getOrCreateSession({ userId: 'u', lectureId: 'l', kind: 'student', mode: 'visual' })
+    const release = await acquireSessionLock(store, s.id)
+    await vi.advanceTimersByTimeAsync(LOCK_TTL_MS * 3) // the turn is still running, three TTLs later
+    await expect(acquireSessionLock(store, s.id)).rejects.toThrow(TurnError)
+    await release()
+    expect(vi.getTimerCount()).toBe(0) // no refresh timer left
+    await expect(acquireSessionLock(store, s.id)).resolves.toBeTypeOf('function')
   })
 })
 

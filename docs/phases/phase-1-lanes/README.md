@@ -27,7 +27,7 @@ Rule for every task: one branch, one PR, `pnpm check` green; a task is done only
 Decisions that set the lanes: the owners board (15:50) and the later owner entries in [`decisions.md`](../../decisions.md); the Excalidraw board with the parts is [`app-parts.excalidraw`](../../diagrams/app-parts.excalidraw).
 
 Unresolved at the start of the phase, each recorded in the lane's README:
-- Practice: Jaime's spec (Teach Kai engine, teacher-authored exercises) and the tracker's plan (LearnHarness port on uploaded past exams) differ; neither is chosen ([practice](../../agent-harness/practice/README.md)).
+- Practice: Jaime's spec (Teach Kai engine, teacher-authored exercises) and the tracker's plan (practice mode with a hint ladder on uploaded past exams) differ; neither is chosen ([practice](../../agent-harness/practice/README.md)).
 - Visual: who writes the SOP and the demo component library, Bart (14:55) or Gonzalo (15:50) ([visual](../../agent-harness/visual/README.md)).
 - Teacher platform: Bart; student app: the collaborator (both decided 2026-11-28, about 22:40). Content is still unassigned.
 

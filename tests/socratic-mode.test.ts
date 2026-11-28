@@ -3,9 +3,11 @@ import { AskSocraticInputSchema, type AskSocraticInput } from '../shared/modes/s
 import { buildEffectiveRoadmap } from '../shared/roadmap'
 import type { ToolRunResult, TurnCtx } from '../server/agent/core/contracts'
 import { socraticDirective, socraticNodeContext } from '../server/agent/modes/socratic/context'
+import { composeSystem } from '../server/agent/core/compose'
+import { socraticMode } from '../server/agent/modes/socratic'
 import { socraticPressure } from '../server/agent/modes/socratic/pressure'
 import { socraticNodeState, type SocraticAnswerMeta } from '../server/agent/modes/socratic/state'
-import { askSocraticTool, followupMcq, setFollowUpReviewer } from '../server/agent/modes/socratic/tools'
+import { askSocraticTool, followupMcq, setFollowUpReviewer, socraticTools } from '../server/agent/modes/socratic/tools'
 import type { AnswerRow, DataStore } from '../server/db/ports'
 import { precalcDemoLessons } from '../server/socratic/examples/precalc-demo'
 import { checkStructure } from '../server/socratic/followup'
@@ -266,6 +268,22 @@ describe('ask_socratic: follow-ups', () => {
     expect((await run(FOLLOWUP, ctxWith([wrongOnFg1()]))).model).toContain('judge_not_helpful')
   })
 
+  it("hands the tool's abort signal to the AI checks, so a timed-out tool cancels them", async () => {
+    let seen: AbortSignal | undefined
+    setFollowUpReviewer((graph, signal) => {
+      seen = signal
+      return {
+        graph,
+        scoreDrift: async () => 0,
+        judge: async () => ({ helpsUnderstanding: true, targetsStudentMistake: true, difficultyFit: 'right', reason: 'ok' }),
+        solve: async (_stem, options) => ({ chosenOptionId: options.find((o) => o.text === '$5$')!.id, alsoDefensibleOptionIds: [] }),
+      }
+    })
+    const ctx = ctxWith([wrongOnFg1()])
+    await run(FOLLOWUP, ctx)
+    expect(seen).toBe(ctx.signal)
+  })
+
   it('rejects a follow-up whose correctOption matches no label, or several', async () => {
     const none = await run({ ...FOLLOWUP, correctOption: '$999$' }, ctxWith([wrongOnFg1()]))
     expect(none.isError).toBe(true)
@@ -331,5 +349,49 @@ describe('state, pressure and context', () => {
     expect(block.text).toContain('the student holds fx-plus-h-adds')
     expect(block.text).toMatch(/Target difficulty for a follow-up: \d+ of 10/)
     expect(block.text).toMatch(/Directive: /)
+  })
+})
+
+describe('ask_check in the Socratic mode', () => {
+  const check = (nodeId: string) => ({
+    type: 'check', nodeId, question: 'Q?', options: [{ label: 'A' }, { label: 'B' }], explanation: 'because', correctAnswer: 'A',
+  })
+  const tool = () => socraticTools(ctxWith([])).find((t) => t.name === 'ask_check')!
+  const withExtraNode = (): TurnCtx => ({
+    ...ctxWith([]),
+    roadmap: { ...roadmap, nodes: [...roadmap.nodes, { id: 'extra-node', title: 'Extra', summary: '', isKey: false }] } as never,
+  })
+
+  it('is refused on a node that has the professor foundational questions, and points to ask_socratic', async () => {
+    const res = await tool().run(tool().input.parse(check(NODE)), ctxWith([]))
+    expect(res.isError).toBe(true)
+    expect(res.model).toContain('ask_socratic')
+  })
+
+  it('still works on a node without them', async () => {
+    const res = await tool().run(tool().input.parse(check('extra-node')), withExtraNode())
+    expect(res.isError).not.toBe(true)
+  })
+})
+
+describe('the composed Socratic system prompt agrees with the professor-question design', () => {
+  const prompt = composeSystem(socraticMode).map((b) => b.text).join('\n')
+  const lines = prompt.split('\n')
+  /** Every line holding `phrase` must also name the foundational-questions case (as the exception, or as the only case it covers). */
+  const scoped = (phrase: string) => lines.filter((l) => l.includes(phrase)).every((l) => /foundational/i.test(l))
+
+  it('does not load the shared concept-opening rule (ask_check prediction first, skip held concepts)', () => {
+    expect(prompt).not.toContain('Opening each concept with a prediction')
+    expect(prompt).not.toContain('A concept the evidence marks as holding is not opened at all')
+  })
+  it('does not tell the tutor to repair or re-teach right after a wrong answer on a foundational node', () => {
+    expect(scoped('diagnose, repair, re-teach')).toBe(true)
+    expect(scoped('the repair is written out before this question')).toBe(true)
+    expect(scoped('repair first and write the repair out')).toBe(true)
+    expect(scoped('has already shown the student the verdict, the correct answer and your explanation')).toBe(true)
+    expect(scoped('Example of a turn after a wrong answer in the teaching modes')).toBe(true)
+  })
+  it('claims no guard that does not exist', () => {
+    expect(prompt).not.toContain('is bounced')
   })
 })

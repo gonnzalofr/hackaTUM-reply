@@ -86,6 +86,7 @@ const modes = {
   },
   practice: { ...base, id: 'practice', tools: () => [] },
   'teacher-roadmap': { ...base, id: 'teacher-roadmap', tools: () => [] },
+  diagnose: { ...base, id: 'diagnose', tools: () => [] },
 } satisfies Record<string, ModeModule>
 
 const profile = { ...profileFor(env.llmModel), thinking: { type: 'adaptive' as const } }

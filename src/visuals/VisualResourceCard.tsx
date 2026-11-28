@@ -44,7 +44,7 @@ export function VisualResourceCard({
 
   return (
     <div
-      className={`space-y-2.5 rounded-xl border border-[#E6E7EA] bg-[#FBFBFC] shadow-2xs ${compact ? 'p-3' : 'p-4'}`}
+      className={`space-y-2.5 rounded-xl border border-border bg-card shadow-2xs ${compact ? 'p-3' : 'p-4'}`}
       data-viz-card={asset.id}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -53,27 +53,27 @@ export function VisualResourceCard({
             <span className="rounded bg-[#08090A] px-1.5 py-0.5 font-mono font-semibold text-[#F7F8F8]">
               {asset.courseCode}
             </span>
-            <span className="font-semibold leading-snug text-[#0F1011]">{asset.title}</span>
+            <span className="font-semibold leading-snug text-foreground">{asset.title}</span>
           </div>
           {chapter && mode === 'video' && (
-            <p className="mt-0.5 font-mono text-[11px] text-[#62666D]">
-              Step: <span className="text-[#5E6AD2]">{chapter.title}</span> ({formatSec(startSec)}) · {asset.keyFormula}
+            <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+              Step: <span className="text-link">{chapter.title}</span> ({formatSec(startSec)}) · {asset.keyFormula}
             </p>
           )}
           {mode === 'interactive' && (
-            <p className="mt-0.5 font-mono text-[11px] text-[#62666D]">
-              Interactive lab · <span className="text-[#5E6AD2]">{asset.keyFormula}</span>
+            <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+              Interactive lab · <span className="text-link">{asset.keyFormula}</span>
             </p>
           )}
-          {rationale && <p className="mt-1 text-xs text-[#62666D]">{rationale}</p>}
+          {rationale && <p className="mt-1 text-xs text-muted-foreground">{rationale}</p>}
         </div>
 
-        <div className="inline-flex shrink-0 rounded-lg border border-[#E6E7EA] bg-white p-0.5 text-[11px]">
+        <div className="inline-flex shrink-0 rounded-lg border border-border bg-background p-0.5 text-[11px]">
           <button
             type="button"
             onClick={() => setMode('video')}
             className={`rounded-md px-2.5 py-1 font-medium transition ${
-              mode === 'video' ? 'bg-[#5E6AD2] text-white' : 'text-[#62666D] hover:text-[#0F1011]'
+              mode === 'video' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             Animation
@@ -82,7 +82,7 @@ export function VisualResourceCard({
             type="button"
             onClick={() => setMode('interactive')}
             className={`rounded-md px-2.5 py-1 font-medium transition ${
-              mode === 'interactive' ? 'bg-[#5E6AD2] text-white' : 'text-[#62666D] hover:text-[#0F1011]'
+              mode === 'interactive' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             Interactive Lab
@@ -91,8 +91,8 @@ export function VisualResourceCard({
       </div>
 
       {coachingPrompt && (
-        <div className="rounded-lg border border-[#5E6AD2]/25 bg-[#5E6AD2]/5 px-3 py-2 text-xs text-[#0F1011]">
-          <span className="font-semibold text-[#5E6AD2]">Try this:</span> {coachingPrompt}
+        <div className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-xs text-foreground">
+          <span className="font-semibold text-link">Try this:</span> {coachingPrompt}
         </div>
       )}
 

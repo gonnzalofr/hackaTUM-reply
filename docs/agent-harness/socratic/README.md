@@ -18,7 +18,7 @@ After the visual introduction, find each student's gaps in the lecture's prerequ
 - **Confidence:** each multiple-choice answer carries the student's confidence (0–100), as the core's answer payload requires (`AskCheckAnswerSchema`). Engagement and difficulty use accuracy only; confidence is recorded for calibration and the lecturer report (#40, open).
 - **"Explain my thinking"** after a wrong answer: optional, nudged after 2 wrong in a row. The diagnosis redirects the next question; misconceptions not on the professor's list go to the lecturer report.
 - **What a wrong answer reveals: nothing** (team confirmed). The answer key, `whyWrong`, the explanation and misconception ids stay on the server **until the student gets the question right**, so the follow-up still means something. After a right answer following a wrong one, a short formal explanation of why the first answer was wrong. Two exceptions: "explain and move on" when a node's follow-ups and the professor's questions are used up; and after **3 follow-ups** on a foundational question without a right answer (the follow-up budget), the tutor reveals that question's answer with the professor's explanation from the bank, then moves on to the next foundational question.
-- **Model:** the same model as every other mode (Claude Haiku 5.5 via `AnthropicBedrock`), configured by the shared `BEDROCK_MODEL` env var.
+- **Model:** the same model as every other mode (Claude Haiku 5.5 via `AnthropicBedrock`), configured by the shared `LLM_MODEL` env var.
 
 How the professor chooses concepts and approves the questions: [`lesson-plan.md`](lesson-plan.md).
 

@@ -2,14 +2,75 @@
 
 Append-only, newest first. One line of what, one line of why. A new decision goes at the top; a changed decision gets a new entry, never an edit. Entries that stopped holding after the pivot sit in the "Superseded" section at the end. Ids like (S19) are the item numbers in the Saturday tracker, [`discuss/2026-11-28-direction.md`](discuss/2026-11-28-direction.md), and are only a lookup aid. What is true now, by topic, is in [`product/`](product/).
 
+## 2026-11-29 00:10
+- **The check-in round stays the opener of every student lecture session and only routes: unseen or shaky concepts -> Visual from the first such concept; everything holding -> Socratic, never Practice. Its verdicts never skip a concept or mark it mastered.** Why: the owner: know where the student comes from to choose the visual path or go straight to Socratic; and every student answers every foundational question (Socratic, 18:30). Supersedes the 22:00 entry (a "holds" answered right was consolidated and skipped).
+
+## 2026-11-29 00:01
+- **Every AI path reads `LLM_MODEL` (Haiku 5.5); `SOCRATIC_MODEL` is removed and `BEDROCK_MODEL` is not used.** Why: one shared client and one setting; supersedes the variable name in the 19:45 entry.
+
+## 2026-11-28 23:48 (design session, the collaborator)
+- **Charts are shadcn's chart components (Recharts), the collaborator's call; new dependency `recharts` (3.8.0); colours from `--chart-1` to `--chart-5`.** Why: the owner wants the dashboard charts to be exactly shadcn's chart examples, not hand-drawn SVG. `src/components/ui/chart.tsx` is shadcn's `chart` source with `cn` imported from `@/lib/utils` (the registry file imports the npm package `cn`, which we do not install) and the tooltip, legend and grid on our theme. The chart set is teal, blue, orange, violet, pink in both themes, contrast-checked against the card; concept states keep the state tokens; a bad series is red. Wrappers and rules: `src/components/data/`, the `vitruvian-design` skill ("Data display"). Replaces the plain-SVG `LineChart`, `BarChart` and `Sparkline`.
+
 ## 2026-11-28 22:40
 - **Bart owns the teacher platform (teacher dashboard and statistics); each page is built by its lane owner, not by the design session, which only set up the design system.** Why: the collaborator's call; Bart wants to build the teacher side and the design system is on main (#50).
 - **The student app is the collaborator's (with Claude).** Why: it follows the session layout the collaborator approved.
+
+## 2026-11-28 22:00
+- **A check-in verdict of "holds" marks a concept consolidated only when the round asked about it and the answer was right; an inferred or unbacked "holds" starts as introduced (one short confirming question later).** Why: the collaborator's call after both reviewers flagged that inferred verdicts filled the teacher's readiness board without evidence.
+
+## 2026-11-28 21:34 (design session, the collaborator)
+- **Two new dependencies: `@dagrejs/dagre` (roadmap graph layout) and `remark-gfm` (Markdown pipe tables).** Why: the roadmap needs a layered layout that works without a browser (so it is testable), and tutor answers use tables.
+- **Markdown renders no images and no links from model text:** an image shows as `[image: alt]`, a link as its text. Why: a live `<img>` or `<a>` from model output loads external content (tracking, exfiltration); `tests/markdown.test.tsx` checks it.
+- **Status text uses `text-*-foreground`, raw accents are for icons and fills; the danger Button is solid `--destructive` with white text.** Why: raw accents on light surfaces fell to 3.1 to 4.4:1; `scripts/contrast.mjs` now checks status text on cards, the pills and the danger Button in both themes.
+
+## 2026-11-28 21:00 (agent-loop session: how the tutor behaves)
+- **Thinking stays on and every call runs at effort `high`, in every mode.** Why: quality first; the latency difference is judged small. Replaces "`effort: low` for interactive turns".
+- **The transcript the model sees is append-only: each turn's notes are stored where first sent, and the tutor's reasoning is replayed.** Why: Bedrock rejects replayed reasoning when anything before it changed, which had forced the skeleton to throw all reasoning away.
+- **Cap of 6 model calls per turn, with a Continue button when it is hit.** Why: room for a visual turn plus repairs; a confused turn cannot run on.
+- **Whole-transcript replay, no compaction; a code-built recap after more than 2 hours away; the student's concept notes from earlier lectures in context, with `read_concept_note`.** Why: sessions are short; the tutor should remember the student across days and lectures. Price is not a concern for the MVP.
+- **Concept notes are written after a concept finishes by a separate model call, checked by code; the tutor has no write tool.** Why: the tutor stays on teaching; code keeps notes one concept each and linked.
+- **Every lecture session opens with a diagnostic round** (hard questions across the roadmap, a recorded verdict per concept: holds / shaky / unseen) that sets where teaching starts; each concept then opens with one prediction question; **the explanation-before-a-question guard is dropped.** Why: the collaborator's call: "a more fluid and adaptive framework; we cannot just force explanations first."
+- **The tutor suggests a mode with a one-click card; the student decides.** Why: fluid, and keeps "the student chooses the mode" (S16, S37) and the Socratic owner's design.
+- **Socratic follows its owner's design (#27): misconception-mapped multiple choice graded in code; free-text answers never move a concept's state; no roadmap extension in Socratic.** Why: the Socratic owner's documents win for Socratic; the rest of the loop takes the established design.
+- **No prose leak check, no turn-log viewer.** Why: keys never reach the browser and the prompts forbid saying them; a viewer adds nothing for the demo.
+- Detail and the per-question record: [`agent-harness/core-loop/`](agent-harness/core-loop/README.md), "Turn behaviour".
+
+## 2026-11-28 20:58 (design session, the collaborator)
+- **Transitions are simple and Linear's** (collapsing the sidebar, the mode switch sliding, state icons filling, remedial concepts fading in, graded cards changing in place; routes instant with a short fade). Why: the collaborator's call; nothing elaborate for the demo.
+- **Visuals are interactive animations only, no videos**; the visual stage is dark in both themes; the hub and cards use the app's frame, type and controls. Why: the visuals are for mathematical intuition the student plays with; pre-rendered clips add nothing there. Affects the visual item (Gonzalo): the Manim clips in `public/visuals/` are not used in the app.
+
+## 2026-11-28 20:55 (design session, the collaborator)
+- **The design PR moves onto coss** (Base UI primitives, coss toasts), as the 19:45 entry and the `vitruvian-design` skill say; the Radix-based primitives of the first design pass are replaced. **This session's decisions stand over the skill's older rules**: several accents each with one job (19:20), "introduced" yellow and indigo used sparingly (20:15), Pele diagrams in a LaTeX style, the confidence slider and the roadmap graph (20:30, 20:40). The skill is updated to match. Why: the collaborator's call; one design system for every agent that loads the skill.
+
+## 2026-11-28 20:40 (design session, the collaborator)
+- **Lecture screen (group C) settled**: roadmap column + tutor conversation; the roadmap graph (a layered graph of the concepts, `src/components/roadmap/`) opens over the page; one question-card family; a lecture not started shows one Start button; errors inline for the MVP, error toasts later. Detail: [`discuss/2026-11-28-design.md`](discuss/2026-11-28-design.md).
+- **Confidence is a slider** (six stops 0–100, red to green, arrow keys move one stop, "I don't know"), not a segmented picker. Why: the collaborator's call; better to use and to read.
+- **Diagrams look academic (LaTeX/TikZ style)**, not Linear: Computer Modern, ink lines, square unfilled nodes. Why: it is academic material, and that look is more compelling for students and teachers.
+
+## 2026-11-28 20:30 (design session, the collaborator)
+- **Diagrams are drawn by [Pele](https://pele.run/)** (Mermaid syntax to themeable SVG, MIT), math in labels through Temml. Why: light, synchronous and styleable with our tokens. New dependencies: `pele`, `temml`.
+
+## 2026-11-28 20:27
+- **The tutor is our own; no third-party credit.** The prompts were rewritten from our requirements spec by a writer who never saw the earlier prompts (clean room; measured similarity at most 0.30) and the agent code was reimplemented from its interfaces and tests; the attribution in `NOTICE` is removed and the project stays AGPL-3.0 (S72). Why: the collaborator's decision to own the tutor rather than credit an inspiration.
+
+## 2026-11-28 20:15 (design session, the collaborator)
+- **Concept state "introduced" is yellow** (Linear's "in progress"), not indigo; **indigo is used sparingly** (the one primary action per screen, focus, selection). Why: indigo added nothing as a state colour; yellow reads as "seen, not yet shown understood".
+- **Navigation: a Linear-style sidebar, no top bar; student dashboard → course page → lecture; teacher courses → lecture tabs; laptop and desktop only.** The **student dashboard** is a bento of Linear-style panels (courses the student is enrolled in, to-dos, nearest deadlines). Why: the collaborator's call; replaces "no course page" and "slim top bar".
+- **No command menu; keyboard through a shortcut map** (`?` cheat sheet, direct shortcuts). Why: a ⌘K palette does not fit the app.
+- **A knowledge-graph page is a main element of the app** (a force-directed graph of the student's concepts). **Every question and explanation renders LaTeX; diagrams are drawn by Pele** (20:30).
+- **Prototypes before pages:** every page is mocked up and approved before it is built; the design session builds the design system first.
+- **Proposed by the collaborator: Jaime's branding as settled, open to his improvements; Jaime (branding owner) to confirm** (refines 19:20). Until he does, `branding/README.md` keeps his own status line.
 
 ## 2026-11-28 19:45
 - **Every AI path uses `BEDROCK_MODEL` with EU Haiku 5.5 (`eu.anthropic.claude-haiku-5-5`) through `AnthropicBedrock`.** Why: the event account denies Mantle and only allows Haiku 5.5; remove the separate `SOCRATIC_MODEL` setting and all Mantle/Opus usage.
 - **UI primitives come from coss (coss.com/ui: Base UI primitives installed with the shadcn CLI), not shadcn's Radix set.** Why: the collaborator's call; no primitive was installed yet, so nothing is rewritten, and coss installs through the same CLI and variable names. Replaces "Library: shadcn" (S39). How to use it: the `coss` skill in `.claude/skills/coss/`.
 - **The theme is Linear's own tokens, read off linear.app's stylesheets** (dark default and light, Inter Variable with Linear's 510/590 weights and type ramp, its easings), with four changes for contrast and licensing listed in the `vitruvian-design` skill. Why: "replicate Linear's identity"; models without a reference produce generic designs. Settles the design-system's open question on palette and type scale.
+
+## 2026-11-28 19:20 (design session, the collaborator)
+- **Proposed by the collaborator: adopt Jaime's branding as the app's identity, the orb mascot included** (logo, wordmark, slogan "Prepare to learn.", palette, type, illustration, orb); **Jaime, the branding owner, to confirm** its status in `branding/`. Why: the collaborator's call for the app; Jaime keeps improving the orb and the logo, and the app loads his files from `branding/` directly, so his improvements reach the app without app changes. Using the orb in the app reverses the S53 cut of an animated mascot (the collaborator's call; the orb itself is Jaime's proposal).
+- **The design system is Linear's, rebuilt as ours**: palettes, type, spacing, radii, motion, components and patterns measured from linear.app (research in [`research/`](research/)), shadcn restyled to match. Why: the collaborator's main goal for the design; a measured reference keeps every screen and mode card consistent. Linear's logo, icons and licensed fonts are not copied. Spec: [`design/design-system/`](design/design-system/README.md).
+- **Dark by default**, light fully supported. **Several accents like Linear** (indigo brand plus red, green, yellow, orange, blue, teal, each with one job), not indigo only. **Concept states, first pass:** upcoming grey, introduced indigo (changed to yellow at 20:15), struggling coral, consolidated green, drawn with Linear's status-icon geometry.
+- **New dependencies** (the collaborator's approval): `inter-ui` (the only Inter build with Linear's `cv01`/`ss03`), `@fontsource-variable/jetbrains-mono`, `motion`, `@number-flow/react`, `radix-ui`, `sonner` (`cmdk` dropped at 20:15 with the command menu).
 
 ## 2026-11-28 18:30 (Bart, Socratic owner): Socratic approach decided
 - **Socratic runs after the visuals and the introduction, and it is where the gaps are found.** Why: the Socratic questions are what identify the gaps; running Socratic to fill gaps found elsewhere reverses the order. Replaces "visual introduces, Socratic fills the gaps" (S37, 15:30) and "Socratic is not for shaky concepts" (S5, morning).

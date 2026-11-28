@@ -39,6 +39,8 @@ import { toastManager } from '@/components/ui/toast'
 import { AnimatedLogo, Wordmark } from '@/components/brand/Logo'
 import { Orb, type OrbMood } from '@/components/brand/Orb'
 import { Markdown } from '@/components/Markdown'
+import { AreaChart, BarChart, BarList, ChartFooter, LineChart, RadarChart, RadialChart, StatTile, StateDistributionBar, STATE_ORDER, type StateCounts } from '@/components/data'
+import { ChartCatalogue } from './ChartCatalogue'
 import { useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
@@ -105,6 +107,177 @@ const DIAGRAM_SAMPLE = [
   '  B -. remedial .-> E["Slope of a line"]',
   '```',
 ].join('\n')
+
+/* Teacher dashboard sample: shaped like GET /api/lectures/:id/readiness (nodes[].counts, answered, correct), demo lecture. */
+const LECTURE_STUDENTS = 24
+const READINESS_NODES: { title: string; isKey: boolean; state: ConceptState; counts: Required<StateCounts>; answered: number; correct: number }[] = [
+  { title: 'Functions and graphs', isKey: false, state: 'consolidated', counts: { consolidated: 18, introduced: 4, struggling: 1, upcoming: 1 }, answered: 96, correct: 83 },
+  { title: 'Average rate of change', isKey: true, state: 'introduced', counts: { consolidated: 11, introduced: 7, struggling: 4, upcoming: 2 }, answered: 88, correct: 61 },
+  { title: 'Limits: what a value approaches', isKey: true, state: 'struggling', counts: { consolidated: 5, introduced: 8, struggling: 6, upcoming: 5 }, answered: 74, correct: 40 },
+  { title: 'From secant to tangent', isKey: true, state: 'upcoming', counts: { consolidated: 1, introduced: 4, struggling: 5, upcoming: 14 }, answered: 36, correct: 18 },
+]
+const ANSWERS_7D = [
+  { label: 'Sun', value: 14 },
+  { label: 'Mon', value: 22 },
+  { label: 'Tue', value: 31 },
+  { label: 'Wed', value: 27 },
+  { label: 'Thu', value: 45 },
+  { label: 'Fri', value: 58 },
+  { label: 'Sat', value: 64 },
+]
+/* One student's mastery per concept (0..100), for the radar: Sam, the demo learner. */
+const SAM_MASTERY = [
+  { label: 'Functions', value: 88 },
+  { label: 'Avg rate', value: 64 },
+  { label: 'Limits', value: 35 },
+  { label: 'Secant → tangent', value: 22 },
+]
+const ACTIVE_7D = [
+  { label: 'Sun', value: 6 },
+  { label: 'Mon', value: 9 },
+  { label: 'Tue', value: 13 },
+  { label: 'Wed', value: 12 },
+  { label: 'Thu', value: 17 },
+  { label: 'Fri', value: 21 },
+  { label: 'Sat', value: 22 },
+]
+const totalCounts = (): Required<StateCounts> =>
+  STATE_ORDER.reduce((acc, k) => ({ ...acc, [k]: READINESS_NODES.reduce((s, n) => s + n.counts[k], 0) }), {} as Required<StateCounts>)
+const pct = (n: number) => `${n}%`
+/* Every tile figure is derived from the data above, so the dashboard adds up. */
+const ANSWERS_WEEK = ANSWERS_7D.reduce((s, d) => s + d.value, 0)
+const ACCURACY = Math.round((READINESS_NODES.reduce((s, n) => s + n.correct, 0) / READINESS_NODES.reduce((s, n) => s + n.answered, 0)) * 100)
+const KEY_NODES = READINESS_NODES.filter((n) => n.isKey)
+const KEY_CONSOLIDATED = KEY_NODES.reduce((s, n) => s + n.counts.consolidated, 0)
+const KEY_STRUGGLING = KEY_NODES.reduce((s, n) => s + n.counts.struggling, 0)
+
+function DashCard({ title, note, className, children }: { title: string; note?: string; className?: string; children: React.ReactNode }) {
+  return (
+    <Card className={cn('gap-3 p-4', className)}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-sm font-medium text-foreground">{title}</h3>
+        {note && <span className="text-xs text-muted-foreground">{note}</span>}
+      </div>
+      {children}
+    </Card>
+  )
+}
+
+function TeacherDashboardDemo() {
+  const SHORT = ['Functions', 'Avg rate', 'Limits', 'Secant → tangent']
+  const accuracy = READINESS_NODES.map((n, i) => ({ label: SHORT[i], value: Math.round((n.correct / n.answered) * 100) }))
+  const missed = [...READINESS_NODES]
+    .map((n) => ({ label: n.title, value: n.answered - n.correct, state: n.state }))
+    .sort((a, b) => b.value - a.value)
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <p className="mb-3 text-xs font-medium text-muted-foreground">Limits &amp; Derivatives Intuition · {LECTURE_STUDENTS} students · lecture in 18 h</p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <StatTile label="Key concepts consolidated" value={KEY_CONSOLIDATED} unit={`/ ${KEY_NODES.length * LECTURE_STUDENTS}`} delta={{ value: 4, label: 'since yesterday', goodDirection: 'up' }} />
+          <StatTile label="Answers this week" value={ANSWERS_WEEK} delta={{ value: 24, unit: '%', label: 'vs last week', goodDirection: 'up' }} trend={ANSWERS_7D.map((d) => d.value)} />
+          <StatTile label="Accuracy" value={ACCURACY} unit="%" delta={{ value: -2, unit: ' pts', label: 'vs last week', goodDirection: 'up' }} trend={[72, 71, 72, 70, 70, 69, ACCURACY]} trendTone="blue" />
+          <StatTile label="Struggling on key concepts" value={KEY_STRUGGLING} unit={`/ ${KEY_NODES.length * LECTURE_STUDENTS}`} delta={{ value: 2, label: 'since yesterday', goodDirection: 'down' }} />
+        </div>
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-12">
+        <DashCard title="Concept readiness" note="students per state" className="lg:col-span-7">
+          <div className="flex flex-col">
+            {READINESS_NODES.map((n) => (
+              <div key={n.title} className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_3.5rem] items-center gap-4 border-t border-border py-2.5 first:border-t-0">
+                <span className="flex min-w-0 items-center gap-2 text-sm text-foreground">
+                  <span className="truncate">{n.title}</span>
+                  {n.isKey && <Tag>Key</Tag>}
+                </span>
+                <StateDistributionBar counts={n.counts} label={n.title} />
+                <span className="tabular text-right text-xs text-muted-foreground">
+                  {n.counts.consolidated} / {LECTURE_STUDENTS}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="border-t border-border pt-3">
+            <StateDistributionBar variant="legend" size="sm" counts={totalCounts()} label="All concepts" />
+          </div>
+        </DashCard>
+        <LineChart
+          className="lg:col-span-5"
+          data={ANSWERS_7D}
+          label="Answers per day"
+          title="Answers per day"
+          description="Last 7 days"
+          footer={<ChartFooter trend="up" note="Sunday to Saturday">Answers up 24% on last week</ChartFooter>}
+        />
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-12">
+        <RadarChart
+          className="lg:col-span-4"
+          data={SAM_MASTERY}
+          label="Sam's mastery"
+          title="Sam's mastery"
+          description="Per concept, 0 to 100"
+          footer={<ChartFooter note="Limits and secant need practice">Strong on functions, weak on limits</ChartFooter>}
+        />
+        <AreaChart
+          className="lg:col-span-5"
+          data={ACTIVE_7D}
+          label="Students active per day"
+          tone="blue"
+          title="Students active per day"
+          description="Last 7 days"
+          footer={<ChartFooter trend="up" note={`Peak 22 of ${LECTURE_STUDENTS} students on Saturday`}>Active students up 3x since Sunday</ChartFooter>}
+        />
+        <RadialChart
+          className="lg:col-span-3"
+          value={KEY_CONSOLIDATED}
+          total={KEY_NODES.length * LECTURE_STUDENTS}
+          caption="consolidated"
+          label="Key concepts consolidated"
+          title="Key concepts"
+          description="Consolidated, whole class"
+          footer={<ChartFooter note={`3 key concepts, ${LECTURE_STUDENTS} students`}>Student-concept pairs consolidated</ChartFooter>}
+        />
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-12">
+        <DashCard title="Most-missed concepts" note="wrong answers" className="lg:col-span-5">
+          <BarList items={missed} tone="orange" maxRows={3} label="Most-missed concepts" />
+        </DashCard>
+        <BarChart
+          className="lg:col-span-7"
+          data={accuracy}
+          label="Accuracy by concept"
+          valueFormat={pct}
+          title="Accuracy by concept"
+          description="Share of answers correct"
+          footer={<ChartFooter trend="down" note="Limits and secant fall below 55%">Accuracy dips as the concepts get harder</ChartFooter>}
+        />
+      </div>
+
+      <div>
+        <p className="mb-3 text-xs font-medium text-muted-foreground">Empty and loading states</p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <StatTile label="Students ready" value={null} />
+          <StatTile label="Answers this week" loading />
+          <DashCard title="Concept readiness" note="no students yet">
+            <StateDistributionBar counts={{}} variant="legend" />
+            <StateDistributionBar loading />
+          </DashCard>
+          <DashCard title="Most-missed concepts">
+            <BarList items={[]} />
+          </DashCard>
+          <LineChart title="Answers per day" data={[]} height={120} />
+          <RadarChart title="Sam's mastery" data={[]} height={120} />
+          <AreaChart title="Students active per day" loading height={120} />
+          <BarChart title="Accuracy by concept" loading height={120} />
+          <RadialChart title="Key concepts" height={120} />
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export function GalleryPage() {
   const { theme, toggle } = useTheme()
@@ -272,6 +445,14 @@ export function GalleryPage() {
           <Card className="mx-auto max-w-[720px] p-4">
             <RoadmapGraph nodes={ROADMAP_NODES} edges={ROADMAP_EDGES} currentId="avg" />
           </Card>
+        </Section>
+
+        <Section title="Teacher dashboard" note="Data display: StatTile, StateDistributionBar, BarList and the shadcn-chart wrappers LineChart, AreaChart, BarChart, RadarChart, Sparkline on readiness data">
+          <TeacherDashboardDemo />
+        </Section>
+
+        <Section title="Chart catalogue" note="Every chart component of src/components/data/ on Vitruvian data, by family: area, bar, line, pie, radar, radial, composed, grid">
+          <ChartCatalogue />
         </Section>
 
         <Section title="Lecture card" note="Student home">

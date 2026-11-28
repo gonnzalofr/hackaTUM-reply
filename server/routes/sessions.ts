@@ -32,7 +32,10 @@ const CreateSessionSchema = z.object({ lectureId: z.string().min(1), mode: ModeI
 
 // --- answer-key scrubbing ---------------------------------------------------------------
 /** Fields that only exist to grade the learner; never sent in a card payload. */
-const HIDDEN_KEYS = new Set(['correctAnswer', 'explanation', 'keyIdeas', 'modelSolution', 'solution', 'hints'])
+const HIDDEN_KEYS = new Set([
+  'correctAnswer', 'explanation', 'keyIdeas', 'modelSolution', 'solution', 'hints', 'misconceptionId', 'teacherSolution',
+  'correctOption', 'whyWrong', 'targetMisconceptionId', // the Socratic follow-up's key
+])
 /** conclude_problem is the one card whose public payload legitimately carries `modelSolution` (the earned reveal). */
 const REVEALS_SOLUTION = 'conclude_problem'
 
@@ -167,11 +170,14 @@ export const sessionRoutes: RouteFactory = (deps) => {
   const app = new Hono<AppEnv>()
 
   async function sessionPayload(user: User, session: Session) {
-    const [messages, found] = await Promise.all([
+    const [messages, found, logs] = await Promise.all([
       store.listMessages(session.id),
       loadEffectiveRoadmap(store, user, session.lectureId, session.currentNodeId),
+      store.listTurnLogs(session.id),
     ])
-    return { session, messages: publicMessages(messages), roadmap: found?.roadmap ?? null, roadmapStatus: found?.status ?? null }
+    // The last turn used up its model calls: a reload still offers Continue (decision A3).
+    const canContinue = logs.at(-1)?.status === 'blocked'
+    return { session, messages: publicMessages(messages), roadmap: found?.roadmap ?? null, roadmapStatus: found?.status ?? null, canContinue }
   }
 
   app.post('/sessions', async (c) => {
@@ -181,12 +187,16 @@ export const sessionRoutes: RouteFactory = (deps) => {
     const { lectureId, mode } = parsed.data
 
     const kind = user.role === 'teacher' ? 'teacher_roadmap' : 'student'
-    const effectiveMode: ModeId = kind === 'teacher_roadmap' ? 'teacher-roadmap' : (mode ?? 'visual')
-    if (kind === 'teacher_roadmap' ? mode !== undefined && mode !== 'teacher-roadmap' : !STUDENT_MODES.includes(effectiveMode)) {
+    const requested: ModeId = kind === 'teacher_roadmap' ? 'teacher-roadmap' : (mode ?? 'diagnose')
+    if (kind === 'teacher_roadmap' ? mode !== undefined && mode !== 'teacher-roadmap' : !STUDENT_MODES.includes(requested) && requested !== 'diagnose') {
       return c.json({ error: 'invalid_input', message: `mode ${mode} is not available for a ${user.role}` }, 400)
     }
     const access = await lectureAccess(store, user, lectureId)
     if (!access.ok) return c.json({ error: access.error }, access.status)
+    // A new student session opens with the diagnostic round (decision F1) unless the student picked a mode; the round
+    // needs the published roadmap's concepts, so without one it opens in visual.
+    const effectiveMode: ModeId =
+      requested === 'diagnose' && !(await store.getRoadmap(lectureId, 'published')) ? 'visual' : requested
 
     // The anchor is written by the store in the same step that creates the session, so racing creates (React
     // StrictMode) cannot produce two. It only takes effect when the session is new.

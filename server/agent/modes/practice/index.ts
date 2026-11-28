@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import type { ContextBlock, ModeModule, TurnCtx } from '../../core/contracts'
+import { roadmapContext } from '../../shared/roadmap/context'
 import { deriveNodeStates } from '../../shared/roadmap/status'
 import { loadExamBank } from './exam-bank'
 import { foldPractice } from './gate'
@@ -16,7 +17,8 @@ const BANK_CAP = 40
 export async function practiceContext(ctx: TurnCtx): Promise<ContextBlock[]> {
   const [bank, messages] = await Promise.all([loadExamBank(ctx.store, ctx.session.lectureId), ctx.store.listMessages(ctx.session.id)])
   const { active, history } = foldPractice(messages)
-  const blocks: ContextBlock[] = []
+  // The roadmap block first, as in the other teaching modes: pose_exam_problem's nodeId must be an id the tutor saw.
+  const blocks: ContextBlock[] = [...(await roadmapContext(ctx))]
   blocks.push({
     id: 'exam_bank',
     text: bank.length
@@ -45,7 +47,7 @@ export async function practiceContext(ctx: TurnCtx): Promise<ContextBlock[]> {
 export const practiceMode: ModeModule = {
   id: 'practice',
   promptDir: fileURLToPath(new URL('./prompts', import.meta.url)),
-  sharedPrompts: ['10-voice', '15-accuracy', '16-mental-model', '40-formatting', '45-untrusted-material'],
+  sharedPrompts: ['10-voice', '15-accuracy', '40-formatting', '45-untrusted-material'],
   tools: practiceTools,
   derive: deriveNodeStates,
   context: practiceContext,

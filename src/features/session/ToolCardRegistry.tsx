@@ -8,6 +8,9 @@ import { SocraticCard } from '../socratic/SocraticCard'
 import { RoadmapProposalCard } from '../teacher/RoadmapProposalCard'
 import { VisualCard } from '../visual/VisualCard'
 import { AskCheckCard } from './cards/AskCheckCard'
+import { DiagnosisCard } from './cards/DiagnosisCard'
+import { RoadmapExtendCard } from './cards/RoadmapExtendCard'
+import { SuggestModeCard } from './cards/SuggestModeCard'
 import { JsonCard } from './JsonCard'
 import type { ToolCardProps } from './types'
 
@@ -18,6 +21,9 @@ const TOOL_CARD_RENDERERS: Record<string, ComponentType<ToolCardProps>> = {
   pose_exam_problem: PoseProblemCard,
   conclude_problem: ConcludeProblemCard,
   propose_roadmap: RoadmapProposalCard,
+  suggest_mode: SuggestModeCard,
+  finish_diagnosis: DiagnosisCard,
+  roadmap_extend: RoadmapExtendCard,
 }
 
 export function ToolCard(props: ToolCardProps) {
