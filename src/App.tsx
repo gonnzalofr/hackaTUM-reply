@@ -8,20 +8,26 @@ import { NEXT_REASON_TEXT, recordAttempt, selectNext, type NextPick } from './li
 import type { AttemptRecord, Health, PublicQuestion } from './types/contracts'
 import { VisualHub } from './visuals/VisualHub'
 
-type WorkspaceTab = 'visuals' | 'socratic'
+type WorkspaceTab = 'socratic' | 'visuals'
 
-function readInitialTab(): WorkspaceTab {
-  return window.location.hash === '#socratic' ? 'socratic' : 'visuals'
+function readTabFromHash(): WorkspaceTab {
+  return window.location.hash === '#visuals' ? 'visuals' : 'socratic'
 }
 
 export default function App() {
-  const [tab, setTab] = useState<WorkspaceTab>(readInitialTab)
+  const [tab, setTab] = useState<WorkspaceTab>(readTabFromHash)
   const [questions, setQuestions] = useState<PublicQuestion[] | null>(null)
   const [health, setHealth] = useState<Health | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [pick, setPick] = useState<NextPick | null>(null)
   const [round, setRound] = useState(0)
   const { state, add, reset } = useLearnerState()
+
+  useEffect(() => {
+    const onHashChange = () => setTab(readTabFromHash())
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
 
   const [reloadKey, setReloadKey] = useState(0)
   useEffect(() => {
@@ -42,7 +48,10 @@ export default function App() {
 
   function selectTab(next: WorkspaceTab) {
     setTab(next)
-    window.history.replaceState(null, '', next === 'socratic' ? '#socratic' : '#visuals')
+    const targetHash = next === 'visuals' ? '#visuals' : '#socratic'
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash
+    }
   }
 
   const current = questions && (pick ?? selectNext(state, questions))
@@ -72,21 +81,21 @@ export default function App() {
             <nav aria-label="Workspace mode" className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-xs">
               <button
                 type="button"
-                onClick={() => selectTab('visuals')}
-                className={`rounded-md px-3 py-1.5 font-medium transition ${
-                  tab === 'visuals' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Pre-Lecture Visuals
-              </button>
-              <button
-                type="button"
                 onClick={() => selectTab('socratic')}
                 className={`rounded-md px-3 py-1.5 font-medium transition ${
                   tab === 'socratic' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Teach Kai (Socratic)
+              </button>
+              <button
+                type="button"
+                onClick={() => selectTab('visuals')}
+                className={`rounded-md px-3 py-1.5 font-medium transition ${
+                  tab === 'visuals' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Pre-Lecture Visuals
               </button>
             </nav>
 

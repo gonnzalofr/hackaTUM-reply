@@ -16,7 +16,13 @@ from visuals.templates.safe_expr import (  # noqa: E402
     continuous_segments,
     safe_axis_bounds,
 )
-from visuals.templates.validation import escape_tex_text, validate_payload, validate_slug  # noqa: E402
+from visuals.templates.validation import (  # noqa: E402
+    build_scalar_fn,
+    escape_tex_text,
+    payload_hash,
+    validate_payload,
+    validate_slug,
+)
 
 
 def assert_raises(exc_type: type[Exception], fn, label: str) -> None:
@@ -48,6 +54,8 @@ def test_injection_and_dos_blocked() -> None:
         r"\input{/etc/passwd}",
         r"\write18{whoami}",
         "Hello __import__('os')",
+        "eval('1+1')",
+        "import os",
     ]
     for bad_lbl in malicious_labels:
         assert_raises(
@@ -58,6 +66,36 @@ def test_injection_and_dos_blocked() -> None:
             }),
             f"label={bad_lbl!r}",
         )
+
+    # Ordinary English words containing substrings like "eval"/"exec"/"import" must NOT be blocked
+    for ok_lbl in ("Evaluating limits at x = 0", "Executive summary of eigenvalues", "Important theorem"):
+        canon_lbl = validate_payload({
+            "templateId": "unit_circle_phasor",
+            "params": {"title": ok_lbl, "thetaDeg": 45},
+        })
+        assert canon_lbl["params"]["title"] == ok_lbl
+
+    # Non-boolean showDerivativeTrace (e.g. string "false") must fail instead of coercing to True
+    assert_raises(
+        ValueError,
+        lambda: validate_payload({
+            "templateId": "derivative_tangent",
+            "params": {"fn": {"kind": "poly", "coeffs": [1, 0, 1]}, "x0": 1, "showDerivativeTrace": "false"},
+        }),
+        "string boolean showDerivativeTrace",
+    )
+
+    # Unknown keys inside fn_spec must be stripped so cache keys stay canonical
+    clean_p = validate_payload({
+        "templateId": "derivative_tangent",
+        "params": {"fn": {"kind": "poly", "coeffs": [1, 0, 1]}, "x0": 1},
+    })
+    dirty_p = validate_payload({
+        "templateId": "derivative_tangent",
+        "params": {"fn": {"kind": "poly", "coeffs": [1, 0, 1], "cacheBuster": "junk"}, "x0": 1},
+    })
+    assert "cacheBuster" not in dirty_p["params"]["fn"]
+    assert payload_hash(clean_p) == payload_hash(dirty_p)
 
     for bad_slug in ("../etc/passwd", "matrix_transform_2d-ZZZZZZZZZZZZ", "a; rm -rf /"):
         assert_raises(ValueError, lambda s=bad_slug: validate_slug(s), f"slug={bad_slug!r}")
@@ -101,6 +139,23 @@ def test_non_hardcoded_edge_cases() -> None:
     )
 
 
+def test_latex_emission_snapshots() -> None:
+    """Verify AST-to-LaTeX handles inverse trig, unary/nested powers, subtraction, tiny floats, and negative shifts."""
+    assert SafeExpression("asin(x)").latex == r"\arcsin(x)"
+    assert SafeExpression("acos(x)").latex == r"\arccos(x)"
+    assert SafeExpression("atan(x)").latex == r"\arctan(x)"
+    assert SafeExpression("(x^2)^3").latex == r"(x^{2})^{3}"
+    assert SafeExpression("(-x)^2").latex == r"(-x)^{2}"
+    assert SafeExpression("-x^2").latex == r"-x^{2}"
+    assert SafeExpression("x - (-1)").latex == r"x - (-1)"
+    assert SafeExpression("0.00001 * x").latex == r"10^{-5}\,x"
+    assert "e-" not in SafeExpression("0.000025 * x").latex
+
+    # Negative shift renders as "- 1.2" instead of "+ -1.2"
+    _, _, _, sin_tex = build_scalar_fn({"kind": "sin", "amplitude": 1.2, "frequency": 1.0, "shift": -1.2})
+    assert "- 1.2" in sin_tex and "+ -" not in sin_tex
+
+
 def test_all_example_files_validate() -> None:
     examples = sorted((REPO_ROOT / "visuals" / "examples").glob("*.json"))
     assert len(examples) >= 14, f"Expected >= 14 examples, found {len(examples)}"
@@ -113,5 +168,6 @@ def test_all_example_files_validate() -> None:
 if __name__ == "__main__":
     test_injection_and_dos_blocked()
     test_non_hardcoded_edge_cases()
+    test_latex_emission_snapshots()
     test_all_example_files_validate()
-    print("All Python safety, AST, and non-hardcoded edge-case tests passed.")
+    print("All Python safety, AST, LaTeX snapshot, and non-hardcoded edge-case tests passed.")

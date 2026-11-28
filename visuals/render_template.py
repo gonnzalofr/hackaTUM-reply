@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
-"""Hardened, headless parameterized Manim template renderer for the Vitruvian Agent Harness.
+"""Hardened, headless prototype CLI for parameterized Manim Community templates in Socrates.
+
+Note: This is a standalone prototype CLI not yet wired to a `server/` route. Generated files
+land in `public/visuals/generated/` (git-ignored) for local dev/preview; production serving
+requires a follow-up `server/` route or S3 upload.
 
 Security & reliability guardrails:
 - Strict payload validation + AST-only math evaluation (zero eval/raw LaTeX injection).
 - Hardened Docker execution sandbox: --network=none, --cap-drop=ALL, --read-only,
   --security-opt=no-new-privileges, --memory=1g, --cpus=2, --pids-limit=128.
-- Wall-clock timeout with forced container cleanup to prevent zombie renders.
+- Narrow mount: mounts only `visuals/` read-only (never mounts repo root or `.env`), plus
+  writable scratch/output directories.
+- Wall-clock timeout with forced container cleanup (or process-group SIGKILL locally).
 - Content-addressed SHA-256 caching + LRU disk eviction cap.
 
 Examples:
   python3 visuals/render_template.py visuals/examples/5eza0_symmetric_eigen.json
-  python3 visuals/render_template.py visuals/examples/2wbb0_expr_discontinuous.json --format png
+  python3 visuals/render_template.py visuals/examples/2wbb0_expr_rational_asymptote.json --format png
   python3 visuals/render_template.py --json '{"templateId":"expr_2d_plot","params":{"expr":"sin(2*x)/(x^2+1)"}}'
 """
 
@@ -21,6 +27,7 @@ import json
 import os
 import secrets
 import shutil
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -35,11 +42,22 @@ from visuals.templates.validation import (  # noqa: E402
     validate_slug,
 )
 
-MANIM_IMAGE = os.environ.get("MANIM_IMAGE", "manimcommunity/manim:stable")
+# Pinned Manim Community v0.22.1 image digest for reproducible sandboxed renders
+DEFAULT_MANIM_IMAGE = (
+    "manimcommunity/manim@sha256:af29da8765a26ab1f9f1d61d401e95d50520753634ed8e343fd5c05283a459e7"
+)
+MANIM_IMAGE = os.environ.get("MANIM_IMAGE", DEFAULT_MANIM_IMAGE)
 CACHE_ROOT = REPO_ROOT / "public" / "visuals" / "generated"
 BUILD_ROOT = REPO_ROOT / "visuals" / ".build" / "templates"
-DEFAULT_TIMEOUT_SEC = int(os.environ.get("VITRUVIAN_RENDER_TIMEOUT", "60"))
-MAX_CACHE_ENTRIES = int(os.environ.get("VITRUVIAN_MAX_CACHE_ENTRIES", "80"))
+DEFAULT_TIMEOUT_SEC = int(os.environ.get("SOCRATES_RENDER_TIMEOUT", "60"))
+MAX_CACHE_ENTRIES = int(os.environ.get("SOCRATES_MAX_CACHE_ENTRIES", "80"))
+
+
+def detect_docker_available() -> bool:
+    """Determine once whether Docker CLI and daemon are both reachable."""
+    if shutil.which("docker") is None:
+        return False
+    return subprocess.run(["docker", "info"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
 
 
 def evict_lru_cache(max_entries: int = MAX_CACHE_ENTRIES) -> None:
@@ -55,13 +73,15 @@ def evict_lru_cache(max_entries: int = MAX_CACHE_ENTRIES) -> None:
                 target.unlink(missing_ok=True)
 
 
-def run_manim_cmd(args: list[str], extra_env: dict[str, str], timeout_sec: int = DEFAULT_TIMEOUT_SEC) -> None:
-    use_docker = (
-        shutil.which("docker") is not None
-        and subprocess.run(["docker", "info"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
-    )
-
-    container_name = f"vitruvian-render-{secrets.token_hex(6)}"
+def run_manim_cmd(
+    args: list[str],
+    extra_env: dict[str, str],
+    *,
+    use_docker: bool,
+    allow_unsandboxed: bool = False,
+    timeout_sec: int = DEFAULT_TIMEOUT_SEC,
+) -> None:
+    container_name = f"socrates-render-{secrets.token_hex(6)}"
     if use_docker:
         cmd = [
             "docker", "run", "--rm",
@@ -81,9 +101,9 @@ def run_manim_cmd(args: list[str], extra_env: dict[str, str], timeout_sec: int =
         ]
         for k, v in extra_env.items():
             cmd.extend(["-e", f"{k}={v}"])
-        # Mount repo read-only except the narrow build + generated cache dirs
+        # Mount only visuals/ read-only (never repo root or .env) plus narrow writable outputs
         cmd.extend([
-            "-v", f"{REPO_ROOT}:/manim:ro",
+            "-v", f"{REPO_ROOT / 'visuals'}:/manim/visuals:ro",
             "-v", f"{BUILD_ROOT}:/manim/visuals/.build/templates:rw",
             "-v", f"{CACHE_ROOT}:/manim/public/visuals/generated:rw",
             "-w", "/manim",
@@ -91,6 +111,12 @@ def run_manim_cmd(args: list[str], extra_env: dict[str, str], timeout_sec: int =
             *args,
         ])
     elif shutil.which("manim") is not None:
+        if not allow_unsandboxed:
+            raise RuntimeError(
+                "Docker daemon is unavailable; refusing unsandboxed local manim execution. "
+                "Start Docker or pass --allow-unsandboxed explicitly."
+            )
+        print("Warning: running local manim without Docker sandbox (--allow-unsandboxed).", file=sys.stderr)
         cmd = args
     else:
         raise RuntimeError("Neither Docker nor local manim is available.")
@@ -98,15 +124,32 @@ def run_manim_cmd(args: list[str], extra_env: dict[str, str], timeout_sec: int =
     env = os.environ.copy()
     env["PYTHONPATH"] = str(REPO_ROOT)
     env.update(extra_env)
+
+    proc = subprocess.Popen(
+        cmd,
+        cwd=str(REPO_ROOT),
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        start_new_session=not use_docker,
+    )
     try:
-        proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout_sec)
+        stdout, stderr = proc.communicate(timeout=timeout_sec)
     except subprocess.TimeoutExpired as exc:
         if use_docker:
             subprocess.run(["docker", "rm", "-f", container_name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        proc.kill()
+        proc.communicate()
         raise RuntimeError(f"Manim render timed out after {timeout_sec}s and was terminated.") from exc
 
     if proc.returncode != 0:
-        raise RuntimeError(f"Manim command failed ({proc.returncode}):\n{proc.stderr[-1500:]}\n{proc.stdout[-800:]}")
+        raise RuntimeError(f"Manim command failed ({proc.returncode}):\n{stderr[-1500:]}\n{stdout[-800:]}")
 
 
 def main() -> None:
@@ -117,6 +160,11 @@ def main() -> None:
     parser.add_argument("--quality", choices=("l", "m", "h"), default="m", help="Manim quality flag (default: m = 720p30)")
     parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT_SEC, help="Hard render timeout in seconds")
     parser.add_argument("--force", action="store_true", help="Ignore cache and re-render")
+    parser.add_argument(
+        "--allow-unsandboxed",
+        action="store_true",
+        help="Allow falling back to local manim without Docker isolation if Docker is unavailable",
+    )
     args = parser.parse_args()
 
     if args.json_str:
@@ -157,6 +205,8 @@ def main() -> None:
         print(json.dumps(meta, indent=2))
         return
 
+    use_docker = detect_docker_available()
+
     params_file = BUILD_ROOT / f"{slug}.params.json"
     meta_tmp = BUILD_ROOT / f"{slug}.computed.json"
     params_file.write_text(json.dumps(canonical, indent=2) + "\n", encoding="utf-8")
@@ -164,8 +214,8 @@ def main() -> None:
     in_container_params = f"/manim/{params_file.relative_to(REPO_ROOT)}"
     in_container_meta = f"/manim/{meta_tmp.relative_to(REPO_ROOT)}"
     extra_env = {
-        "VITRUVIAN_PARAMS_FILE": in_container_params if shutil.which("docker") else str(params_file),
-        "VITRUVIAN_META_OUT": in_container_meta if shutil.which("docker") else str(meta_tmp),
+        "SOCRATES_PARAMS_FILE": in_container_params if use_docker else str(params_file),
+        "SOCRATES_META_OUT": in_container_meta if use_docker else str(meta_tmp),
     }
 
     manim_args = [
@@ -178,7 +228,13 @@ def main() -> None:
         manim_args.append("-s")
     manim_args.extend(["visuals/templates/scenes.py", cls_name])
 
-    run_manim_cmd(manim_args, extra_env, timeout_sec=args.timeout)
+    run_manim_cmd(
+        manim_args,
+        extra_env,
+        use_docker=use_docker,
+        allow_unsandboxed=args.allow_unsandboxed,
+        timeout_sec=args.timeout,
+    )
 
     if args.format == "png":
         matches = list((BUILD_ROOT / "media" / "images").rglob(f"{slug}*.png"))
@@ -199,6 +255,8 @@ def main() -> None:
                 "99.0",
             ],
             {},
+            use_docker=use_docker,
+            allow_unsandboxed=args.allow_unsandboxed,
             timeout_sec=30,
         )
 

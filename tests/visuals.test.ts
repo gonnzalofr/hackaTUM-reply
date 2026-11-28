@@ -14,13 +14,13 @@ import {
   VisualTemplateCallSchema,
 } from '../src/visuals/templates'
 import { compileSafeExpr, solveLinear3x3 } from '../src/visuals/safeExpr'
-import { formatSec, type VisualManifest } from '../src/visuals/types'
+import { formatSec, VisualManifestSchema, type VisualManifest } from '../src/visuals/types'
 
 const PUBLIC_ROOT = resolve(process.cwd(), 'public')
 const MANIFEST_PATH = resolve(PUBLIC_ROOT, 'visuals/manifest.json')
 
 function loadManifest(): VisualManifest {
-  return JSON.parse(readFileSync(MANIFEST_PATH, 'utf-8')) as VisualManifest
+  return VisualManifestSchema.parse(JSON.parse(readFileSync(MANIFEST_PATH, 'utf-8')))
 }
 
 describe('pre-lecture visual manifest & assets', () => {
@@ -59,6 +59,9 @@ describe('pre-lecture visual manifest & assets', () => {
       expect(existsSync(resolve(PUBLIC_ROOT, asset.videoUrl.replace(/^\//, '')))).toBe(true)
       expect(existsSync(resolve(PUBLIC_ROOT, asset.posterUrl.replace(/^\//, '')))).toBe(true)
     }
+
+    // Reject malformed manifests via Zod schema
+    expect(() => VisualManifestSchema.parse({ version: 1, assets: 'bad' })).toThrow()
   })
 })
 
@@ -201,6 +204,22 @@ describe('parameterized agent visual templates & ready examples', () => {
         params: { matrix: [[0, 0, 0], [0, 1, 0], [0, 0, 1]], rhs: [1, 1, 1] },
       }),
     ).toThrow()
+
+    // Ordinary words containing eval/exec/import substrings and multi-term exponent expressions must PASS
+    expect(
+      VisualTemplateCallSchema.parse({
+        templateId: 'unit_circle_phasor',
+        params: { title: 'Evaluating limits & executive summary', thetaDeg: 45 },
+      }),
+    ).toBeTruthy()
+    for (const validExpr of ['x^2 + y^2', 'x^2 - y^2', 'x**2+y**2', '(x^2)^3']) {
+      expect(
+        VisualTemplateCallSchema.parse({
+          templateId: 'surface_3d_gradient',
+          params: { surface: 'expr', expr: validExpr, x0: 0.5, y0: 0.5 },
+        }),
+      ).toBeTruthy()
+    }
   })
 
   it('bridges agent template calls directly into interactive lab initial params', () => {

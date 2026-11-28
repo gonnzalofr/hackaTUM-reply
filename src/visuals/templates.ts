@@ -1,6 +1,6 @@
 /**
  * Headless Zod schemas, security guardrails, ready-to-tweak agent examples, and
- * interactive-lab parameter bridge for Vitruvian's parameterized Manim templates.
+ * interactive-lab parameter bridge for Socrates's parameterized Manim Community templates.
  *
  * Designed for direct use with Claude on Bedrock (`zodOutputFormat`) or any server-side
  * tool harness: the model only fills in bounded numeric parameters or allowlisted math
@@ -8,8 +8,9 @@
  */
 import { z } from 'zod'
 import type { InteractiveLabConfig } from './labParams'
+import { compileSafeExpr } from './safeExpr'
 
-const FORBIDDEN_PATTERNS = /(\\input|\\include|\\write|\\openin|\\catcode|__|import|exec|eval)/i
+const FORBIDDEN_PATTERNS = /(\\input|\\include|\\write|\\openin|\\catcode|__|\b(?:import|exec|eval)\b)/i
 const SAFE_EXPR_CHARS = /^[A-Za-z0-9\s.,+\-*/^()]+$/
 
 const safeStr = (max = 56) =>
@@ -20,14 +21,32 @@ const safeStr = (max = 56) =>
     .max(max)
     .refine((s) => !FORBIDDEN_PATTERNS.test(s), { message: 'Label contains forbidden command or token' })
 
-const safeExprStr = z
+function isValidSafeExpr(s: string, allowedVars: readonly string[]): boolean {
+  try {
+    compileSafeExpr(s, allowedVars)
+    return true
+  } catch {
+    return false
+  }
+}
+
+const safeExpr1dStr = z
   .string()
   .trim()
   .min(1)
   .max(100)
   .refine((s) => SAFE_EXPR_CHARS.test(s), { message: 'Expression contains disallowed characters' })
   .refine((s) => !FORBIDDEN_PATTERNS.test(s), { message: 'Expression contains forbidden token' })
-  .refine((s) => !/\*\*\s*[^()]*\*\*|\^\s*[^()]*\^/.test(s), { message: 'Nested exponents are disallowed' })
+  .refine((s) => isValidSafeExpr(s, ['x', 't']), { message: 'Invalid or unsafe 1D math expression' })
+
+const safeExpr2dStr = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .refine((s) => SAFE_EXPR_CHARS.test(s), { message: 'Expression contains disallowed characters' })
+  .refine((s) => !FORBIDDEN_PATTERNS.test(s), { message: 'Expression contains forbidden token' })
+  .refine((s) => isValidSafeExpr(s, ['x', 'y']), { message: 'Invalid or unsafe 2D math expression' })
 
 const boundedNum = (lo: number, hi: number) => z.number().finite().min(lo).max(hi)
 
@@ -76,7 +95,7 @@ export const ScalarFnSpecSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('expr'),
     /** Safe math expression in x (e.g. "x * exp(-0.3*x^2)" or "(x^2 - 1)/(x - 0.5)"). */
-    expr: safeExprStr,
+    expr: safeExpr1dStr,
   }),
 ])
 
@@ -162,7 +181,7 @@ export const VisualTemplateCallSchema = z.discriminatedUnion('templateId', [
       .object({
         ...CommonMeta,
         surface: z.enum(['gaussian', 'paraboloid', 'saddle', 'expr']),
-        expr: safeExprStr.optional(),
+        expr: safeExpr2dStr.optional(),
         x0: boundedNum(-1.6, 1.6),
         y0: boundedNum(-1.6, 1.6),
       })
@@ -204,7 +223,7 @@ export const VisualTemplateCallSchema = z.discriminatedUnion('templateId', [
     params: z
       .object({
         ...CommonMeta,
-        expr: safeExprStr,
+        expr: safeExpr1dStr,
         xMin: boundedNum(-10, 4).default(-4),
         xMax: boundedNum(-4, 10).default(4),
         tangentAt: boundedNum(-10, 10).optional(),

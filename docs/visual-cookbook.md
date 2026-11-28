@@ -1,6 +1,6 @@
-# Vitruvian Visual Cookbook — What & When to Use in a Student Session
+# Socrates Visual Cookbook — What & When to Use in a Student Session
 
-This cookbook defines **when**, **how**, and **in what order** a student (or the Vitruvian Agent Harness) should use the pre-rendered 3Blue1Brown Manim clips and interactive browser labs across TU/e Year 1 Q1 (**`2WBB0` Calculus Variant 2**) and Year 1 Q2 (**`5EZA0` Math 1 · Linear Algebra**).
+This cookbook defines **when**, **how**, and **in what order** a student (or the Socrates Agent Harness) should use the pre-rendered animations (made with Manim Community, in a 3Blue1Brown-inspired style) and interactive browser labs across TU/e Year 1 Q1 (**`2WBB0` Calculus Variant 2**) and Year 1 Q2 (**`5EZA0` Math 1 · Linear Algebra**).
 
 All IDs, chapter timestamps, and interactive lab keys below match [`public/visuals/manifest.json`](../public/visuals/manifest.json) and are mirrored programmatically in [`src/visuals/cookbook.ts`](../src/visuals/cookbook.ts) (verified by `tests/visuals.test.ts`).
 
@@ -117,9 +117,9 @@ Use this table whenever a student gets stuck mid-session or reveals a misconcept
 
 ## 5. Parameterized "Fill-in-the-Blank" Templates (Swap Values Only — Zero Code Gen)
 
-Instead of asking the LLM to write raw Manim Python (slow, fragile LaTeX crashes, security risk), the agent picks **1 of 8 pre-tested parameterized templates** and swaps in only the student's numbers.
+Instead of asking the LLM to write raw Manim Python (slow, fragile LaTeX crashes, security risk), the agent picks **1 of 14 pre-tested parameterized templates** and swaps in only the student's numbers.
 
-- **Renderer CLI:** [`visuals/render_template.py`](../visuals/render_template.py) (content-addressed SHA-256 cache under `public/visuals/generated/`, returns structured JSON + `computedMath` on stdout)
+- **Prototype Renderer CLI:** [`visuals/render_template.py`](../visuals/render_template.py) (standalone prototype CLI — **not yet wired to a `server/` route**; writes SHA-256 cached dev previews to git-ignored `public/visuals/generated/` and prints structured JSON + `computedMath` on stdout. Serving dynamic renders in production requires a follow-up `server/` route or S3 upload.)
 - **Strict Zod schemas (Bedrock `zodOutputFormat` ready):** [`src/visuals/templates.ts`](../src/visuals/templates.ts) (`VisualTemplateCallSchema`)
 - **Ready-to-use JSON examples:** [`visuals/examples/`](../visuals/examples/)
 
@@ -229,7 +229,7 @@ const labCfg = toInteractiveLabConfig(call)
 Follow this **4-tier escalation ladder** so the agent stays fast and reliable even on complex questions:
 
 1. **Tier 0 — Pre-rendered clip (`0 ms`):** Core intuition already in `public/visuals/manifest.json` → cue straight to `(assetId, chapterId)`.
-2. **Tier 1 — Parameterized value-swap (`2–6 s`, cached):** Student brings a specific matrix, polynomial, ODE, Taylor series, linear system, or waveform → call `visuals/render_template.py` with one of the 11 templates (`--format png` first for speed; `--format mp4` when motion is essential).
+2. **Tier 1 — Parameterized value-swap (`2–6 s`, cached):** Student brings a specific matrix, polynomial, ODE, Taylor series, linear system, or waveform → call the prototype CLI `visuals/render_template.py` with one of the 14 templates (`--format png` first for speed; `--format mp4` when motion is essential).
 3. **Tier 2 — Compound Multi-Visual Chain (`COMPOUND_RECIPES` in `src/visuals/cookbook.ts`):** Cross-topic "how does X connect to Y?" questions combine 2–3 visuals in sequence:
    - **Coupled ODEs via Eigenmodes (`coupled-odes-via-eigen`):** `5eza0_symmetric_eigen` → `2wbb0_c6a_rc_circuit_ode`
    - **1D Linearization → Taylor → 3D Tangent Plane (`linearization-1d-to-3d`):** `calc-derivative-tangent` → `2wbb0_c3_taylor_sin` → `2wbb0_3d_saddle_gradient`
@@ -249,7 +249,7 @@ Follow this **4-tier escalation ladder** so the agent stays fast and reliable ev
 
 ### Custom Manim Community v0.22 Authoring Checklist (Avoid Common Crashes)
 
-When generating or authoring a brand-new complex scene outside the 11 templates:
+When generating or authoring a brand-new complex scene outside the 14 templates:
 - **Theme & bounds:** Always import `apply_theme`, `make_header`, `make_formula_pill` from `visuals/theme.py` and keep all objects inside safe 16:9 margins `x ∈ [-6.5, 6.5]`, `y ∈ [-3.5, 3.5]`.
 - **Never put `MathTex` inside `always_redraw`:** That invokes `latex` + `dvisvgm` 30 times per second. Use static `MathTex` labels paired with `DecimalNumber(...).add_updater(...)`.
 - **`ThreeDScene` HUD order:** Always call `self.set_camera_orientation(...)` *before* `self.add_fixed_in_frame_mobjects(...)`, otherwise titles/pills spin in 3D space.
@@ -265,7 +265,7 @@ When generating or authoring a brand-new complex scene outside the 11 templates:
 ### Security & Sandbox Architecture (`visuals/render_template.py` + `safe_expr.py`)
 - **Zero `eval()` / Zero raw LaTeX injection:** Arbitrary math strings are parsed by Python `ast.parse(mode="eval")` in `visuals/templates/safe_expr.py` with a strict allowlist of arithmetic ops and 1-arg math functions, max 100 chars, max 42 AST nodes, max depth 8, and exponent cap `<= 8`. All `MathTex` strings are emitted purely from verified AST nodes or bounded numbers.
 - **Label & path hardening:** Labels reject TeX commands (`\input`, `\write18`, `\catcode`) and control characters; output slugs match `^[a-z0-9_]+-[0-9a-f]{12}$` to prevent path traversal.
-- **Hardened Docker sandbox:** Every render runs with `--network=none`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--read-only`, `--tmpfs /tmp:rw,noexec,nosuid,size=256m`, `--memory=1g`, `--cpus=2`, `--pids-limit=128`, read-only repo mount, hard wall-clock timeout with forced `docker rm -f`, and automatic LRU cache eviction (`VITRUVIAN_MAX_CACHE_ENTRIES=80`).
+- **Hardened Docker sandbox:** Every render runs against a pinned Manim Community v0.22.1 image digest with `--network=none`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--read-only`, `--tmpfs /tmp:rw,noexec,nosuid,size=256m`, `--memory=1g`, `--cpus=2`, `--pids-limit=128`, narrow read-only `visuals/` mount (never mounts repo root or `.env`), hard wall-clock timeout with forced `docker rm -f`, explicit `--allow-unsandboxed` opt-in for local fallback, and automatic LRU cache eviction (`SOCRATES_MAX_CACHE_ENTRIES=80`).
 - **Non-hardcoded numerical resilience:** `safe_axis_bounds()` handles flat curves ($y_{\min} = y_{\max}$), extreme outliers, and NaN tails without crashing Manim `Axes`; `continuous_segments()` splits across vertical asymptotes (e.g. $1/(x-0.5)$) and draws dashed discontinuity guides automatically.
 - **Automated security tests:** `python3 visuals/tests/test_safety.py` + `pnpm test` (`tests/visuals.test.ts`).
 

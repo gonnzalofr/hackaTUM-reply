@@ -1,6 +1,6 @@
-# Vitruvian Visual Asset Pipeline (Manim Community)
+# Socrates Visual Asset Pipeline (Manim Community)
 
-This directory generates the 3Blue1Brown-style pre-lecture mathematical visualizations (2D + 3D Manim animations) and their synchronized metadata manifest consumed by the React app (`public/visuals/manifest.json`).
+This directory generates pre-lecture mathematical visualizations (2D + 3D animations made with Manim Community, in a 3Blue1Brown-inspired style) and their synchronized metadata manifest consumed by the React app (`public/visuals/manifest.json`).
 
 For **what & when to use each resource during a student session** (5-minute lecture recipes, misconception triggers, React drop-in card, and Bedrock agent tool schema), see [`docs/visual-cookbook.md`](../docs/visual-cookbook.md).
 
@@ -14,13 +14,14 @@ For **what & when to use each resource during a student session** (5-minute lect
 | `calc-3d-gradient-surface` | `2WBB0 → 5EZA0` Bridge | 3D Manim (`ThreeDScene`) | 3D surface $z=f(x,y)$, partial slice curves, tangent plane, and $\nabla f$ |
 | `linalg-matrix-transform` | `5EZA0` Math 1 (Matrices) | 2D Manim | Basis vector image, grid morph, $|\det(A)|$ area scaling, singular collapse |
 | `linalg-eigen-and-projection` | `5EZA0` Math 1 (Eigen & Orthogonality) | 2D Manim | Invariant eigenvector spans $A\mathbf{v}=\lambda\mathbf{v}$ and orthogonal projection |
+| `linalg-3d-planes` | `5EZA0` Math 1 (3D Systems) | 3D Manim (`ThreeDScene`) | Three intersecting planes in $\mathbb{R}^3$, rank, unique point, and parallel collapse |
 
-## Rendering Assets
+## Rendering Pre-Rendered Core Assets
 
-Requires Docker (`manimcommunity/manim:stable`, includes full TeX + ffmpeg + Cairo + Pango) or a local `manim` + `ffmpeg` install:
+Requires Docker (pinned Manim Community v0.22.1 image digest with full TeX + PyAV + Pillow + Cairo + Pango) or a local `manim` install:
 
 ```bash
-# Render all 6 scenes at 720p30 (default) + extract posters + rebuild manifest.json
+# Render all 7 scenes at 720p30 (default) + extract posters + rebuild manifest.json
 ./visuals/render.sh
 
 # Fast 480p15 preview
@@ -30,7 +31,11 @@ QUALITY=l ./visuals/render.sh
 QUALITY=h ./visuals/render.sh
 
 # Re-render a single scene by ID
-./visuals/render.sh linalg-matrix-transform
+./visuals/render.sh linalg-3d-planes
 ```
 
 Each scene automatically records exact chapter timestamps via `ChapterRecorder` (`visuals/theme.py`) into `visuals/.build/timings/<id>.json`. `visuals/catalog.py` merges those timings with course skeleton metadata into `public/visuals/manifest.json`.
+
+## Parameterized Prototype CLI (`visuals/render_template.py`)
+
+`visuals/render_template.py` is a **standalone prototype CLI** (not yet wired into `server/`) for rendering any of the 14 parameterized templates in a hardened Docker sandbox (`--network=none`, `--cap-drop=ALL`, `--read-only`, mounts only `visuals/` read-only). Outputs are written to `public/visuals/generated/` (git-ignored) for local dev preview; production serving requires a follow-up `server/` route or S3 upload.

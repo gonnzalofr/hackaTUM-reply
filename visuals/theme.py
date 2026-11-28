@@ -1,8 +1,8 @@
-"""Authentic 3Blue1Brown visual design system for Vitruvian Manim scenes.
+"""Manim Community visual design system (3Blue1Brown-inspired style) for Socrates scenes.
 
-Design principles (Grant Sanderson / 3Blue1Brown craft):
+Design principles:
 - Deep obsidian chalkboard canvas (#04060A) so luminous strokes pop with clarity.
-- Signature 3B1B palette: cyan-blue (#58C4DD), yellow-gold (#F9DC5C), i-hat green-teal
+- Signature high-contrast palette: cyan-blue (#58C4DD), yellow-gold (#F9DC5C), i-hat green-teal
   (#5CD0B3), j-hat coral-red (#FC6255), violet (#C78DFF).
 - Unified native LaTeX Computer Modern (Tex / MathTex) typography everywhere—no mixed sans-serif fonts.
 - Floating equations over subtle obsidian BackgroundRectangles instead of heavy UI cards.
@@ -222,7 +222,7 @@ class ChapterRecorder:
         self.chapters.append({"id": chapter_id, "startSec": t})
 
     def save(self, scene: Scene) -> None:
-        out_dir = Path(os.environ.get("VITRUVIAN_TIMINGS_DIR", "visuals/.build/timings"))
+        out_dir = Path(os.environ.get("SOCRATES_TIMINGS_DIR", "visuals/.build/timings"))
         out_dir.mkdir(parents=True, exist_ok=True)
         total = round(float(getattr(scene.renderer, "time", 0.0)), 2)
         payload = {

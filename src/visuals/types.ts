@@ -1,82 +1,92 @@
 /**
- * Types and manifest loader for the Vitruvian Visual + Interactive pre-lecture studio.
+ * Types and Zod-validated manifest loader for the Socrates Visual + Interactive pre-lecture studio.
  * Kept self-contained under src/visuals/ so src/types/contracts.ts stays conflict-free
  * until the team merges the shared agent harness schema.
  */
+import { z } from 'zod'
 
-export type VisualTrackId = 'precalc' | 'calculus' | 'linalg'
+export const VisualTrackIdSchema = z.enum(['precalc', 'calculus', 'linalg'])
+export type VisualTrackId = z.infer<typeof VisualTrackIdSchema>
 
-export type InteractiveLabId =
-  | 'unit-circle'
-  | 'derivative'
-  | 'riemann'
-  | 'surface-3d'
-  | 'matrix-2d'
-  | 'eigen-proj'
-  | 'planes-3d'
+export const InteractiveLabIdSchema = z.enum([
+  'unit-circle',
+  'derivative',
+  'riemann',
+  'surface-3d',
+  'matrix-2d',
+  'eigen-proj',
+  'planes-3d',
+])
+export type InteractiveLabId = z.infer<typeof InteractiveLabIdSchema>
 
-export interface VisualChapter {
-  id: string
-  title: string
-  startSec: number
-  formula: string
-  note: string
-}
+export const VisualChapterSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  startSec: z.number().finite().min(0),
+  formula: z.string(),
+  note: z.string(),
+})
+export type VisualChapter = z.infer<typeof VisualChapterSchema>
 
-export interface VisualQuickCheck {
-  prompt: string
-  hint: string
-  takeaway: string
-}
+export const VisualQuickCheckSchema = z.object({
+  prompt: z.string().min(1),
+  hint: z.string(),
+  takeaway: z.string().min(1),
+})
+export type VisualQuickCheck = z.infer<typeof VisualQuickCheckSchema>
 
-export interface VisualAsset {
-  id: string
-  sceneFile: string
-  sceneClass: string
-  title: string
-  shortTitle: string
-  trackId: VisualTrackId
-  trackName: string
-  courseCode: string
-  courseName: string
-  term: string
-  lectureTarget: string
-  renderType: '2D Manim' | '3D Manim'
-  interactiveLab: InteractiveLabId
-  prerequisites: string[]
-  summary: string
-  keyFormula: string
-  professorGoal: string
-  chapters: VisualChapter[]
-  quickCheck: VisualQuickCheck
-  durationSec: number
-  videoUrl: string
-  posterUrl: string
-  ready: boolean
-  sizeKb: number
-}
+export const VisualAssetSchema = z.object({
+  id: z.string().min(1),
+  sceneFile: z.string().min(1),
+  sceneClass: z.string().min(1),
+  title: z.string().min(1),
+  shortTitle: z.string().min(1),
+  trackId: VisualTrackIdSchema,
+  trackName: z.string().min(1),
+  courseCode: z.string().min(1),
+  courseName: z.string().min(1),
+  term: z.string().min(1),
+  lectureTarget: z.string().min(1),
+  renderType: z.enum(['2D Manim', '3D Manim']),
+  interactiveLab: InteractiveLabIdSchema,
+  prerequisites: z.array(z.string()),
+  summary: z.string().min(1),
+  keyFormula: z.string().min(1),
+  professorGoal: z.string().min(1),
+  chapters: z.array(VisualChapterSchema).min(1),
+  quickCheck: VisualQuickCheckSchema,
+  durationSec: z.number().finite().positive(),
+  videoUrl: z.string().startsWith('/visuals/'),
+  posterUrl: z.string().startsWith('/visuals/'),
+  ready: z.boolean(),
+  sizeKb: z.number().finite().min(0),
+})
+export type VisualAsset = z.infer<typeof VisualAssetSchema>
 
-export interface CourseRef {
-  code: string
-  name: string
-  term: string
-}
+export const CourseRefSchema = z.object({
+  code: z.string().min(1),
+  name: z.string().min(1),
+  term: z.string().min(1),
+})
+export type CourseRef = z.infer<typeof CourseRefSchema>
 
-export interface VisualManifest {
-  version: number
-  courseSkeleton: {
-    title: string
-    courses: CourseRef[]
-  }
-  assets: VisualAsset[]
-}
+export const VisualManifestSchema = z.object({
+  version: z.number().int().positive(),
+  courseSkeleton: z.object({
+    title: z.string().min(1),
+    courses: z.array(CourseRefSchema).min(1),
+  }),
+  assets: z.array(VisualAssetSchema),
+})
+export type VisualManifest = z.infer<typeof VisualManifestSchema>
 
 export async function fetchVisualManifest(): Promise<VisualManifest> {
   const res = await fetch('/visuals/manifest.json')
   if (!res.ok) {
     throw new Error(`Could not load visual manifest (${res.status})`)
   }
-  return (await res.json()) as VisualManifest
+  const raw: unknown = await res.json()
+  return VisualManifestSchema.parse(raw)
 }
 
 export function formatSec(sec: number): string {

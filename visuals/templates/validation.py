@@ -19,7 +19,10 @@ from visuals.templates.safe_expr import SafeExpression
 
 # Explicitly excludes \, {, }, $, %, #, ~, &, _, backticks, and newlines to prevent injection
 SAFE_TEXT_RE = re.compile(r"[^A-Za-z0-9 .,;:()+\-*/=<>^'\[\]·→αβγθλΔπ]")
-FORBIDDEN_TEX_PATTERNS = re.compile(r"(\\input|\\include|\\write|\\openin|\\catcode|__|import|exec|eval)", re.IGNORECASE)
+FORBIDDEN_TEX_PATTERNS = re.compile(
+    r"(\\input|\\include|\\write|\\openin|\\catcode|__|\b(?:import|exec|eval)\b)",
+    re.IGNORECASE,
+)
 SLUG_RE = re.compile(r"^[a-z0-9_]+-[0-9a-f]{12}$")
 
 TEMPLATE_CLASS_MAP: dict[str, str] = {
@@ -99,13 +102,52 @@ def parse_vec(value: Any, name: str, dim: int = 2, nonzero: bool = False, bound:
     return out
 
 
+def _fmt_shift(shift: float) -> str:
+    if abs(shift) < 1e-4:
+        return ""
+    return f" + {shift:.2g}" if shift > 0 else f" - {abs(shift):.2g}"
+
+
+def normalize_scalar_fn_spec(spec: dict[str, Any]) -> dict[str, Any]:
+    """Validate and strip unknown keys from a scalar function spec for canonical caching."""
+    kind = spec.get("kind", "poly")
+    if kind == "expr":
+        se = SafeExpression(str(spec.get("expr", "")), allowed_vars=("x", "t"))
+        return {"kind": "expr", "expr": se.raw}
+    if kind == "poly":
+        raw_coeffs = spec.get("coeffs", [1.0, -0.5, 0.25])
+        if not isinstance(raw_coeffs, list) or not (1 <= len(raw_coeffs) <= 4):
+            raise ValueError("poly coeffs must be a list of 1..4 numbers [c0, c1, c2, c3]")
+        coeffs = [finite_float(c, f"coeffs[{i}]", -6.0, 6.0) for i, c in enumerate(raw_coeffs)]
+        return {"kind": "poly", "coeffs": coeffs}
+    if kind in ("sin", "cos"):
+        return {
+            "kind": kind,
+            "amplitude": finite_float(spec.get("amplitude", 1.2), "amplitude", -4.0, 4.0),
+            "frequency": finite_float(spec.get("frequency", 1.0), "frequency", 0.25, 4.0),
+            "shift": finite_float(spec.get("shift", 1.2), "shift", -3.0, 3.0),
+        }
+    if kind == "exp":
+        rate = finite_float(spec.get("rate", 0.5), "rate", -1.5, 1.5)
+        if abs(rate) < 1e-3:
+            rate = 0.5
+        return {
+            "kind": "exp",
+            "amplitude": finite_float(spec.get("amplitude", 0.7), "amplitude", -4.0, 4.0),
+            "rate": rate,
+            "shift": finite_float(spec.get("shift", 0.0), "shift", -3.0, 3.0),
+        }
+    raise ValueError(f"Unsupported function kind: {kind!r}. Allowed: poly, sin, cos, exp, expr")
+
+
 def build_scalar_fn(
     spec: dict[str, Any],
 ) -> tuple[Callable[[float], float], Callable[[float], float], Callable[[float, float], float], str]:
     """Return (f, df, definite_integral(a, b), safe_latex_str) from a validated function spec."""
-    kind = spec.get("kind", "poly")
+    norm_spec = normalize_scalar_fn_spec(spec)
+    kind = norm_spec["kind"]
     if kind == "expr":
-        se = SafeExpression(str(spec.get("expr", "")), allowed_vars=("x", "t"))
+        se = SafeExpression(norm_spec["expr"], allowed_vars=("x", "t"))
         return (
             se.eval1d,
             se.deriv1d,
@@ -114,10 +156,7 @@ def build_scalar_fn(
         )
 
     if kind == "poly":
-        raw_coeffs = spec.get("coeffs", [1.0, -0.5, 0.25])
-        if not isinstance(raw_coeffs, list) or not (1 <= len(raw_coeffs) <= 4):
-            raise ValueError("poly coeffs must be a list of 1..4 numbers [c0, c1, c2, c3]")
-        coeffs = [finite_float(c, f"coeffs[{i}]", -6.0, 6.0) for i, c in enumerate(raw_coeffs)]
+        coeffs = list(norm_spec["coeffs"])
         while len(coeffs) < 4:
             coeffs.append(0.0)
         c0, c1, c2, c3 = coeffs
@@ -146,38 +185,36 @@ def build_scalar_fn(
         tex = " ".join(terms) if terms else "0"
         return f, df, lambda a, b: anti(b) - anti(a), f"f(x) = {tex}"
 
-    amp = finite_float(spec.get("amplitude", 1.2), "amplitude", -4.0, 4.0)
-    freq = finite_float(spec.get("frequency", 1.0), "frequency", 0.25, 4.0)
-    shift = finite_float(spec.get("shift", 1.2), "shift", -3.0, 3.0)
+    amp = norm_spec["amplitude"]
+    shift = norm_spec["shift"]
+    shift_tex = _fmt_shift(shift)
 
     if kind == "sin":
+        freq = norm_spec["frequency"]
         anti_s = lambda x: -(amp / freq) * math.cos(freq * x) + shift * x
         return (
             lambda x: amp * math.sin(freq * x) + shift,
             lambda x: amp * freq * math.cos(freq * x),
             lambda a, b: anti_s(b) - anti_s(a),
-            rf"f(x) = {amp:.2g}\sin({freq:.2g}x) + {shift:.2g}",
+            rf"f(x) = {amp:.2g}\sin({freq:.2g}x){shift_tex}",
         )
     if kind == "cos":
+        freq = norm_spec["frequency"]
         anti_c = lambda x: (amp / freq) * math.sin(freq * x) + shift * x
         return (
             lambda x: amp * math.cos(freq * x) + shift,
             lambda x: -amp * freq * math.sin(freq * x),
             lambda a, b: anti_c(b) - anti_c(a),
-            rf"f(x) = {amp:.2g}\cos({freq:.2g}x) + {shift:.2g}",
+            rf"f(x) = {amp:.2g}\cos({freq:.2g}x){shift_tex}",
         )
-    if kind == "exp":
-        rate = finite_float(spec.get("rate", 0.5), "rate", -1.5, 1.5)
-        if abs(rate) < 1e-3:
-            rate = 0.5
-        anti_e = lambda x: (amp / rate) * math.exp(rate * x) + shift * x
-        return (
-            lambda x: amp * math.exp(rate * x) + shift,
-            lambda x: amp * rate * math.exp(rate * x),
-            lambda a, b: anti_e(b) - anti_e(a),
-            rf"f(x) = {amp:.2g}e^{{{rate:.2g}x}} + {shift:.2g}",
-        )
-    raise ValueError(f"Unsupported function kind: {kind!r}. Allowed: poly, sin, cos, exp, expr")
+    rate = norm_spec["rate"]
+    anti_e = lambda x: (amp / rate) * math.exp(rate * x) + shift * x
+    return (
+        lambda x: amp * math.exp(rate * x) + shift,
+        lambda x: amp * rate * math.exp(rate * x),
+        lambda a, b: anti_e(b) - anti_e(a),
+        rf"f(x) = {amp:.2g}e^{{{rate:.2g}x}}{shift_tex}",
+    )
 
 
 def validate_payload(payload: dict[str, Any]) -> dict[str, Any]:
@@ -192,7 +229,7 @@ def validate_payload(payload: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("params must be an object")
 
     title = sanitize_label(params.get("title"), tid.replace("_", " ").title())
-    badge = sanitize_label(params.get("courseBadge"), "Vitruvian · Custom", max_len=28)
+    badge = sanitize_label(params.get("courseBadge"), "Socrates · Custom", max_len=28)
 
     if tid == "matrix_transform_2d":
         mat = parse_matrix_2x2(params.get("matrix"), "matrix")
@@ -207,9 +244,10 @@ def validate_payload(payload: dict[str, Any]) -> dict[str, Any]:
         v = parse_vec(params.get("v"), "v", dim=2, nonzero=True)
         norm = {"title": title, "courseBadge": badge, "u": u, "v": v}
     elif tid == "derivative_tangent":
-        fn_spec = params.get("fn", {"kind": "poly", "coeffs": [1.0, -1.0, 0.5]})
-        if not isinstance(fn_spec, dict):
+        raw_fn = params.get("fn", {"kind": "poly", "coeffs": [1.0, -1.0, 0.5]})
+        if not isinstance(raw_fn, dict):
             raise ValueError("fn must be an object")
+        fn_spec = normalize_scalar_fn_spec(raw_fn)
         f, df, _, _ = build_scalar_fn(fn_spec)
         x0 = finite_float(params.get("x0", 1.0), "x0", -4.0, 4.0)
         if not (math.isfinite(f(x0)) and math.isfinite(df(x0))):
@@ -219,7 +257,9 @@ def validate_payload(payload: dict[str, Any]) -> dict[str, Any]:
         x_max = finite_float(params.get("xMax", 3.2), "xMax", -1.0, 8.0)
         if x_max - x_min < 1.5:
             raise ValueError("xMax - xMin must be at least 1.5")
-        show_df = bool(params.get("showDerivativeTrace", True))
+        raw_show_df = params.get("showDerivativeTrace", True)
+        if not isinstance(raw_show_df, bool):
+            raise ValueError("showDerivativeTrace must be a boolean")
         norm = {
             "title": title,
             "courseBadge": badge,
@@ -228,12 +268,13 @@ def validate_payload(payload: dict[str, Any]) -> dict[str, Any]:
             "hStart": h_start,
             "xMin": x_min,
             "xMax": x_max,
-            "showDerivativeTrace": show_df,
+            "showDerivativeTrace": raw_show_df,
         }
     elif tid == "riemann_integral":
-        fn_spec = params.get("fn", {"kind": "poly", "coeffs": [0.5, 0.0, 0.45]})
-        if not isinstance(fn_spec, dict):
+        raw_fn = params.get("fn", {"kind": "poly", "coeffs": [0.5, 0.0, 0.45]})
+        if not isinstance(raw_fn, dict):
             raise ValueError("fn must be an object")
+        fn_spec = normalize_scalar_fn_spec(raw_fn)
         build_scalar_fn(fn_spec)
         a = finite_float(params.get("a", 0.2), "a", -6.0, 6.0)
         b = finite_float(params.get("b", 2.2), "b", -5.0, 7.0)

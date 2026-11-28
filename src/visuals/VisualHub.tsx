@@ -1,8 +1,8 @@
 /**
  * Pre-Lecture Visual + Interactive Studio.
  * Displays the professor's prerequisite skeleton (TU/e 2WBB0 Q1 + 5EZA0 Q2),
- * pairs each pre-rendered 3Blue1Brown Manim animation with a real-time interactive lab,
- * and tracks student pre-lecture readiness in localStorage.
+ * pairs each pre-rendered Manim Community animation (3Blue1Brown-inspired style)
+ * with a real-time interactive lab, and tracks student pre-lecture readiness in localStorage.
  */
 import { useEffect, useState } from 'react'
 import type { VisualMode } from './cookbook'
@@ -10,7 +10,7 @@ import { InteractiveLab } from './labs/InteractiveLab'
 import { fetchVisualManifest, type VisualAsset, type VisualManifest, type VisualTrackId } from './types'
 import { VideoStage } from './VideoStage'
 
-const STORAGE_KEY = 'vitruvian.visuals.ready.v1'
+const STORAGE_KEY = 'socrates.visuals.ready.v1'
 
 const TRACK_ORDER: { id: VisualTrackId; badge: string; label: string }[] = [
   { id: 'precalc', badge: '2WBB0 · Q1 Prep', label: 'Pre-Calculus' },

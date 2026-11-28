@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Reproducible Manim Community render pipeline for Vitruvian pre-lecture visual assets.
-# Renders all (or specified) scenes via Docker `manimcommunity/manim:stable` (or local `manim`),
-# optimizes MP4s for instant web playback, extracts poster PNG frames, and rebuilds
-# `public/visuals/manifest.json` with exact measured chapter timestamps.
+# Reproducible Manim Community render pipeline for Socrates pre-lecture visual assets.
+# Renders all (or specified) scenes via Docker (pinned Manim Community v0.22.1 digest)
+# or local `manim`, optimizes MP4s for instant web playback, extracts poster PNG frames,
+# and rebuilds `public/visuals/manifest.json` with exact measured chapter timestamps.
 #
 # Usage:
-#   ./visuals/render.sh                  # render all 6 scenes at 720p30 (-qm)
+#   ./visuals/render.sh                  # render all 7 scenes at 720p30 (-qm)
 #   QUALITY=l ./visuals/render.sh        # fast 480p15 draft preview (-ql)
 #   QUALITY=h ./visuals/render.sh        # full 1080p60 render (-qh)
 #   ./visuals/render.sh calc-derivative-tangent   # render a single scene by id
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 QUALITY="${QUALITY:-m}"
-IMAGE="${MANIM_IMAGE:-manimcommunity/manim:stable}"
+IMAGE="${MANIM_IMAGE:-manimcommunity/manim@sha256:af29da8765a26ab1f9f1d61d401e95d50520753634ed8e343fd5c05283a459e7}"
 FILTER="${1:-all}"
 
 BUILD_DIR="$REPO_ROOT/visuals/.build"
@@ -39,13 +39,15 @@ run_in_manim() {
       -u "$(id -u):$(id -g)" \
       -e "HOME=/tmp" \
       -e "PYTHONPATH=/manim" \
-      -e "VITRUVIAN_TIMINGS_DIR=/manim/visuals/.build/timings" \
-      -v "$REPO_ROOT:/manim" \
+      -e "SOCRATES_TIMINGS_DIR=/manim/visuals/.build/timings" \
+      -v "$REPO_ROOT/visuals:/manim/visuals" \
+      -v "$REPO_ROOT/public/visuals:/manim/public/visuals" \
       -w /manim \
       "$IMAGE" \
       "$@"
   elif command -v manim >/dev/null 2>&1; then
-    PYTHONPATH="$REPO_ROOT" VITRUVIAN_TIMINGS_DIR="$BUILD_DIR/timings" "$@"
+    echo "Warning: Docker daemon unavailable; running local manim without container isolation." >&2
+    (cd "$REPO_ROOT" && PYTHONPATH="$REPO_ROOT" SOCRATES_TIMINGS_DIR="$BUILD_DIR/timings" "$@")
   else
     echo "Error: neither Docker nor local manim is available." >&2
     exit 1

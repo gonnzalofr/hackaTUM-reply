@@ -184,13 +184,45 @@ def _eval_node(node: ast.AST, env: dict[str, float]) -> float:
     return math.nan
 
 
+_LATEX_FUNC_NAMES: dict[str, str] = {
+    "sin": r"\sin",
+    "cos": r"\cos",
+    "tan": r"\tan",
+    "asin": r"\arcsin",
+    "acos": r"\arccos",
+    "atan": r"\arctan",
+    "sinh": r"\sinh",
+    "cosh": r"\cosh",
+    "tanh": r"\tanh",
+}
+
+
+def _fmt_latex_num(val: float) -> str:
+    """Format finite floats for LaTeX without emitting raw scientific notation like 1e-05."""
+    if abs(val) < 1e-12:
+        return "0"
+    if abs(val - round(val)) < 1e-9 and abs(val) < 1e6:
+        return str(int(round(val)))
+    if 1e-4 <= abs(val) < 1e4:
+        return f"{val:.4f}".rstrip("0").rstrip(".")
+    mant_str, exp_str = f"{val:.3e}".split("e")
+    exp_int = int(exp_str)
+    mant_clean = f"{float(mant_str):.3f}".rstrip("0").rstrip(".")
+    if mant_clean == "1":
+        return rf"10^{{{exp_int}}}"
+    if mant_clean == "-1":
+        return rf"-10^{{{exp_int}}}"
+    return rf"{mant_clean}\times 10^{{{exp_int}}}"
+
+
 def _ast_to_latex(node: ast.AST, parent_prec: int = 0) -> str:
     """Emit safe LaTeX strictly from validated AST nodes (never interpolates raw text)."""
     if isinstance(node, ast.Expression):
         return _ast_to_latex(node.body, 0)
     if isinstance(node, ast.Constant):
         val = float(node.value)  # type: ignore[arg-type]
-        return f"{int(val)}" if abs(val - round(val)) < 1e-9 else f"{val:.3g}"
+        s = _fmt_latex_num(val)
+        return f"({s})" if val < 0 and parent_prec >= 2 else s
     if isinstance(node, ast.Name):
         if node.id == "pi":
             return r"\pi"
@@ -199,10 +231,14 @@ def _ast_to_latex(node: ast.AST, parent_prec: int = 0) -> str:
         return node.id
     if isinstance(node, ast.UnaryOp):
         inner = _ast_to_latex(node.operand, 3)
-        return inner if isinstance(node.op, ast.UAdd) else f"-{inner}"
+        if isinstance(node.op, ast.UAdd):
+            return inner
+        s = f"-{inner}"
+        return f"({s})" if parent_prec >= 2 else s
     if isinstance(node, ast.BinOp):
         if isinstance(node.op, ast.Add):
-            s = f"{_ast_to_latex(node.left, 1)} + {_ast_to_latex(node.right, 1)}"
+            r_prec = 2 if isinstance(node.right, ast.UnaryOp) else 1
+            s = f"{_ast_to_latex(node.left, 1)} + {_ast_to_latex(node.right, r_prec)}"
             return f"({s})" if parent_prec > 1 else s
         if isinstance(node.op, ast.Sub):
             s = f"{_ast_to_latex(node.left, 1)} - {_ast_to_latex(node.right, 2)}"
@@ -214,11 +250,13 @@ def _ast_to_latex(node: ast.AST, parent_prec: int = 0) -> str:
             s = f"{l_tex}{sep}{r_tex}"
             return f"({s})" if parent_prec > 2 else s
         if isinstance(node.op, ast.Div):
-            return rf"\frac{{{_ast_to_latex(node.left, 0)}}}{{{_ast_to_latex(node.right, 0)}}}"
-        # Pow
+            frac = rf"\frac{{{_ast_to_latex(node.left, 0)}}}{{{_ast_to_latex(node.right, 0)}}}"
+            return rf"\left({frac}\right)" if parent_prec >= 4 else frac
+        # Pow: parent_prec=4 wraps unary bases like (-x)^2 and nested bases like (x^2)^3
         base = _ast_to_latex(node.left, 4)
         exp = _ast_to_latex(node.right, 0)
-        return rf"{base}^{{{exp}}}"
+        s = rf"{base}^{{{exp}}}"
+        return f"({s})" if parent_prec >= 4 else s
     if isinstance(node, ast.Call):
         name = node.func.id  # type: ignore[attr-defined]
         inner = _ast_to_latex(node.args[0], 0)
@@ -227,12 +265,14 @@ def _ast_to_latex(node: ast.AST, parent_prec: int = 0) -> str:
         if name == "abs":
             return rf"\left|{inner}\right|"
         if name == "exp":
-            return rf"e^{{{inner}}}"
+            s = rf"e^{{{inner}}}"
+            return f"({s})" if parent_prec >= 4 else s
         if name in ("ln", "log"):
             return rf"\ln({inner})"
         if name == "log10":
             return rf"\log_{{10}}({inner})"
-        return rf"\{name}({inner})"
+        cmd = _LATEX_FUNC_NAMES.get(name, rf"\operatorname{{{name}}}")
+        return rf"{cmd}({inner})"
     return ""
 
 

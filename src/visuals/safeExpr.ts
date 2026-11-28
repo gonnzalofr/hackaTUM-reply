@@ -112,12 +112,12 @@ function parseTokens(tokens: Token[], allowedVars: Set<string>): ExprNode {
 
   function parseAdd(depth: number): ExprNode {
     if (depth > MAX_DEPTH) throw new Error('Expression nesting too deep.')
-    let left = parseMul(depth + 1)
+    let left = parseMul(depth)
     while (true) {
       const t = peek()
       if (t?.kind === 'op' && (t.op === '+' || t.op === '-')) {
         pos++
-        const right = parseMul(depth + 1)
+        const right = parseMul(depth)
         left = { type: 'bin', op: t.op, left, right }
       } else {
         break
@@ -127,12 +127,12 @@ function parseTokens(tokens: Token[], allowedVars: Set<string>): ExprNode {
   }
 
   function parseMul(depth: number): ExprNode {
-    let left = parseUnary(depth + 1)
+    let left = parseUnary(depth)
     while (true) {
       const t = peek()
       if (t?.kind === 'op' && (t.op === '*' || t.op === '/')) {
         pos++
-        const right = parseUnary(depth + 1)
+        const right = parseUnary(depth)
         left = { type: 'bin', op: t.op, left, right }
       } else {
         break
@@ -142,6 +142,7 @@ function parseTokens(tokens: Token[], allowedVars: Set<string>): ExprNode {
   }
 
   function parseUnary(depth: number): ExprNode {
+    if (depth > MAX_DEPTH) throw new Error('Expression nesting too deep.')
     const t = peek()
     if (t?.kind === 'op' && t.op === '+') {
       pos++
@@ -151,11 +152,11 @@ function parseTokens(tokens: Token[], allowedVars: Set<string>): ExprNode {
       pos++
       return { type: 'neg', arg: parseUnary(depth + 1) }
     }
-    return parsePow(depth + 1)
+    return parsePow(depth)
   }
 
   function parsePow(depth: number): ExprNode {
-    const base = parsePrimary(depth + 1)
+    const base = parsePrimary(depth)
     const t = peek()
     if (t?.kind === 'op' && t.op === '^') {
       pos++
@@ -164,6 +165,9 @@ function parseTokens(tokens: Token[], allowedVars: Set<string>): ExprNode {
         throw new Error('Nested exponents are disallowed.')
       }
       if (exp.type === 'num' && Math.abs(exp.val) > MAX_EXP) {
+        throw new Error(`Exponent must be <= ${MAX_EXP}.`)
+      }
+      if (exp.type === 'neg' && exp.arg.type === 'num' && Math.abs(exp.arg.val) > MAX_EXP) {
         throw new Error(`Exponent must be <= ${MAX_EXP}.`)
       }
       return { type: 'bin', op: '^', left: base, right: exp }

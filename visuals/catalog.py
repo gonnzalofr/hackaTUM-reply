@@ -1,4 +1,4 @@
-"""Visual asset catalog & manifest builder for Vitruvian pre-lecture readiness.
+"""Visual asset catalog & manifest builder for Socrates pre-lecture readiness.
 
 Maps each Manim scene to the TU/e Yr1 Q1 (2WBB0 Calculus Variant 2) and
 Yr1 Q2 (5EZA0 Math 1) prerequisite skeleton, merges exact chapter timings

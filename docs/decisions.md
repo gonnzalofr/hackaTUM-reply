@@ -2,6 +2,12 @@
 
 Newest first. One entry per decision: what, why, and who decided. Open questions are at the bottom until they are decided.
 
+## 2026-11-28: Visual + Interactive pre-lecture studio (Gonzalo)
+
+- **Added the Visual + Interactive track** (`visuals/`, `public/visuals/`, `src/visuals/`, `docs/visual-cookbook.md`): 7 pre-rendered Manim Community clips (3Blue1Brown-inspired style, Computer Modern typography) paired with 7 interactive 2D/3D browser labs and a headless prototype CLI (`visuals/render_template.py`) for 14 parameterized templates.
+- **Default `/` tab stays `Teach Kai (Socratic)`** so the pinned demo journey remains the landing view; `#visuals` (or the header tab toggle) switches to the Pre-Lecture Visual Studio with browser back/forward support.
+- **Dynamic template rendering stays CLI-only for now:** `visuals/render_template.py` writes to `public/visuals/generated/` for local preview and is not yet wired to `server/`; serving dynamic renders in production is a follow-up once hosting/S3 lands.
+
 ## 2026-11-28: renamed to Socrates
 
 - **The app is called "Socrates"** (replaces "Vitruvian"). Teach Kai stays the concept; Kai stays the classmate's name. The entry below keeps "Vitruvian" as history.
