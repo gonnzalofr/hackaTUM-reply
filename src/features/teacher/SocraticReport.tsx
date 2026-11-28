@@ -1,6 +1,6 @@
 /**
  * The professor's Socratic report: class-level results on the lecture's foundational questions, a drill-down per
- * question (how the answers split, the most common misconception, what happened after a wrong answer, quality flags)
+ * question (how the answers split, the most common misconception, what happened after a wrong answer)
  * and an on-demand suggestion for adapting the lecture. Class level only: no student is ever named.
  * Data: GET /api/lectures/:id/socratic-report, POST .../questions/:questionId/suggestion (server/socratic/report.ts).
  */
@@ -279,29 +279,6 @@ function QuestionDetail({ lectureId, q, topic, onClose }: { lectureId: string; q
                 {pct(q.afterWrong.resolved)} fixed it in the follow-ups · {pct(q.afterWrong.revealed)} needed the answer after 3 follow-ups
                 {q.afterWrong.inProgress > 0 ? ` · ${pct(q.afterWrong.inProgress)} still working on it` : ''}
               </p>
-            </div>
-          )}
-
-          {q.flags.length > 0 && (
-            <div className="space-y-1">
-              <h4 className="text-sm font-semibold">About the question itself</h4>
-              <ul className="list-disc space-y-0.5 pl-5 text-sm text-slate-700">
-                {q.flags.map((f, i) => (
-                  <li key={i}>
-                    {f.kind === 'too_easy' && `Almost everyone got it right (${pct(f.correctRate)}): it tells you little about the class.`}
-                    {f.kind === 'unused_option' && (
-                      <>
-                        Nobody chose <Inline>{f.label}</Inline>: it may not be a misconception your students hold.
-                      </>
-                    )}
-                    {f.kind === 'ambiguous' && (
-                      <>
-                        Strong students chose <Inline>{f.label}</Inline> more often than the correct answer ({pct(f.topGroupShare)} vs {pct(f.topGroupCorrect)}): check the wording and the key.
-                      </>
-                    )}
-                  </li>
-                ))}
-              </ul>
             </div>
           )}
 

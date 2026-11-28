@@ -8,10 +8,9 @@
  *   - First try only for accuracy: each student's first answer to a foundational question; follow-ups are separate.
  *   - Engagement is ESTIMATED FROM ANSWER ACCURACY, not emotions: "struggled" = the accuracy-based engagement
  *     estimate (85% sweet spot) reached moderate/high frustration; "found it easy" = every first try on the topic right.
- *   - Question-quality flags for the professor (item analysis): unused wrong options, too-easy questions, and
- *     questions where strong students prefer a wrong option (possibly ambiguous, or a wrong key).
+ *   - Question-quality flags (item analysis) are left for later: docs/socratic-to-revise.md, "Later".
  */
-import type { QualityFlag, QuestionStats, SocraticReport, TopicStats, OptionShare } from '../../shared/modes/socratic'
+import type { QuestionStats, SocraticReport, TopicStats, OptionShare } from '../../shared/modes/socratic'
 import type { AnswerRow } from '../db/ports'
 import { engagementFrom } from './engagement'
 import type { Mcq } from './followup'
@@ -21,13 +20,11 @@ import type { PrerequisiteLesson } from './lesson'
 export const MIN_GROUP = 3
 /** Below this many answers, a question is marked "few answers" in rankings. */
 export const FEW_ANSWERS = 5
-/** Quality flags need at least this many answers to mean anything. */
-export const QUALITY_MIN_ANSWERS = 10
 /** Follow-ups after a wrong foundational answer before the tutor reveals the answer (the mode's MAX_FOLLOWUPS). */
 export const FOLLOWUP_CAP = 3
 
 // ── Output: the shared contract (shared/modes/socratic.ts), also used by the teacher screen ──
-export type { OptionShare, QualityFlag, QuestionStats, SocraticReport, TopicStats } from '../../shared/modes/socratic'
+export type { OptionShare, QuestionStats, SocraticReport, TopicStats } from '../../shared/modes/socratic'
 
 // ── Input ───────────────────────────────────────────────────────────────────
 
@@ -144,7 +141,7 @@ export function buildSocraticReport(input: {
     const n = answers.length
     const hidden = n < MIN_GROUP
     const base = { questionId: q.id, nodeId, stem: q.stem, answered: n, hidden, fewAnswers: n < FEW_ANSWERS }
-    if (hidden) return { ...base, correctRate: null, options: null, dontKnowShare: null, topMisconception: null, afterWrong: null, flags: [] }
+    if (hidden) return { ...base, correctRate: null, options: null, dontKnowShare: null, topMisconception: null, afterWrong: null }
 
     const picks = new Map<string, number>() // optionId -> count
     let dontKnow = 0
@@ -156,7 +153,6 @@ export function buildSocraticReport(input: {
       const opt = q.options.find((o) => o.text === a.pickedLabel)
       if (opt) picks.set(opt.id, (picks.get(opt.id) ?? 0) + 1)
     }
-    const correctOpt = q.options.find((o) => o.correct)!
     const correctCount = answers.filter((a) => a.row.correct === true).length
     const options: OptionShare[] = q.options.map((o) => ({
       optionId: o.id,
@@ -188,27 +184,7 @@ export function buildSocraticReport(input: {
         ? { wrong: wrong.length, resolved: resolved / wrong.length, revealed: revealed / wrong.length, inProgress: (wrong.length - resolved - revealed) / wrong.length }
         : null
 
-    // Quality flags
-    const flags: QualityFlag[] = []
-    if (n >= QUALITY_MIN_ANSWERS) {
-      const correctRate = correctCount / n
-      if (correctRate >= 0.9) flags.push({ kind: 'too_easy', correctRate })
-      for (const o of q.options) if (!o.correct && (picks.get(o.id) ?? 0) === 0) flags.push({ kind: 'unused_option', optionId: o.id, label: o.text })
-      // Strong students = those at or above the median of their first-try accuracy on the OTHER questions.
-      const others = answers.map((a) => ({ a, r: studentRate(a.row.studentId, q.id) })).filter((x) => x.r !== null) as Array<{ a: SocraticAnswer; r: number }>
-      const cut = median(others.map((x) => x.r))
-      const top = cut === null ? [] : others.filter((x) => x.r >= cut).map((x) => x.a)
-      if (top.length >= FEW_ANSWERS) {
-        const topCorrect = top.filter((a) => a.pickedLabel === correctOpt.text).length
-        for (const o of q.options) {
-          if (o.correct) continue
-          const c = top.filter((a) => a.pickedLabel === o.text).length
-          if (c > topCorrect) flags.push({ kind: 'ambiguous', optionId: o.id, label: o.text, topGroupShare: c / top.length, topGroupCorrect: topCorrect / top.length })
-        }
-      }
-    }
-
-    return { ...base, correctRate: correctCount / n, options, dontKnowShare: dontKnow / n, topMisconception, afterWrong, flags }
+    return { ...base, correctRate: correctCount / n, options, dontKnowShare: dontKnow / n, topMisconception, afterWrong }
   })
 
   // Topics

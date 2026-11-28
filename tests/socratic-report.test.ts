@@ -99,32 +99,6 @@ describe('the professor report: statistics', () => {
   })
 })
 
-describe('the professor report: question-quality flags', () => {
-  it('flags an unused wrong option, a too-easy question and strong students preferring a wrong option', () => {
-    const answers: AnswerRow[] = []
-    for (let i = 0; i < 12; i++) {
-      const s = `q${i}`
-      // fg-2: 11 of 12 right (too easy); its option C is never chosen (unused)
-      answers.push(ans(s, fg2, i === 0 ? 'A' : 'B', i !== 0))
-      // fg-3: the 6 strongest students (by fg-2 and fg-1) pick A (wrong) more often than C (right)
-      const strong = i >= 6
-      answers.push(ans(s, fg1, strong ? 'C' : 'B', strong))
-      answers.push(ans(s, fg3, strong ? (i < 10 ? 'A' : 'C') : i % 2 ? 'C' : 'B', strong ? i >= 10 : i % 2 === 1))
-    }
-    const r = build(answers, 12)
-    const q2 = r.questions.find((q) => q.questionId === 'fg-2')!
-    expect(q2.flags).toContainEqual(expect.objectContaining({ kind: 'too_easy' }))
-    expect(q2.flags).toContainEqual(expect.objectContaining({ kind: 'unused_option', optionId: 'C' }))
-    const q3 = r.questions.find((q) => q.questionId === 'fg-3')!
-    expect(q3.flags).toContainEqual(expect.objectContaining({ kind: 'ambiguous', optionId: 'A' }))
-  })
-
-  it('raises no flags on fewer than 10 answers', () => {
-    const answers = Array.from({ length: 5 }, (_, i) => ans(`p${i}`, fg2, 'B', true))
-    expect(build(answers, 5).questions.find((q) => q.questionId === 'fg-2')!.flags).toEqual([])
-  })
-})
-
 describe('the simulated demo class', () => {
   const lessons = precalcDemoLessons
   const nodes = lessons.map((l) => ({ id: l.conceptId, title: l.name }))
@@ -141,10 +115,6 @@ describe('the simulated demo class', () => {
     expect(r.firstTry.classAverage!).toBeLessThan(0.8)
     for (const q of r.questions) for (const o of q.options ?? []) expect(o.share >= 0 && o.share <= 1).toBe(true)
     expect(r.hardest).toHaveLength(5)
-  })
-
-  it('shows the quality flag the demo is built to show: nobody splits f over the sum in fg-1', () => {
-    expect(r.questions.find((q) => q.questionId === 'fg-1')!.flags).toContainEqual(expect.objectContaining({ kind: 'unused_option', optionId: 'D' }))
   })
 })
 

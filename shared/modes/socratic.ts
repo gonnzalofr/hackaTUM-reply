@@ -66,11 +66,6 @@ export interface OptionShare {
   share: number
 }
 
-export type QualityFlag =
-  | { kind: 'unused_option'; optionId: string; label: string }
-  | { kind: 'too_easy'; correctRate: number }
-  | { kind: 'ambiguous'; optionId: string; label: string; topGroupShare: number; topGroupCorrect: number }
-
 export interface QuestionStats {
   questionId: string
   nodeId: string
@@ -87,7 +82,6 @@ export interface QuestionStats {
   topMisconception: { id: string; belief: string; correction: string; share: number } | null
   /** What happened to the students who got it wrong on the first try. */
   afterWrong: { wrong: number; resolved: number; revealed: number; inProgress: number } | null
-  flags: QualityFlag[]
 }
 
 export interface TopicStats {
