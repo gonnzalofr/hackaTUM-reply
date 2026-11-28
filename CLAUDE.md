@@ -15,16 +15,16 @@ Brief: https://studentclash.reply.com/challenges/AI_on_Campus_DE.html. Reply's d
 
 ## Current state (Saturday 2026-11-28, evening)
 - **The code in `src/`, `server/` and `tests/` is still the Teach Kai prototype** (GAD, Kai). The Phase 0 skeleton PR replaces it as a whole; do not build new features on it. Commands marked "after Phase 0" below do not work yet. Until then the prototype's own rules hold:
-  - Run: `pnpm install`, `cp .env.example .env` (`DEMO_MODE=true` by default, no AWS needed), `pnpm dev`. Live AI: `DEMO_MODE=false` plus AWS keys. **The prototype's live path still calls the denied Mantle endpoint with `anthropic.claude-opus-5-5`** (`server/llm.ts:21`, `server/env.ts:24`, `.env.example`), so on Reply's account it always falls back to the offline grader; the switch to `AnthropicBedrock` + Haiku 5.5 happens in the Phase 0 skeleton PR ([phase 0](docs/phases/phase-0-foundation/README.md)).
+  - Run: `pnpm install`, `cp .env.example .env` (`DEMO_MODE=true` by default, no AWS needed), `pnpm dev`. Live AI: `DEMO_MODE=false` plus AWS keys. Teach Kai and Socratic use `AnthropicBedrock` with EU Haiku 5.5, configured by `BEDROCK_MODEL`.
   - `/` opens `Teach Kai (Socratic)` (`#socratic`); `#visuals` opens the Pre-Lecture Visual Studio.
   - `src/mocks/questions.ts` and `src/mocks/graph.ts` are server-only (they hold the answers); the UI gets `PublicQuestion`s from `GET /api/questions` and the stripped `PublicKnowledgeGraph` from `GET /api/graph`.
   - Shared types live in `src/types/contracts.ts` (and `src/types/knowledgeGraph.ts`).
   - Never send key-claim texts, misconception corrections, probes or non-planted misconception texts to the client. Checks: a grep of `dist/` for a claim text after `pnpm build`, and `tests/knowledgeGraph.test.ts`.
   - Learner progress lives in `localStorage` (`useLearnerState`); wrap every storage access in try/catch.
   - Owners of the prototype files until Phase 0: the collaborator for `src/lib/learning.ts`, `src/lib/knowledgeGraph.ts`, `src/types/knowledgeGraph.ts` and `src/mocks/*`; Gonzalo for the visual studio (`visuals/`, `public/visuals/`, `src/visuals/`, `tests/visuals.test.ts`, [`docs/agent-harness/visual/cookbook.md`](docs/agent-harness/visual/cookbook.md)).
-  - **The Socratic follow-up prototype (PR #27)** lives in `server/socratic/` (engagement, digression, follow-up, explain; `lesson.ts`, `examples/`) with tests `tests/socratic-*.test.ts`. It already calls `AnthropicBedrock` with Haiku 5.5 through `SOCRATIC_MODEL` (`.env.example`, `server/env.ts`), separate from the Mantle path above. Owned by the Socratic owner (Bart) until Phase 0 replaces or absorbs it; its design is proposed, not adopted ([Socratic mode](docs/agent-harness/socratic/README.md), [decision](docs/decisions.md), preliminary thresholds in [`docs/socratic-to-revise.md`](docs/socratic-to-revise.md)).
+  - **The Socratic follow-up prototype (PR #27)** lives in `server/socratic/` (engagement, digression, follow-up, explain; `lesson.ts`, `examples/`) with tests `tests/socratic-*.test.ts`. Bartolome (Bartolome978) owns `server/socratic/`. Its code and Teach Kai share the `AnthropicBedrock` + EU Haiku 5.5 model path ([Socratic mode](docs/agent-harness/socratic/README.md), [decision](docs/decisions.md)).
   - Every model failure degrades to the offline grader (`source: "fallback"`). Do not delete `DEMO_MODE` or the fallback outside the skeleton PR.
-- **Model: Claude Haiku 5.5** (`eu.anthropic.claude-haiku-5-5`) through the `AnthropicBedrock` client on `bedrock-runtime`, `eu-west-1`. It is the only Claude model Reply's account allows; the Mantle endpoint is denied ([probe](docs/phases/phase-0-foundation/README.md#aws-access-and-models-probe-saturday-1700)).
+- **AI client and model: `AnthropicBedrock` with Claude Haiku 5.5** (`eu.anthropic.claude-haiku-5-5`) through Bedrock Runtime, `eu-west-1`, for every AI path. There is no Mantle or Opus usage.
 
 ## What Vitruvian is
 Vitruvian is a web app for universities, used by individual teachers: the teacher uploads a lecture's material and agrees a short roadmap with an AI, and every student works through that roadmap before the lecture (visual explanations, Socratic questions) and practises on past exams afterwards. The goal is that all students arrive at the lecture prepared and understanding the ideas intuitively. One cloud agent, steered by a per-session mode, does the tutoring; the demo course is a pre-calculus introduction.
@@ -66,7 +66,7 @@ Who owns every other folder: [`docs/roles.md`](docs/roles.md). Stay inside your 
 From Bart's PR #12; Reply's deck itself confirms the region, small/mid instances, no GPUs and no secrets in Git.
 - **Region `eu-west-1` only.** The team's services only work there (default `AWS_REGION` in `server/env.ts`).
 - **Prefix everything you create with `team18-`**, especially global names: IAM roles and policies, S3 buckets, CloudFront.
-- **Bedrock is EU only.** Use EU routing: on `bedrock-runtime`, use the `eu.` inference profiles (e.g. `eu.amazon.nova-lite-v1:0`). Our Mantle client in `eu-west-1` takes `anthropic.claude-*` IDs. *(Superseded by the 17:00 probe: Mantle is denied; use `AnthropicBedrock` with `eu.anthropic.claude-haiku-5-5`.)*
+- **Bedrock is EU only.** Use EU routing: on `bedrock-runtime`, use the `eu.` inference profiles (e.g. `eu.amazon.nova-lite-v1:0`). Claude requests use `AnthropicBedrock` with `eu.anthropic.claude-haiku-5-5`.
 - **Small and mid-size instances only** (EC2, SageMaker, RDS), no GPUs. Databases: RDS MySQL, MariaDB or PostgreSQL.
 - **Stop or delete what you don't use.** Access ends with the event and the accounts are wiped, so keep all code in our Git repo.
 - **Never commit secrets** (access keys, passwords), not even to a private repo.

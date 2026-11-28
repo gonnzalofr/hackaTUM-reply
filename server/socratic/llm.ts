@@ -9,7 +9,7 @@
  * - generateMcqLive: writes a new follow-up question attacking the student's misconception.
  * All use structured output and throw on failure; the pipeline fails closed.
  *
- * Model: env.socraticModel (SOCRATIC_MODEL, default eu.anthropic.claude-haiku-5-5), the only Claude
+ * Model: env.model (BEDROCK_MODEL, default eu.anthropic.claude-haiku-5-5), the only Claude
  * model the event account allows (docs/decisions.md). Haiku 5.5 thinks by default and thinking counts
  * toward max_tokens, so every call sets an effort and leaves generous headroom.
  * Every piece of text that can come from the student or from a generated question is escaped
@@ -46,7 +46,7 @@ async function structured<S extends z.ZodType>(
   assertLive()
   const res = await getClient().messages.parse(
     {
-      model: env.socraticModel,
+      model: env.model,
       max_tokens: opts.maxTokens,
       system,
       output_config: { format: zodOutputFormat(schema), effort: opts.effort },

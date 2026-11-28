@@ -1,5 +1,5 @@
 /**
- * Live grading via Claude on Amazon Bedrock (Mantle endpoint, official Anthropic SDK).
+ * Live grading via Claude Haiku 5.5 on Amazon Bedrock.
  * OWNER: Teammate C.
  *
  * Frame: the student is teaching Kai, a confused AI classmate. One call does two jobs:
@@ -8,17 +8,17 @@
  * Scoring, Kai's belief status, follow-up policy and leak checks are done in code
  * (server/assess.ts). Output is schema-constrained + Zod-validated.
  */
-import { AnthropicBedrockMantle } from '@anthropic-ai/bedrock-sdk'
+import { AnthropicBedrock } from '@anthropic-ai/bedrock-sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
 import type { Question, Turn } from '../src/types/contracts'
 import { env } from './env'
 import type { RawGrade } from './heuristic'
 
-let client: AnthropicBedrockMantle | null = null
-function getClient(): AnthropicBedrockMantle {
+let client: AnthropicBedrock | null = null
+function getClient(): AnthropicBedrock {
   // Credentials: AWS default chain (env vars, ~/.aws profile, instance role).
-  client ??= new AnthropicBedrockMantle({ awsRegion: env.awsRegion })
+  client ??= new AnthropicBedrock({ awsRegion: env.awsRegion })
   return client
 }
 
