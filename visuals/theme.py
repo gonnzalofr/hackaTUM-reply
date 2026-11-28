@@ -182,10 +182,12 @@ def make_colored_matrix_2x2(
     label: str = "A",
     font_size: int = 34,
 ) -> VGroup:
-    """Iconic 3B1B Essence-of-Linear-Algebra matrix: column 1 in teal (i-hat), column 2 in coral (j-hat)."""
+    """3Blue1Brown-inspired 2x2 matrix: column 1 in teal (i-hat), column 2 in coral (j-hat)."""
+    from visuals.templates.safe_expr import fmt_tex_num
+
     lhs = MathTex(rf"{label} =", font_size=font_size, color=TEXT_LIGHT)
     mat = Matrix(
-        [[f"{a:.2g}", f"{b:.2g}"], [f"{c:.2g}", f"{d:.2g}"]],
+        [[fmt_tex_num(a), fmt_tex_num(b)], [fmt_tex_num(c), fmt_tex_num(d)]],
         h_buff=1.15,
         v_buff=0.72,
         bracket_h_buff=0.16,

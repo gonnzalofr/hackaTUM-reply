@@ -16,7 +16,7 @@ from typing import Callable
 
 MAX_EXPR_LEN = 100
 MAX_AST_NODES = 42
-MAX_AST_DEPTH = 8
+MAX_AST_DEPTH = 10
 MAX_EXPONENT = 8.0
 MAX_ABS_VALUE = 1e6
 
@@ -90,7 +90,7 @@ def _validate_ast(node: ast.AST, allowed_vars: set[str], depth: int = 0) -> int:
         raise SafeExpressionError(f"Expression nesting depth exceeds limit ({MAX_AST_DEPTH})")
 
     if isinstance(node, ast.Expression):
-        return 1 + _validate_ast(node.body, allowed_vars, depth + 1)
+        return 1 + _validate_ast(node.body, allowed_vars, depth)
 
     if isinstance(node, ast.Constant):
         if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
@@ -114,14 +114,34 @@ def _validate_ast(node: ast.AST, allowed_vars: set[str], depth: int = 0) -> int:
         if not isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow)):
             raise SafeExpressionError("Unsupported binary operator")
         if isinstance(node.op, ast.Pow):
-            # Prevent huge literal exponents (e.g. 9**9**9)
-            if isinstance(node.right, ast.BinOp) and isinstance(node.right.op, ast.Pow):
+            # Prevent nested exponents (e.g. 9**9**9, x**-2**3) and huge literal exponents (e.g. x**-9)
+            rhs = node.right
+            while isinstance(rhs, ast.UnaryOp) and isinstance(rhs.op, (ast.UAdd, ast.USub)):
+                rhs = rhs.operand
+            if isinstance(rhs, ast.BinOp) and isinstance(rhs.op, ast.Pow):
                 raise SafeExpressionError("Nested exponents are disallowed")
-            if isinstance(node.right, ast.Constant) and isinstance(node.right.value, (int, float)):
-                if abs(float(node.right.value)) > MAX_EXPONENT:
+            if isinstance(rhs, ast.Constant) and isinstance(rhs.value, (int, float)) and not isinstance(rhs.value, bool):
+                if abs(float(rhs.value)) > MAX_EXPONENT:
                     raise SafeExpressionError(f"Exponent magnitude must be <= {MAX_EXPONENT}")
-        left_n = _validate_ast(node.left, allowed_vars, depth + 1)
-        right_n = _validate_ast(node.right, allowed_vars, depth + 1)
+            left_n = _validate_ast(node.left, allowed_vars, depth + 1)
+            right_n = _validate_ast(node.right, allowed_vars, depth + 1)
+            return 1 + left_n + right_n
+        # Match TypeScript parser: flat left-associative + / - / * / / chains do not increase nesting depth
+        is_add = isinstance(node.op, (ast.Add, ast.Sub))
+        left_same_or_higher = isinstance(node.left, ast.BinOp) and (
+            isinstance(node.left.op, (ast.Add, ast.Sub, ast.Mult, ast.Div))
+            if is_add
+            else isinstance(node.left.op, (ast.Mult, ast.Div))
+        )
+        right_higher = (
+            is_add
+            and isinstance(node.right, ast.BinOp)
+            and isinstance(node.right.op, (ast.Mult, ast.Div))
+        )
+        left_depth = depth if left_same_or_higher else depth + 1
+        right_depth = depth if right_higher else depth + 1
+        left_n = _validate_ast(node.left, allowed_vars, left_depth)
+        right_n = _validate_ast(node.right, allowed_vars, right_depth)
         return 1 + left_n + right_n
 
     if isinstance(node, ast.Call):
@@ -195,6 +215,29 @@ _LATEX_FUNC_NAMES: dict[str, str] = {
     "cosh": r"\cosh",
     "tanh": r"\tanh",
 }
+
+
+def fmt_tex_num(val: float, sig: int = 2) -> str:
+    """Format finite floats for MathTex without raw scientific notation like 1e-05 or 1.2e+02."""
+    if not math.isfinite(val):
+        return r"\text{undef}"
+    if abs(val) < 1e-12:
+        return "0"
+    if abs(val - round(val)) < 1e-9 and abs(val) < 1e6:
+        return str(int(round(val)))
+    if 1e-4 <= abs(val) < 1e4:
+        s = f"{val:.{sig}g}"
+        if "e" not in s and "E" not in s:
+            return s
+        return f"{val:.{sig}f}".rstrip("0").rstrip(".")
+    mant_str, exp_str = f"{val:.{sig}e}".split("e")
+    exp_int = int(exp_str)
+    mant_clean = f"{float(mant_str):.{sig}f}".rstrip("0").rstrip(".")
+    if mant_clean == "1":
+        return rf"10^{{{exp_int}}}"
+    if mant_clean == "-1":
+        return rf"-10^{{{exp_int}}}"
+    return rf"{mant_clean}\times 10^{{{exp_int}}}"
 
 
 def _fmt_latex_num(val: float) -> str:

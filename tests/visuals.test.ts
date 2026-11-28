@@ -304,6 +304,9 @@ describe('browser safe math evaluator & 3x3 planes solver', () => {
       { expr: 'exp(-(x^2+y^2))', vars: ['x', 'y'], x: 0, y: 0, expected: 1 },
       { expr: 'sin(sqrt(x^2+y^2))', vars: ['x', 'y'], x: 3, y: 4, expected: Math.sin(5) },
       { expr: 'sin(3*sqrt(x^2+y^2))/(1+x^2+y^2)', vars: ['x', 'y'], x: 0, y: 0, expected: 0 },
+      { expr: '1e-3*x^2', vars: ['x'], x: 10, y: 0, expected: 0.1 },
+      { expr: '2.5E+1 + 1e-2*x', vars: ['x'], x: 50, y: 0, expected: 25.5 },
+      { expr: 'x+x+x+x+x+x+x+x+x+x', vars: ['x'], x: 2, y: 0, expected: 20 },
     ]
     for (const c of nestedCases) {
       const parsed = compileSafeExpr(c.expr, c.vars)
@@ -316,6 +319,9 @@ describe('browser safe math evaluator & 3x3 planes solver', () => {
     expect(() => compileSafeExpr('__proto__', ['x'])).toThrow()
     expect(() => compileSafeExpr('alert(1)', ['x'])).toThrow()
     expect(() => compileSafeExpr('9^9^9', ['x'])).toThrow()
+    expect(() => compileSafeExpr('x^-9', ['x'])).toThrow()
+    expect(() => compileSafeExpr('x^-2^3', ['x'])).toThrow()
+    expect(() => compileSafeExpr('1e5*x', ['x'])).toThrow()
     expect(() => compileSafeExpr('x; process.exit(1)', ['x'])).toThrow()
     expect(() => compileSafeExpr('sin(z)', ['x', 'y'])).toThrow()
   })
