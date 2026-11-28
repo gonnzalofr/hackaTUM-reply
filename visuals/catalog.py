@@ -17,6 +17,147 @@ PUBLIC_DIR = ROOT / "public" / "visuals"
 
 CATALOG: list[dict[str, Any]] = [
     {
+        "id": "precalc-functions-and-graphs",
+        "sceneFile": "visuals/scenes/precalc_functions_graphs.py",
+        "sceneClass": "PrecalcFunctionsGraphs",
+        "title": "Functions & Graphs: Input Machine to Curve",
+        "shortTitle": "Functions & Graphs",
+        "trackId": "precalc",
+        "trackName": "Pre-Calculus Foundations",
+        "courseCode": "Pre-Calc",
+        "courseName": "Pre-Calculus: Preparing for Calculus",
+        "term": "Pre-Lec · 1",
+        "lectureTarget": "Before Lecture 1 (Functions, Graphs & Slope Intuition)",
+        "renderType": "2D Manim",
+        "interactiveLab": "function-machine",
+        "prerequisites": [],
+        "summary": "See a function f as an input-output machine mapping every x to one unique height f(x), trace its graph (x, f(x)), and read rising, flat, and falling slope regimes.",
+        "keyFormula": "y = f(x)  ·  graph = {(x, f(x))}",
+        "professorGoal": "Students must distinguish the input x, the output f(x), and the graph {(x, f(x))} and read positive, zero, and negative slope directly from a curve.",
+        "chapters": [
+            {
+                "id": "input-output-machine",
+                "title": "Input → output machine",
+                "startSec": 0.0,
+                "formula": "x ↦ f(x) = ½x² − 1",
+                "note": "Each input x goes through the rule f once and lands at a single coordinate pair (x, f(x)) on the plane.",
+            },
+            {
+                "id": "reading-the-graph",
+                "title": "Reading points on the graph",
+                "startSec": 5.5,
+                "formula": "one input x ⇒ one output f(x)",
+                "note": "Sweeping x horizontally traces every input-output pair; any vertical line hits a true function graph at most once.",
+            },
+            {
+                "id": "slope-and-curvature",
+                "title": "Rising, flat & falling slope",
+                "startSec": 11.2,
+                "formula": "rising (> 0) · flat (= 0) · falling (< 0)",
+                "note": "Positive slope rises left-to-right, negative slope falls, and local peaks or valleys are momentarily flat (slope = 0).",
+            },
+        ],
+        "quickCheck": {
+            "prompt": "Why can't two points with the same x-coordinate but different y-values belong to the graph of a function f?",
+            "hint": "Recall what a function machine must return when you feed it one specific input x.",
+            "takeaway": "A function assigns every input x to exactly one output f(x). Two stacked points at the same x would mean one input produces two conflicting outputs.",
+        },
+    },
+    {
+        "id": "precalc-average-rate-of-change",
+        "sceneFile": "visuals/scenes/precalc_average_rate.py",
+        "sceneClass": "PrecalcAverageRateOfChange",
+        "title": "Average Rate of Change & Secant Slope",
+        "shortTitle": "Average Rate (Secant)",
+        "trackId": "precalc",
+        "trackName": "Pre-Calculus Foundations",
+        "courseCode": "Pre-Calc",
+        "courseName": "Pre-Calculus: Preparing for Calculus",
+        "term": "Pre-Lec · 1",
+        "lectureTarget": "Before Lecture 1 (Average Rate of Change & Secant Lines)",
+        "renderType": "2D Manim",
+        "interactiveLab": "secant-interval",
+        "prerequisites": ["precalc-functions-and-graphs"],
+        "summary": "Measure rise over run between two points (a, f(a)) and (b, f(b)) on f(x) = x², connect them with a secant line, and see how changing the interval [a, b] changes the average rate.",
+        "keyFormula": "Δy / Δx = [f(b) − f(a)] / (b − a)",
+        "professorGoal": "Students must connect the difference quotient (f(b) - f(a)) / (b - a) directly to the geometric secant slope and see why it depends on the interval [a, b].",
+        "chapters": [
+            {
+                "id": "two-points-rise-run",
+                "title": "Two points: rise Δy & run Δx",
+                "startSec": 0.0,
+                "formula": "Δy = f(3) − f(1) = 8,  Δx = 3 − 1 = 2",
+                "note": "Start with two concrete points (1, 1) and (3, 9) on f(x) = x² and form the horizontal run Δx and vertical rise Δy.",
+            },
+            {
+                "id": "secant-line-slope",
+                "title": "Secant line through (a, f(a)) and (b, f(b))",
+                "startSec": 4.8,
+                "formula": "[f(3) − f(1)] / (3 − 1) = 8 / 2 = 4",
+                "note": "The secant line represents the constant rate of change that achieves the same net rise as the curve over [1, 3].",
+            },
+            {
+                "id": "changing-interval",
+                "title": "Changing [a, b] (and zero average rate)",
+                "startSec": 9.8,
+                "formula": "on [−2, 2]:  [4 − 4] / 4 = 0",
+                "note": "Moving either endpoint tilts the secant; on [−2, 2] the net rise is zero so the average rate is 0 even though the curve dipped and climbed.",
+            },
+        ],
+        "quickCheck": {
+            "prompt": "For f(x) = x² on [−2, 2], the average rate of change is 0. Does that mean f(x) stayed constant between −2 and 2?",
+            "hint": "Compare the heights f(−2), f(0), and f(2) on the parabola.",
+            "takeaway": "No—the parabola fell from 4 down to 0 and rose back to 4. Average rate only compares the two endpoints f(b) and f(a), missing what happened in between.",
+        },
+    },
+    {
+        "id": "precalc-limits-intuition",
+        "sceneFile": "visuals/scenes/precalc_limits_intuition.py",
+        "sceneClass": "PrecalcLimitsIntuition",
+        "title": "Limits: Approaching a Value & Discontinuities",
+        "shortTitle": "Limits Intuition",
+        "trackId": "precalc",
+        "trackName": "Pre-Calculus Foundations",
+        "courseCode": "Pre-Calc",
+        "courseName": "Pre-Calculus: Preparing for Calculus",
+        "term": "Pre-Lec · 1",
+        "lectureTarget": "Before Lecture 1 (Limits, Removable Holes & Two-Sided Approach)",
+        "renderType": "2D Manim",
+        "interactiveLab": "limits-approach",
+        "prerequisites": ["precalc-functions-and-graphs"],
+        "summary": "Explore g(x) = (x² − 1)/(x − 1) near its 0/0 hole at x = 1: watch left and right probes converge to L = 2 without ever plugging in x = 1, then contrast a jump discontinuity where the limit fails to exist.",
+        "keyFormula": "lim_{x→c} g(x) = L   (x→c⁻ and x→c⁺ agree)",
+        "professorGoal": "Break the 'plug in x = c' habit: students must see that a limit depends only on values arbitrarily close to c from both sides, not on g(c) itself.",
+        "chapters": [
+            {
+                "id": "hole-at-c",
+                "title": "Hole at x = 1 (0/0 undefined)",
+                "startSec": 0.0,
+                "formula": "g(x) = (x² − 1)/(x − 1),  g(1) = 0/0",
+                "note": "Direct substitution at x = 1 yields 0/0, leaving a hollow puncture at (1, 2) on an otherwise smooth line.",
+            },
+            {
+                "id": "two-sided-approach",
+                "title": "Two-sided approach (1⁻ and 1⁺)",
+                "startSec": 4.9,
+                "formula": "lim_{x→1} g(x) = 2",
+                "note": "As x creeps toward 1 from both left and right, g(x) squeezes arbitrarily close to 2—even though g(1) is missing.",
+            },
+            {
+                "id": "jump-discontinuity",
+                "title": "Jump discontinuity (limit DNE)",
+                "startSec": 11.0,
+                "formula": "lim_{x→1⁻} = 1.20 ≠ 2.80 = lim_{x→1⁺}",
+                "note": "When the left-hand and right-hand targets disagree across a jump, no single number L works, so the two-sided limit does not exist.",
+            },
+        ],
+        "quickCheck": {
+            "prompt": "For g(x) = (x² − 1)/(x − 1), suppose we define g(1) = 99 as a single isolated dot. What happens to lim_{x→1} g(x)?",
+            "hint": "Ask whether redefining the single point at x = 1 changes g(0.999) or g(1.001).",
+            "takeaway": "Nothing changes—the limit is still 2! A limit only inspects values arbitrarily close to x = 1 (x ≠ 1), never the value at x = 1 itself.",
+        },
+    },
+    {
         "id": "precalc-unit-circle-euler",
         "sceneFile": "visuals/scenes/precalc_unit_circle.py",
         "sceneClass": "PrecalcUnitCircleEuler",
@@ -349,6 +490,17 @@ CATALOG: list[dict[str, Any]] = [
 
 
 def build_manifest() -> dict[str, Any]:
+    existing_by_id: dict[str, dict[str, Any]] = {}
+    manifest_path = PUBLIC_DIR / "manifest.json"
+    if manifest_path.exists():
+        try:
+            prev = json.loads(manifest_path.read_text(encoding="utf-8"))
+            for a in prev.get("assets", []):
+                if isinstance(a, dict) and isinstance(a.get("id"), str):
+                    existing_by_id[a["id"]] = a
+        except Exception:
+            existing_by_id = {}
+
     items: list[dict[str, Any]] = []
     for entry in CATALOG:
         item = dict(entry)
@@ -356,7 +508,8 @@ def build_manifest() -> dict[str, Any]:
         timings_path = TIMINGS_DIR / f"{scene_id}.json"
 
         chapters = [dict(c) for c in entry["chapters"]]
-        duration_sec = 18.0
+        prev_item = existing_by_id.get(scene_id)
+        duration_sec = float(prev_item.get("durationSec", 18.0)) if prev_item else 18.0
         if timings_path.exists():
             tdata = json.loads(timings_path.read_text(encoding="utf-8"))
             duration_sec = float(tdata.get("durationSec", duration_sec))
@@ -364,6 +517,15 @@ def build_manifest() -> dict[str, Any]:
             for ch in chapters:
                 if ch["id"] in by_id:
                     ch["startSec"] = by_id[ch["id"]]
+        elif prev_item:
+            prev_by_id = {
+                c["id"]: float(c["startSec"])
+                for c in prev_item.get("chapters", [])
+                if isinstance(c, dict) and "id" in c and "startSec" in c
+            }
+            for ch in chapters:
+                if ch["id"] in prev_by_id:
+                    ch["startSec"] = prev_by_id[ch["id"]]
 
         clip_rel = f"/visuals/clips/{scene_id}.mp4"
         poster_rel = f"/visuals/posters/{scene_id}.png"

@@ -32,6 +32,41 @@ Whether driven by a student manually or orchestrated by the **Agent Harness** (`
 
 ## 3. Pre-Lecture Recipes (By Upcoming Lecture)
 
+### Demo Lecture 1 — Pre-Calculus: Preparing for Calculus (*Limits & Derivatives Intuition*)
+
+These 4 recipes align 1:1 with the 4 seeded demo roadmap nodes (`functions-and-graphs` → `average-rate-of-change` → `limits-intuition` → `secant-to-tangent`) and the identity/SOP in [`README.md`](README.md):
+
+#### Demo Recipe 1 — Node `functions-and-graphs`
+- **Prerequisite chain:** None (entry point).
+- **Resource:** `precalc-functions-and-graphs` ([Manim clip](../../../public/visuals/clips/precalc-functions-and-graphs.mp4) · `function-machine` lab)
+- **Session flow (~4 min):**
+  1. **Watch (`input-output-machine` → `reading-the-graph`):** Concrete inputs $x$ pass through $f(x) = \frac{1}{2}x^2 - 1$ onto points $(x, f(x))$ with vertical-line sweep.
+  2. **Experiment (`interactive`):** Switch to the cubic preset (`¼x³ − 0.9x + 0.8`), enable **Slope regime**, and slide $x$ onto a peak/valley where slope turns flat (`≈ 0`).
+  3. **Verify (`ask_check`):** Explain why two stacked points at the same $x$ cannot belong to a function graph.
+
+#### Demo Recipe 2 — Node `average-rate-of-change`
+- **Prerequisite chain:** `precalc-functions-and-graphs` → `precalc-average-rate-of-change`.
+- **Resource:** `precalc-average-rate-of-change` ([Manim clip](../../../public/visuals/clips/precalc-average-rate-of-change.mp4) · `secant-interval` lab)
+- **Session flow (~4 min):**
+  1. **Watch (`two-points-rise-run` → `secant-line-slope`):** Exact Lecture 1 Slide 3 & Exam Q1 example: $f(x) = x^2$ on $[1, 3]$ gives $\Delta y / \Delta x = (9-1)/(3-1) = 4$.
+  2. **Experiment (`interactive`):** Click **Zero avg: `[−2, 2]`** to see horizontal secant slope `0` despite the curve dipping to $0$, then click **Swap $a \leftrightarrow b$** to verify consistent subtraction order keeps the sign identical.
+  3. **Verify (`ask_check`):** Explain geometrically what the number $4$ means on the graph of $x^2$ between $x=1$ and $x=3$.
+
+#### Demo Recipe 3 — Node `limits-intuition`
+- **Prerequisite chain:** `precalc-functions-and-graphs` → `precalc-limits-intuition`.
+- **Resource:** `precalc-limits-intuition` ([Manim clip](../../../public/visuals/clips/precalc-limits-intuition.mp4) · `limits-approach` lab)
+- **Session flow (~5 min):**
+  1. **Watch (`hole-at-c` → `two-sided-approach`):** Exact Lecture 1 Slide 4: $g(x) = (x^2 - 1)/(x - 1)$ has a $0/0$ hole at $(1, 2)$, yet $x \to 1^-$ and $x \to 1^+$ both squeeze to $L = 2$.
+  2. **Experiment (`interactive`):** Step $\delta$ from `0.6` down to `0.001`, toggle **Redefine $g(1)$** to prove the isolated dot never changes the limit, then switch to **Jump step** (`jump-discontinuity`) where left $\neq$ right (DNE) and **Exam Q2 `[(2+h)² − 4]/h`**.
+  3. **Verify (`ask_check`):** Predict what happens to $\lim_{x\to 1} g(x)$ if we redefine $g(1) = 99$.
+
+#### Demo Recipe 4 — Node `secant-to-tangent`
+- **Prerequisite chain:** `precalc-average-rate-of-change` + `precalc-limits-intuition` → `calc-derivative-tangent`.
+- **Resource:** `calc-derivative-tangent` ([Manim clip](../../../public/visuals/clips/calc-derivative-tangent.mp4) · `derivative` lab)
+- **Session flow (~5 min):** Use **Recipe B** below (and switch the `derivative` lab to preset **`x²`** at $x_0 = 2$ to match Exam Q2: secant slope $4 + h \to 4$).
+
+---
+
 ### Recipe A — Before `2WBB0` Lecture 1: Functions, Trig & Complex Numbers (C1 / C14)
 - **Prerequisite chain:** None (entry point).
 - **Resource:** `precalc-unit-circle-euler` ([Manim clip](../../../public/visuals/clips/precalc-unit-circle-euler.mp4) · `unit-circle` lab)
@@ -100,6 +135,9 @@ Use this table whenever a student gets stuck mid-session or reveals a misconcept
 
 | Student symptom / misconception | Prescribe Asset | Cue Chapter | Mode | Guided Lab Task |
 |---|---|---|---|---|
+| "I mix up $x$, $f(x)$, and the graph itself, or can't read slope sign." | `precalc-functions-and-graphs` | `reading-the-graph` | `interactive` | Slide $x$ across the cubic preset with **Slope regime** enabled and spot where slope changes from $>0$ through $0$ to $<0$. |
+| "I swapped $f(a)-f(b)$ and $b-a$, or think average rate $= 0$ means constant." | `precalc-average-rate-of-change` | `changing-interval` | `interactive` | Test **Exam Q1: `[1, 3]`**, click **Swap $a \leftrightarrow b$**, then test **Zero avg: `[−2, 2]`**. |
+| "A limit just means plugging in $x=c$, so $0/0$ means no limit." | `precalc-limits-intuition` | `two-sided-approach` | `interactive` | Shrink $\delta \to 0.001$ on $(x^2-1)/(x-1)$, toggle **Redefine $g(1)$**, then compare with **Jump step**. |
 | "Trig is only about triangles; I don't get $e^{i\theta}$." | `precalc-unit-circle-euler` | `euler-rotation` | `split` | Click `π/2 (×i)` and `π` presets and compare Cartesian vs Polar readouts. |
 | "Derivative is just applying $nx^{n-1}$; why do we need limits?" | `calc-derivative-tangent` | `limit-to-tangent` | `interactive` | Shrink $h$ from `1.2` to `0.002` and watch secant error collapse toward $0$. |
 | "At a maximum, $f'(x)$ must be huge." | `calc-derivative-tangent` | `sweep-derivative` | `interactive` | Enable `Show f'(x)` and move $x_0$ to the local peak until tangent turns horizontal ($f'=0$). |
@@ -277,7 +315,7 @@ When generating or authoring a brand-new complex scene outside the 14 templates:
 | **2. Non-hardcoded math values** | **Resolved** | `safe_expr.py` + `expr_2d_plot` + `surface: "expr"` + asymptote splitting + auto-framed axes handle arbitrary student expressions safely. |
 | **3. Security & sandbox** | **Sandboxed (prototype CLI)** | AST parsers (Python + TS), LaTeX/Greek/slug guards, pinned-digest Docker flags (`visuals/:ro`), timeouts, LRU disk cap, and automated Python + Vitest suites. |
 | **4. Hosting** | **AWS in progress** | Headless CLI + static assets stay decoupled from infra; ready for EC2/S3 once team hosting lands. |
-| **5. Agent-seeded interactive labs** | **Resolved** | All 7 React labs (including both interactive 3D drag/zoom labs `surface-3d` with arbitrary `expr` and `planes-3d`) accept typed `initialParams` (`src/visuals/labParams.ts`), and `toInteractiveLabConfig(call)` bridges Manim JSON → browser lab directly. |
+| **5. Agent-seeded interactive labs** | **Resolved** | All 10 React labs (including the 3 dedicated Pre-Calc Lecture 1 labs `function-machine`, `secant-interval`, `limits-approach`, plus both 3D drag/zoom labs `surface-3d` and `planes-3d`) accept typed `initialParams` (`src/visuals/labParams.ts`, documented by `LAB_PARAM_DOCS`), and `toInteractiveLabConfig(call)` bridges Manim JSON → browser lab directly. |
 | **6. Topic coverage (`2WBB0`/`5EZA0`/EE)** | **Expanded (14 templates)** | Added `taylor_approximation`, `linear_system_2d`, `linear_system_3d`, `fourier_synthesis`, `expr_2d_plot`, and `bode_pole_zero`. |
 | **7. Silent clips & cache hygiene** | **Kept** | Every render emits `computedMath` JSON for agent narration; `public/visuals/generated/` stays git-ignored. |
 
