@@ -2,6 +2,37 @@
 
 Preliminary decisions we took to move fast. Each one needs a second look once we have playtest data.
 
+## 5. Difficulty: a 1–10 scale with a moving target (preliminary)
+**Where:** `server/socratic/difficulty.ts`
+
+**Decision (2026-11-28):** three levels were too coarse.
+- **Scale:** 1–10, with anchored descriptions shared by professors, the generator and the judge (`DIFFICULTY_SCALE`). 1–2 = one step with every number given … 9–10 = edge case or transfer.
+- **Target per student:** starts at the concept's foundational question (team choice: **reset per concept**, so every concept is a clean comparison point for the lecturer report). After each answer it moves by the engagement state: high frustration −3, moderate −2, low −1, sweet spot 0, low boredom +1, moderate +2, high +3, clamped to 1–10. Background: adaptive "staircase" procedures from psychophysics.
+- **On target** = within ±1. The code check and the judge both compare against the same target, so the judge's difficulty veto applies in every state. Off target is reported as `too_hard_for_frustrated`, `too_easy_for_bored` or `difficulty_off_target`.
+
+**Revisit:**
+- [ ] Step sizes are guesses. A strong student climbs fast (5 right answers: 4 → 9). Tune on playtests.
+- [ ] Difficulty labels are the author's or the generator's estimate. Once students use it, calibrate each question's real difficulty from answers (Elo or IRT, as in adaptive testing).
+- [ ] A ±1 band needs a dense bank. Today some misconceptions have follow-ups only at 2 and 7, so a student at 4 falls back to the professor twin. Add follow-ups at more levels, or widen the band for bank questions.
+- [ ] Reset per concept wastes a few easy questions for strong students. Revisit after playtests (carrying the target over was the alternative).
+- [ ] Check the background claim (weighted up-down staircase, Kaernbach 1991) before citing it in a doc or the pitch.
+
+## 4. Follow-up generator (preliminary)
+**Where:** `server/socratic/generator.ts`, `generateMcqLive` in `server/socratic/llm.ts`, bank in `server/socratic/examples/integration-followups.ts`
+
+**Decision (2026-11-28):** code decides what to ask, a generator only produces a candidate, and every candidate goes through `nextFollowUp()`'s checks.
+- **Difficulty (code):** the student's target on the 1–10 scale (see section 5), never above their cap (2 after a slip).
+- **Target (code):** the misconception the student picked (or the one their explanation revealed); none after a slip.
+- **Bank generator (offline):** hand-written follow-ups (11 for the integration example, every misconception covered, every answer recomputed in tests). It prefers the student's misconception and the closest difficulty, and skips asked or rejected ones. Offline checks trust the bank for the AI checks and keep every code check; a question not in the bank fails offline.
+- **Live generator:** Haiku writes the question; code shuffles and relabels the options (A, B, C…) so the correct answer isn't always first, assigns the id and concept, and passes the rejection reason on a retry.
+
+**Revisit:**
+- [ ] `docs/decisions.md` says the new tutor agent has no canned or offline replies. The bank is for testing, tailoring and as a demo backup; decide whether the demo uses it at all.
+- [ ] For maths, verify the generated correct answer numerically in code (as the example tests do) instead of relying only on the Haiku solver, which shares the generator's blind spots.
+- [ ] No check yet that the generated stem doesn't give the answer away (e.g. restating a correction).
+- [ ] The bank needs 2+ follow-ups per misconception at different difficulties; today some misconceptions have only one.
+- [ ] Generation runs at effort `medium` with 6000 tokens; measure latency with the checks on top.
+
 ## 3. "Explain my thinking" after a wrong answer (preliminary)
 **Where:** `server/socratic/explain.ts` (logic), `diagnoseLive` in `server/socratic/llm.ts` (AI call)
 

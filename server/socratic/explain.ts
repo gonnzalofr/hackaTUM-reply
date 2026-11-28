@@ -18,6 +18,7 @@
  * ⚠ PRELIMINARY: listed in docs/socratic-to-revise.md.
  */
 import { evidenceInTranscript, leaksClaim } from '../assess'
+import { CONFIRMATION_DIFFICULTY } from './difficulty'
 import type { Mcq, StudentContext } from './followup'
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -200,7 +201,7 @@ export async function handleExplanation(
       ...student,
       recent,
       pickedMisconception: target ? { id: target.id, text: target.text } : null,
-      ...(outcome === 'slip' ? { maxDifficulty: 1 as const } : {}),
+      ...(outcome === 'slip' ? { maxDifficulty: CONFIRMATION_DIFFICULTY } : {}),
     },
     reply: reply.text,
     replySource: reply.source,
