@@ -30,7 +30,7 @@ Brief: https://studentclash.reply.com/challenges/AI_on_Campus_DE.html. Reply's d
 Vitruvian is a web app for universities, used by individual teachers: the teacher uploads a lecture's material and agrees a short roadmap with an AI, and every student works through that roadmap before the lecture (visual explanations, Socratic questions) and practises on past exams afterwards. The goal is that all students arrive at the lecture prepared and understanding the ideas intuitively. One cloud agent, steered by a per-session mode, does the tutoring; the demo course is a pre-calculus introduction.
 
 ## Stack and commands
-- **Stack:** Vite + React 19 + TypeScript + Tailwind v4 + shadcn (UI) · Hono on Node (API and SSE, `server/`) · Zod · Postgres 16 + Drizzle · Mafs + KaTeX + mathjs (visuals) · Vitest · oxlint
+- **Stack:** Vite + React 19 + TypeScript + Tailwind v4 + coss (UI: Base UI primitives via the shadcn CLI; skills `coss` and `vitruvian-design`) · Hono on Node (API and SSE, `server/`) · Zod · Postgres 16 + Drizzle · Mafs + KaTeX + mathjs (visuals) · Vitest · oxlint
 - **AI:** Claude on Amazon Bedrock (`@anthropic-ai/bedrock-sdk`), our own tool loop in `server/agent/`. Client and model: `AnthropicBedrock`, Haiku 5.5 (see Current state). Model id in env `BEDROCK_MODEL`.
 - **Package manager:** pnpm 12 (pinned in `packageManager`), Node ≥ 22
 - **Dev (after Phase 0):** `docker compose up -d db`, then `pnpm dev` (Vite :5173, API :8797, `/api` proxied)
