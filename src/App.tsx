@@ -47,7 +47,7 @@ export default function App() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <div>
-            <h1 className="text-lg font-bold">Vitruvian</h1>
+            <h1 className="text-lg font-bold">Socrates</h1>
             <p className="text-xs text-slate-500">You only know it if you can teach it. Set Kai straight.</p>
           </div>
           {health && (
