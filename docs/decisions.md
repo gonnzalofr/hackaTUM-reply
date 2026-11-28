@@ -8,7 +8,7 @@ Newest first. One entry per decision: what, why, and who decided. Open questions
 - **Content:** the teacher's uploaded past exams and exercises; questions are taken from the PDF, never generated. **Method:** `pose_exam_problem` / `conclude_problem`, one active problem, the hint ladder, the LearnHarness practice doctrine adapted.
 - **For the new agent only, this departs from what `CLAUDE.md` describes for today's Teach Kai app:** always live Bedrock with no canned or offline replies (a scripted fake model only in unit tests), instead of `DEMO_MODE` offline grading; **Claude Haiku 5.5** (`eu.anthropic.claude-haiku-5-5` via `AnthropicBedrock`; issue #23 states it is the only Claude model the event account allows) instead of Opus via Mantle; progress in the database (core `sessions` and `answers` tables) instead of `localStorage`. `CLAUDE.md` is updated when the new agent replaces the app.
 - **Demo:** one real pre-calculus past exam, pre-seeded.
-- **Clarified by the Practice owner:** photo of handwritten work is in scope as an optional input; the model always commits its own solution, and an uploaded teacher solution wins; the hand-over to the visual and Socratic modes belongs to those modes (Practice raises `flag_struggle`). Still open: six hint rungs or three.
+- **Clarified by the Practice owner:** photo of handwritten work is in scope as an optional input; the model always commits its own solution, and an uploaded teacher solution wins; the hand-over to the visual and Socratic modes belongs to those modes. Still open: six hint rungs or three; Practice raising `flag_struggle` as its hand-over signal is **proposed**, pending the core loop's choice (it is still an open question there).
 
 ## 2026-11-28: name is Vitruvian (decided by Gonzalo)
 

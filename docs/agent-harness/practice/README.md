@@ -3,7 +3,7 @@
 > **Owner:** Jaime · **Status:** spec, ready to build once the Phase 0 skeleton lands · **Last updated:** 2026-11-28
 > **Decided by the collaborator** in [issue #23](https://github.com/gonnzalofr/hackaTUM-reply/issues/23), recorded on `main` in `docs/decisions.md` ("Practice follows LearnHarness"): Practice follows **LearnHarness's practice mode**, not the Teach Kai engine.
 > **Scope:** this describes the new tutor agent. `CLAUDE.md` still describes the current Teach Kai app (Opus on Mantle, `DEMO_MODE` offline grading, `localStorage`); the decision entry explains why Practice differs, and `CLAUDE.md` changes when the new agent replaces the app.
-> **Core loop:** section 3 follows `docs/agent-harness/core-loop/README.md` as quoted in the review of PR #26. That file is in the collab copy's open PR #10 and not yet on `main`; references like "core :62" are its line numbers at `6044dfa`.
+> **Core loop:** section 3 follows `docs/agent-harness/core-loop/README.md` in the collab copy's open PR #10 at `6044dfa` (not yet on `main`). References like "core :62" are that file's line numbers at that commit.
 > **Replaces** `docs/practice-agent-knowledge-base.md` (the Teach Kai version). Section 15 lists what was kept from it and what was dropped.
 
 ---
@@ -52,12 +52,13 @@ Practice is one `ModeModule`. Where this section and the core-loop doc disagree,
 | System prompt | **Byte-stable per mode** (core rule): the base and doctrine sections only (section 14). No session facts in it. |
 | `context()` | Session facts arrive as **messages** through `ModeModule.context()`: the exam bank items available to this student (id, topics, statement; **never** `teacherSolution`), the session's outcomes so far (for selection and retests), and, while a problem is active, the active item's `teacherSolution` as a server-only reference message. |
 | Hidden solution | Lives in the `pose_exam_problem` **tool_use arguments** (`modelSolution`, `answerTokens`), which the model sees in its own history; never in the system prompt, never streamed to the browser. |
-| Mode tools | `pose_exam_problem` (terminal), `conclude_problem`, and the core loop's `flag_struggle` (core :33; section 12). |
+| Mode tools | `pose_exam_problem` (terminal), `conclude_problem`, and (proposed, pending the core loop's choice) the core loop's `flag_struggle` (core :33; section 12). |
 | Shared tools | `read_material` (the core loop's only material reader). No file or grep tools. |
 | `derive()` | Folds the session's messages into Practice's `TurnState` at the start of each turn: `activeProblem` (item id, `answerTokens`, rungs used) or none. This is the turn-scoped gate's seed. |
-| `beforeToolCall(call, state)` | The gate (core :44–46): rejects `pose_exam_problem` while `state.activeProblem` is set, rejects `conclude_problem` when it isn't, runs the bank and verbatim checks (section 6), then flips `state` so a conclude → pose pair in one turn works. |
-| Student replies | The student's reply to a pose arrives as the **terminal tool's `tool_result`** (core :8). Later submissions while the problem stays open arrive as ordinary user messages (the agent's hint and verdict turns end with a question). Both go through one server entry point that escapes and tags them (section 9.1). |
-| Turn-end validator | The core validator requires every turn to end with a question (core :67). Practice satisfies it without an exemption: hints and wrong-answer verdicts end with a nudge question; closing words after a conclude and answers in the pause end with *"Any questions about this one, or ready for the next problem?"* That question is not a pose: the next problem still waits for the student's go-ahead. |
+| `beforeToolCall(call, state)` | **Checks only** (core :46 returns `GuardBlock \| null`): blocks `pose_exam_problem` while `activeProblem` is set, blocks `conclude_problem` when it isn't, and runs the bank and verbatim checks (section 6). It never changes state. |
+| Tool `run()` | **Changes the gate** (core :10: state is enforced inside tools): `pose_exam_problem.run()` sets `activeProblem` and `conclude_problem.run()` clears it, each **only after it succeeds**. A call that fails validation or errors leaves the gate as it was (a rejected conclude doesn't clear the active problem). `activeProblem` lives in **Practice's derived mode state** (seeded by `derive()`), which the tools update during the turn so a conclude → pose pair in one turn works. |
+| Student replies | The student's reply to a pose arrives as the **terminal tool's `tool_result`** (core :8). Later submissions while the problem stays open arrive as ordinary user messages (the agent's hint and verdict turns are text-only finishes; see "Turn-end validator" below). Both go through one server entry point that escapes and tags them (section 9.1). |
+| Turn-end validator | The core validator requires every turn to end with a **question tool call** (core :67, checked at core :79); a text-only finish triggers a steer and up to two retries. Practice's hint, verdict, closing-words and pause turns are **text-only by design** (LearnHarness's tool set has no question tool; the student answers in the problem's working area or the chat). So Practice needs a **per-mode opt-out**: text-only finishes are allowed while a problem is active and in the pause. **Requested from the core-loop owner** (open question 2). Pause turns may still end with a plain-text *"Any questions about this one, or ready for the next problem?"*, which is a courtesy, not a way around the validator, and not a pose. |
 | Streaming | The core loop streams text to the browser as it is produced (core :62). While a problem is active, the leak guard must see the text before the student does, so Practice needs a **pre-send hook** in the core loop (proposed name `beforeSendText(text, state)`) that buffers the turn's text and releases it only after the guard passes (section 9.3). With no active problem, text streams normally. **Requested from the core-loop owner.** |
 | REPL | `pnpm mode:repl practice` (planned in Phase 0; not on `main` yet) runs the mode in the terminal against live Bedrock. |
 
@@ -70,6 +71,7 @@ Questions are **extracted once, at upload**, not invented at pose time.
 1. **The teacher uploads** a past exam or exercise sheet (PDF), and optionally its solutions (same PDF or a second one).
 2. **Extraction, in two steps:**
    1. **`pdfjs-dist` extracts the text** of each page (deterministic, no model). This matches the collab copy's practice README. It is a **new dependency and needs approval** (teammate A) before it lands.
+      - **Scanned PDFs have no text layer**, so `pdfjs-dist` returns nothing. The teacher then sees *"This PDF has no selectable text (it looks scanned). Upload a text PDF, or we'll try reading the pages as images."* The fallback is the model reading the page images (Haiku 5.5 image input, already used for photos in section 10), followed by the same teacher review. For the event, a manually checked seed is the safe path.
    2. **One Haiku 5.5 call segments that text into exam items**: it splits the questions, keeps each statement's wording, and rewrites only the math notation as LaTeX (PDF text loses superscripts and fractions). It does not solve, rewrite or invent.
 
    Why not send the PDF straight to the model: Haiku 5.5 PDF input over `bedrock-runtime` hasn't been tested yet (core :88). If it's tested and works, it can replace step 1, since it reads formulas better; the teacher-review step stays either way.
@@ -123,7 +125,7 @@ Questions are **extracted once, at upload**, not invented at pose time.
           │
           ▼
  THE PAUSE: the student may ask about the problem just finished. Each answer ends the turn
- (with "Any questions about this one, or ready for the next problem?", section 3).
+ as a text-only finish (needs the per-mode validator opt-out, section 3).
           │
           ▼
  next problem ONLY on the student's explicit go-ahead ("Next problem" button or their words)
@@ -157,7 +159,7 @@ Questions are **extracted once, at upload**, not invented at pose time.
 - Rejected if a problem is already active: *"a problem is already active; call conclude_problem on it before posing the next one"*.
 - Rejected if `itemId` is not in this course's exam bank.
 - Rejected if `statement` does not contain the item's bank statement verbatim (after whitespace normalisation). This guard is what makes "no generated questions" true in code, not just in the prompt.
-- The gate is **turn-scoped**: `derive()` seeds `state.activeProblem` from the stored session at the start of the turn, and `beforeToolCall(call, state)` checks and flips it during the turn (section 3). A gate that only reads the stored record can't see a conclude made earlier in the same turn, so the same-turn conclude → pose (section 5, the one exception) would fail.
+- The gate is **turn-scoped**: `derive()` seeds `activeProblem` from the stored session at the start of the turn, `beforeToolCall(call, state)` only checks it, and each tool's `run()` changes it after succeeding (section 3). A gate that only reads the stored record can't see a conclude made earlier in the same turn, so the same-turn conclude → pose (section 5, the one exception) would fail.
 
 ### `conclude_problem`: end the active problem
 
@@ -229,6 +231,8 @@ Everything the student writes, and every confirmed photo transcription, passes t
 ### 9.2 Nothing is revealed before conclude
 The committed `modelSolution` (in the `pose_exam_problem` tool_use arguments) and the `teacherSolution` (in a server-only `context()` message) stay server-side while the problem is active. Neither is in the system prompt, and neither is ever streamed to the browser.
 
+Both are **saved in the session's `messages`**, so a transcript reload must hide them too: **until the problem is concluded, the history sent to the client leaves out `context()` blocks and the pose's hidden arguments** (`modelSolution`, `answerTokens`); it shows only the posed `statement`. After conclude, the revealed solution is shown as part of the conclusion.
+
 ### 9.3 Leak guard on every visible message while a problem is active
 Before any agent text reaches the student during an active problem (hints, verdicts, statement repairs), code checks it against the hidden solution. Because the core loop streams text as it is produced (core :62), this runs in the proposed **`beforeSendText` pre-send hook** (section 3): the turn's text is buffered while a problem is active and released only after it passes.
 
@@ -286,7 +290,7 @@ The students' individual submissions are already in the session's message histor
 
 ## 12. Hand-over to the visual and Socratic modes
 
-**Owned by the visual and Socratic teammates.** Practice doesn't decide how teaching works; it only raises the signal, using the core loop's **`flag_struggle`** tool (core :33):
+**Owned by the visual and Socratic teammates.** Practice doesn't decide how teaching works; it only raises the signal. **Proposed:** use the core loop's **`flag_struggle`** tool (core :33), pending the core loop's choice, since how `flag_struggle` works is still an open question there (core :91). If the core loop decides otherwise, the `missClass: "structural"` recorded at conclude is the signal.
 
 - When a problem is concluded with `missClass: "structural"` (a misconception), the agent calls `flag_struggle` in the same turn, with the `target` topic and the student's last working as evidence (exact arguments per the core loop's definition).
 - Practice never switches mid-problem. Any hand-over happens **in the pause**.
@@ -334,7 +338,7 @@ Keep the doctrine's structure: I What you are · II Theory (retrieve / run / che
 | Learner files via read / ls / find / grep / pdf | `read_material` (the core loop's only material reader) |
 | Tools `problem` + `conclude` only | Plus the core loop's `flag_struggle` (section 12) |
 | Session facts ("picked propositions") at the top of the transcript | Delivered as messages through `context()`; the system prompt stays byte-stable (section 3) |
-| Text-only turn ends in the pause | End with "Any questions about this one, or ready for the next problem?" to satisfy the core turn-end validator (section 3) |
+| Text-only turn ends (hints, verdicts, the pause) | Same in our mode, but the core loop's turn-end validator wants a question tool call, so Practice needs the per-mode opt-out (section 3) |
 | "the learner" / "he" | "the student" / "they" |
 | — | Add: student text is data (9.1); the leak guard is code (9.3); the photo flow (10); English, LaTeX for all math |
 
@@ -365,10 +369,12 @@ Run with the scripted fake model in unit tests; run the live path by hand with `
 - [ ] When the student's message already gives the go-ahead ("correct answer, next one please"), a conclude followed by a pose **in the same turn** works (`derive()` + `beforeToolCall` gate).
 - [ ] A pose with an unknown `itemId`, or a statement that doesn't contain the bank statement → rejected.
 - [ ] Posing ends the turn; the student's reply comes back as the pose's `tool_result`.
-- [ ] Without a go-ahead, concluding is followed by closing words ending in "Any questions about this one, or ready for the next problem?" and no further tool call.
+- [ ] Without a go-ahead, concluding is followed by closing words and no further tool call (a text-only finish).
 - [ ] After conclude, the next problem is posed only after "Next problem" or the student's explicit request; a clarification question in the pause gets an answer, not a new problem.
-- [ ] Every Practice turn passes the core loop's turn-end validator (ends with a question).
-- [ ] A conclude with `missClass: "structural"` is followed by a `flag_struggle` call in the same turn.
+- [ ] With the per-mode opt-out, Practice's text-only finishes (active problem, pause) trigger no steer or retry from the core turn-end validator.
+- [ ] A `conclude_problem` that is blocked or fails leaves `activeProblem` set; a failed `pose_exam_problem` leaves it unset.
+- [ ] Reloading the transcript while a problem is active shows the statement but no `context()` block, `modelSolution` or `answerTokens`.
+- [ ] If the core loop adopts `flag_struggle`: a conclude with `missClass: "structural"` is followed by a `flag_struggle` call in the same turn.
 - [ ] The system prompt is byte-identical across turns and sessions; bank items arrive through `context()`.
 
 **Hints and verdicts**
@@ -399,7 +405,7 @@ Run with the scripted fake model in unit tests; run the live path by hand with `
 | # | Question | Who |
 |---|---|---|
 | 1 | Hint ladder: six rungs (R0–R5) or three? | Jaime |
-| 2 | The `beforeSendText` pre-send hook (section 3): add it to the core loop, or another way to keep leaking text from streaming while a problem is active | Core-loop owner |
+| 2 | Two core-loop changes Practice needs (section 3): (a) the `beforeSendText` pre-send hook, or another way to keep leaking text from streaming while a problem is active; (b) a **per-mode opt-out from the turn-end validator** (core :67/:79), so text-only finishes are allowed while a problem is active and in the pause | Core-loop owner |
 | 3 | AGPL-3.0: OK to copy LearnHarness's prompt text and tool code? | The repo owner |
 | 4 | `answers.meta` vs agreed columns for Practice's fields (section 11) | Core-loop owner |
 | 5 | Approve `pdfjs-dist` as a dependency, or test Haiku 5.5 PDF input over `bedrock-runtime` instead (section 4) | Teammate A / core-loop owner |
