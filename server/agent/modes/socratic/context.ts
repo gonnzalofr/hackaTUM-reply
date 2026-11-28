@@ -1,0 +1,75 @@
+/**
+ * `<socratic_node>`: the tail block that tells the model, for the current node, what the professor wants
+ * (key concept, known misconceptions), which foundational question comes next, and the student's state.
+ * Derived from stored answers every turn; never set by the model.
+ * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md).
+ */
+import { DIFFICULTY_SCALE } from '../../../socratic/difficulty'
+import { foundationalFor } from '../../../socratic/foundational'
+import type { ContextBlock, TurnCtx } from '../../core/contracts'
+import { roadmapContext } from '../../shared/roadmap/context'
+import { MAX_FOLLOWUPS, socraticNodeState, type SocraticNodeState } from './state'
+
+/**
+ * The tutor directive for this node, from the full node history (the same state as the tool and the target):
+ * move on when the node is done or its follow-ups are spent, else ease off / steady / push harder by engagement.
+ */
+export function socraticDirective(s: SocraticNodeState): string {
+  const score = `${s.engagement.correct} of ${s.engagement.answered} right on this node`
+  if (!s.nextFoundational && !s.lastWrong) return `Directive: move on. Every foundational question here is answered and the last answer was right (${score}); go to the next roadmap node.`
+  // The second reveal exception: after MAX_FOLLOWUPS follow-ups without a right answer, reveal the answer to the
+  // foundational question they were about, with the professor's explanation (not model-written), then move on.
+  if (s.lastWrong && s.followUpsSinceFoundational >= MAX_FOLLOWUPS) {
+    const q = s.lastFoundational
+    const reveal = q
+      ? ` Now reveal the answer to the foundational question "${q.stem}": the correct option is "${q.options.find((o) => o.correct)?.text}". Explain it with the professor's explanation: ${q.explanation ?? ''} Say it warmly, as the resolution, not as a failure.`
+      : ' Explain the idea briefly and warmly.'
+    const then = s.nextFoundational
+      ? ` Then serve the next foundational question (questionId "${s.nextFoundational.id}").`
+      : ' Then go to the next roadmap node.'
+    return `Directive: explain and move on. ${MAX_FOLLOWUPS} follow-ups did not get a right answer (${score}).${reveal}${then}`
+  }
+  if (s.history.length === 0) return 'Directive: start with the first foundational question.'
+  if (s.engagement.zone === 'frustration') return `Directive: ease off. The student is struggling (${score}): acknowledge that this one is tricky, keep the tone warm, and make any follow-up a smaller step (difficulty ${s.targetDifficulty} of 10).`
+  if (s.engagement.zone === 'boredom') return `Directive: push harder. The student finds this easy (${score}): any follow-up should be harder (difficulty ${s.targetDifficulty} of 10); do not re-drill what they hold.`
+  return `Directive: steady. The student is in the sweet spot (${score}): keep follow-ups at difficulty ${s.targetDifficulty} of 10.`
+}
+
+export async function socraticNodeContext(ctx: TurnCtx): Promise<ContextBlock[]> {
+  const current = ctx.roadmap?.currentNodeId ?? ctx.session.currentNodeId
+  // No current node yet: the first roadmap node that has the professor's foundational questions.
+  const nodeId = current ?? ctx.roadmap?.nodes.find((n) => foundationalFor(ctx.session.lectureId, n.id))?.id ?? null
+  if (!nodeId) return [{ id: 'socratic_node', text: 'No roadmap node has foundational questions from the professor: teach in prose, or use ask_check.' }]
+  const lesson = foundationalFor(ctx.session.lectureId, nodeId)
+  if (!lesson) return [{ id: 'socratic_node', text: `Node ${nodeId} has no foundational questions from the professor: teach it in prose, or use ask_check.` }]
+
+  const answers = await ctx.store.listAnswers({ studentId: ctx.user.id, lectureId: ctx.session.lectureId, nodeId })
+  const s = socraticNodeState(lesson, answers)
+  const done = s.answeredFoundational.size
+  const start = !current && s.nextFoundational
+    ? `The session is just starting. Start now, in this turn: one short welcoming sentence, then call ask_socratic with nodeId "${nodeId}", source "foundational", questionId "${s.nextFoundational.id}". Do not offer a choice of modes: the student chose this one.`
+    : null
+  const next = s.nextFoundational
+    ? `Next foundational question: questionId "${s.nextFoundational.id}" (${done + 1} of ${lesson.pool.length}).`
+    : `All ${lesson.pool.length} foundational questions are answered.`
+  const followups = s.lastWrong
+    ? `The last answer was wrong: ${MAX_FOLLOWUPS - s.followUpsSinceFoundational} follow-up(s) left before the next foundational question${s.student.pickedMisconception ? `; the student holds ${s.student.pickedMisconception.id}` : ''}.`
+    : 'The last answer was right (or none yet): no follow-up now; serve the next foundational question.'
+  const lines = [
+    `Node: ${nodeId} (${lesson.name})`,
+    `Key concept (the professor's): ${lesson.keyConcept}`,
+    'Known misconceptions (id: the wrong belief | why it is wrong, for you only):',
+    ...lesson.misconceptions.map((m) => `- ${m.id}: ${m.text} | ${m.correction}`),
+    next,
+    followups,
+    `Student state: ${s.engagement.zone.replace('_', ' ')}${s.engagement.level === 'none' ? '' : ` (${s.engagement.level})`}, ${s.engagement.correct} of ${s.engagement.answered} right on this node. Target difficulty for a follow-up: ${s.targetDifficulty} of 10 (±1).`,
+    start ?? socraticDirective(s),
+    DIFFICULTY_SCALE,
+  ]
+  return [{ id: 'socratic_node', text: lines.join('\n') }]
+}
+
+/** The socratic mode's tail: the shared roadmap `<state_update>` plus `<socratic_node>`. */
+export async function socraticContext(ctx: TurnCtx): Promise<ContextBlock[]> {
+  return [...(await roadmapContext(ctx)), ...(await socraticNodeContext(ctx))]
+}

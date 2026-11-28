@@ -15,7 +15,7 @@ import math
 import re
 from typing import Any, Callable
 
-from visuals.templates.safe_expr import SafeExpression
+from visuals.templates.safe_expr import SafeExpression, fmt_tex_num
 
 # Explicitly excludes \, {, }, $, %, #, ~, &, _, backticks, and newlines to prevent injection
 SAFE_TEXT_RE = re.compile(r"[^A-Za-z0-9 .,;:()+\-*/=<>^'\[\]·→αβγθλΔπ]")
@@ -66,7 +66,13 @@ def finite_float(value: Any, name: str, lo: float, hi: float, default: float | N
 
 
 def strict_int(value: Any, name: str, lo: int, hi: int) -> int:
-    if isinstance(value, bool) or not isinstance(value, int):
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must be an integer")
+    if isinstance(value, float):
+        if not math.isfinite(value) or not value.is_integer():
+            raise ValueError(f"{name} must be an integer")
+        value = int(value)
+    elif not isinstance(value, int):
         raise ValueError(f"{name} must be an integer")
     if value < lo or value > hi:
         raise ValueError(f"{name}={value} out of safe bounds [{lo}, {hi}]")
@@ -113,7 +119,7 @@ def parse_vec(value: Any, name: str, dim: int = 2, nonzero: bool = False, bound:
 def _fmt_shift(shift: float) -> str:
     if abs(shift) < 1e-4:
         return ""
-    return f" + {shift:.2g}" if shift > 0 else f" - {abs(shift):.2g}"
+    return f" + {fmt_tex_num(shift)}" if shift > 0 else f" - {fmt_tex_num(abs(shift))}"
 
 
 def normalize_scalar_fn_spec(spec: dict[str, Any]) -> dict[str, Any]:
@@ -183,7 +189,7 @@ def build_scalar_fn(
             if abs(coef) < 1e-4:
                 continue
             sign = "-" if coef < 0 else ("+" if terms else "")
-            mag = f"{abs(coef):.2g}"
+            mag = fmt_tex_num(abs(coef))
             if deg == 0:
                 terms.append(f"{sign}{mag}")
             elif deg == 1:
@@ -204,7 +210,7 @@ def build_scalar_fn(
             lambda x: amp * math.sin(freq * x) + shift,
             lambda x: amp * freq * math.cos(freq * x),
             lambda a, b: anti_s(b) - anti_s(a),
-            rf"f(x) = {amp:.2g}\sin({freq:.2g}x){shift_tex}",
+            rf"f(x) = {fmt_tex_num(amp)}\sin({fmt_tex_num(freq)}x){shift_tex}",
         )
     if kind == "cos":
         freq = norm_spec["frequency"]
@@ -213,7 +219,7 @@ def build_scalar_fn(
             lambda x: amp * math.cos(freq * x) + shift,
             lambda x: -amp * freq * math.sin(freq * x),
             lambda a, b: anti_c(b) - anti_c(a),
-            rf"f(x) = {amp:.2g}\cos({freq:.2g}x){shift_tex}",
+            rf"f(x) = {fmt_tex_num(amp)}\cos({fmt_tex_num(freq)}x){shift_tex}",
         )
     rate = norm_spec["rate"]
     anti_e = lambda x: (amp / rate) * math.exp(rate * x) + shift * x
@@ -221,7 +227,7 @@ def build_scalar_fn(
         lambda x: amp * math.exp(rate * x) + shift,
         lambda x: amp * rate * math.exp(rate * x),
         lambda a, b: anti_e(b) - anti_e(a),
-        rf"f(x) = {amp:.2g}e^{{{rate:.2g}x}}{shift_tex}",
+        rf"f(x) = {fmt_tex_num(amp)}e^{{{fmt_tex_num(rate)}x}}{shift_tex}",
     )
 
 
@@ -418,6 +424,8 @@ _TEX_ESCAPE_MAP = {
     "}": r"\}",
     "~": r"\textasciitilde{}",
     "^": r"\textasciicircum{}",
+    "<": r"$<$",
+    ">": r"$>$",
     "α": r"$\alpha$",
     "β": r"$\beta$",
     "γ": r"$\gamma$",

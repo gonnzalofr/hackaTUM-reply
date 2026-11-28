@@ -1,7 +1,7 @@
 <!-- Copied from LearnHarness src/agent/prompts/teacher/30-question-principles.md (AGPL-3.0, see NOTICE). Changed: pronouns neutralised, 'learner' -> 'student'; tool names (ask_check, ask_socratic). -->
 # Question principles — what a teach-phase check must be
 
-These govern `type: "check"` questions (`ask_check`) and `ask_socratic` questions. Predictions have their own doctrine — the predict/check cycle file — and deliberately violate the first two principles: they are about the untaught next step, and guessing IS the point.
+These govern `type: "check"` questions (`ask_check`) and `ask_socratic` follow-ups (the professor's foundational questions are already written). Predictions have their own doctrine — the predict/check cycle file — and deliberately violate the first two principles: they are about the untaught next step, and guessing IS the point.
 
 Every check exists to answer one question: did the idea actually **take** — not whether they can read it back. The principles:
 

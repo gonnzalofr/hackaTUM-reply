@@ -10,12 +10,15 @@ This mode introduces a concept so the student can put it to use. If the concept 
 - **`sceneId` comes from the catalog, never from memory.** The `<scene_catalog>` note in your context lists the scenes for the current node (id, title, chapters, key formula, what it shows). An id that is not in the catalog is returned to you with the list of valid ids: pick one from it and call again. If no scene fits the node, say so, and explain it in prose and a worked example instead — never force a scene that shows something else.
 - **`nodeId`** is the roadmap node the scene is ABOUT (a position signal, as for every tool).
 - **`focusStep`** (optional) is a chapter id of that scene; use it to start at the moment that matters.
-- **`params`** (optional) set the interactive lab's starting values, to match the student's own problem or to open at the instructive extreme. Omit them for the defaults. Keys per lab (the lab clamps anything out of range; unknown keys are ignored):
+- **`params`** (optional) set the interactive lab's starting values, to match the student's own problem or to open at the instructive extreme. Omit them for the defaults. Each scene in `<scene_catalog>` lists its exact `Lab params:` (the lab clamps anything out of range; unknown keys are ignored). Quick reference:
 
 | Lab | Keys |
 |---|---|
+| `function-machine` | `fnId` (`quad`, `x2`, `cubic`, `sin`, `linear`, `custom`), `expr`, `x` (-2.8..2.8), `showSlopeRegime`, `showVerticalLine` |
+| `secant-interval` | `fnId` (`x2`, `cubic`, `sin`, `sqrt`), `a`, `b`, `showChordGap` |
+| `limits-approach` | `preset` (`hole`, `secant-quotient`, `sinc`, `jump`), `delta` (0.001..1.2), `showBothSides`, `overrideValue` |
 | `unit-circle` | `thetaDeg`, `radius` |
-| `derivative` | `fnId` (`cubic`, `quad`, `sin`, `exp`, `custom`), `customCoeffs` `[c0,c1,c2,c3]`, `x0`, `h`, `showDeriv` |
+| `derivative` | `fnId` (`cubic`, `x2`, `quad`, `sin`, `exp`, `custom`), `customCoeffs` `[c0,c1,c2,c3]`, `x0`, `h`, `showDeriv` |
 | `riemann` | `n`, `rule` (`left`, `mid`, `right`), `upperB`, `customCoeffs` |
 | `surface-3d` | `surfaceId` (`gaussian`, `bowl`, `saddle`, `expr`), `expr`, `x0`, `y0`, `azim`, `elev`, `zoom` |
 | `planes-3d` | `matrix` (3x3), `rhs` (3), `azim`, `elev`, `zoom` |

@@ -67,6 +67,7 @@ Preliminary decisions we took to move fast. Each one needs a second look once we
 **After a rejection:** regenerate at most **2 times** (3 attempts in total), with the rejection reason as feedback. Then use an **unused** professor question for the concept (anchor + twins): one within the student's difficulty cap if possible, then the closest to their target difficulty, then the professor's order. The cap is a preference, not a limit: if every unused question is above the cap, the closest one is still used. Pool used up → **explain and move on**, and flag the concept for the lecturer report.
 
 **Revisit:**
+- [ ] In the Phase 0 mode (`server/agent/modes/socratic/`), follow-up checks run inside `ask_socratic`'s `run`: up to 2 rejected follow-ups × (drift + judge ∥ solver) while the student waits, and `ctx.signal` is not passed to these calls, so an aborted turn still finishes them. Measure on the first live run; pass the signal through `server/socratic/llm.ts`.
 - [ ] Latency: the worst case is 3 attempts × (generate + drift + judge ∥ solver), each under the shared `LLM_TIMEOUT_MS` (15 s). The solver runs at effort `medium`; if it times out, every follow-up is rejected and the professor pool is used. Measure before the demo; generate the next question in the background while the student answers.
 - [ ] Tune `safeScore` (0.25, now unused since the judge always runs), `maxScore` (0.5) and the 50/50 weights on hand-labelled generated questions.
 - [ ] The judge runs on every candidate (team choice). Revisit if cost or latency is too high.

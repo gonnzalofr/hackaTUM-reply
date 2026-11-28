@@ -11,19 +11,16 @@ import { fetchVisualManifest, type VisualAsset, type VisualManifest, type Visual
 import { VideoStage } from './VideoStage'
 
 const STORAGE_KEY = 'vitruvian:visuals:ready:v1'
-const LEGACY_STORAGE_KEYS = ['socrates.visuals.ready.v1', 'vitruvian.visuals.ready.v1']
 
 const TRACK_ORDER: { id: VisualTrackId; badge: string; label: string }[] = [
-  { id: 'precalc', badge: '2WBB0 · Q1 Prep', label: 'Pre-Calculus' },
+  { id: 'precalc', badge: 'Lec 1 · Prep', label: 'Pre-Calculus' },
   { id: 'calculus', badge: '2WBB0 · Q1 Core', label: 'Calculus & 3D' },
   { id: 'linalg', badge: '5EZA0 · Q2 Math 1', label: 'Linear Algebra' },
 ]
 
 function loadCompleted(): string[] {
   try {
-    const raw =
-      localStorage.getItem(STORAGE_KEY) ??
-      LEGACY_STORAGE_KEYS.map((k) => localStorage.getItem(k)).find((v) => v !== null)
+    const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return []
     const parsed = JSON.parse(raw)
     return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []

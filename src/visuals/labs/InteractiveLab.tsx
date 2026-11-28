@@ -3,18 +3,24 @@ import type {
   AnyLabParams,
   DerivativeLabParams,
   EigenProjLabParams,
+  FunctionMachineLabParams,
+  LimitsLabParams,
   Matrix2DLabParams,
   Planes3DLabParams,
   RiemannLabParams,
+  SecantIntervalLabParams,
   Surface3DLabParams,
   UnitCircleLabParams,
 } from '../labParams'
 import type { InteractiveLabId } from '../types'
 import { DerivativeLab } from './DerivativeLab'
 import { EigenProjLab } from './EigenProjLab'
+import { FunctionMachineLab } from './FunctionMachineLab'
+import { LimitsLab } from './LimitsLab'
 import { Matrix2DLab } from './Matrix2DLab'
 import { Planes3DLab } from './Planes3DLab'
 import { RiemannLab } from './RiemannLab'
+import { SecantIntervalLab } from './SecantIntervalLab'
 import { Surface3DLab } from './Surface3DLab'
 import { UnitCircleLab } from './UnitCircleLab'
 
@@ -26,6 +32,12 @@ export function InteractiveLab({
   initialParams?: AnyLabParams
 }) {
   switch (labId) {
+    case 'function-machine':
+      return <FunctionMachineLab initialParams={initialParams as FunctionMachineLabParams | undefined} />
+    case 'secant-interval':
+      return <SecantIntervalLab initialParams={initialParams as SecantIntervalLabParams | undefined} />
+    case 'limits-approach':
+      return <LimitsLab initialParams={initialParams as LimitsLabParams | undefined} />
     case 'unit-circle':
       return <UnitCircleLab initialParams={initialParams as UnitCircleLabParams | undefined} />
     case 'derivative':

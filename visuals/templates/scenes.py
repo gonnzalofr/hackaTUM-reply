@@ -17,7 +17,7 @@ from typing import Any
 import numpy as np
 from manim import *  # noqa: F403
 
-from visuals.templates.safe_expr import SafeExpression, continuous_segments, safe_axis_bounds
+from visuals.templates.safe_expr import SafeExpression, continuous_segments, fmt_tex_num, safe_axis_bounds
 from visuals.templates.validation import build_scalar_fn, validate_payload
 from visuals.theme import (
     AXIS_COLOR,
@@ -122,7 +122,12 @@ class ParamMatrixTransform2D(Scene):
         mat_tex = make_colored_matrix_2x2(float(a), float(b), float(c), float(d), label="A", font_size=30).move_to(
             card.get_top() + DOWN * 0.85
         )
-        vec_tex = MathTex(rf"A\begin{{bmatrix}}{v[0]:.2g}\\{v[1]:.2g}\end{{bmatrix}} = \begin{{bmatrix}}{Av[0]:.2g}\\{Av[1]:.2g}\end{{bmatrix}}", font_size=24, color=VIOLET_3B1B).next_to(
+        vec_tex = MathTex(
+            rf"A\begin{{bmatrix}}{fmt_tex_num(float(v[0]))}\\{fmt_tex_num(float(v[1]))}\end{{bmatrix}}"
+            rf" = \begin{{bmatrix}}{fmt_tex_num(float(Av[0]))}\\{fmt_tex_num(float(Av[1]))}\end{{bmatrix}}",
+            font_size=24,
+            color=VIOLET_3B1B,
+        ).next_to(
             mat_tex, DOWN, buff=0.36
         )
         det_lbl = MathTex(r"\det(M) =", font_size=28, color=GOLD_3B1B)
@@ -281,7 +286,12 @@ class ParamOrthogonalProjection2D(Scene):
             card.get_top() + DOWN * 0.85
         )
         nums = VGroup(
-            MathTex(rf"\mathbf{{u}} = ({u[0]:.2g},\,{u[1]:.2g})^T,\;\mathbf{{v}} = ({v[0]:.2g},\,{v[1]:.2g})^T", font_size=21, color=TEXT_MUTED),
+            MathTex(
+                rf"\mathbf{{u}} = ({fmt_tex_num(float(u[0]))},\,{fmt_tex_num(float(u[1]))})^T,"
+                rf"\;\mathbf{{v}} = ({fmt_tex_num(float(v[0]))},\,{fmt_tex_num(float(v[1]))})^T",
+                font_size=21,
+                color=TEXT_MUTED,
+            ),
             MathTex(rf"\hat{{\mathbf{{v}}}} = ({v_proj[0]:.2f},\,{v_proj[1]:.2f})^T", font_size=24, color=EMERALD_3B1B),
             MathTex(rf"\|\mathbf{{e}}\| = {err_norm:.2f},\;\;\mathbf{{e}}\cdot\mathbf{{u}} = 0", font_size=23, color=CORAL_3B1B),
         ).arrange(DOWN, aligned_edge=LEFT, buff=0.34).next_to(eq, DOWN, buff=0.45)
@@ -362,7 +372,7 @@ class ParamDerivativeTangent(Scene):
             VGroup(s_lbl, s_num).arrange(RIGHT, buff=0.14),
         ).arrange(DOWN, aligned_edge=LEFT, buff=0.28).next_to(f_tex, DOWN, buff=0.55)
 
-        exact_pill = make_formula_pill(rf"f'({x0_init:.2g}) = {dfn(x0_init):.2f}", accent=EMERALD_3B1B, font_size=26).move_to(
+        exact_pill = make_formula_pill(rf"f'({fmt_tex_num(x0_init)}) = {dfn(x0_init):.2f}", accent=EMERALD_3B1B, font_size=26).move_to(
             card.get_bottom() + UP * 0.7
         )
 
@@ -423,7 +433,7 @@ class ParamRiemannIntegral(Scene):
 
         rects = make_rects(n_steps[0])
         stat = MathTex(rf"n = {n_steps[0]},\;\; \Sigma = {riemann_val(n_steps[0]):.3f}", font_size=25, color=GOLD_3B1B).next_to(f_tex, DOWN, buff=0.55)
-        exact_pill = make_formula_pill(rf"\int_{{{a:.2g}}}^{{{b:.2g}}} f(x)\,dx = {exact:.3f}", accent=EMERALD_3B1B, font_size=26).move_to(
+        exact_pill = make_formula_pill(rf"\int_{{{fmt_tex_num(a)}}}^{{{fmt_tex_num(b)}}} f(x)\,dx = {exact:.3f}", accent=EMERALD_3B1B, font_size=26).move_to(
             card.get_bottom() + UP * 0.8
         )
 
@@ -472,7 +482,7 @@ class ParamUnitCirclePhasor(Scene):
         card = make_hud_panel(4.4, 4.7).move_to(np.array([4.35, -0.35, 0.0]))
         re_val = r * math.cos(theta_rad)
         im_val = r * math.sin(theta_rad)
-        polar_tex = MathTex(rf"z = {r:.2g}\,e^{{i\cdot {theta_deg:.0f}^\circ}}", font_size=32, color=VIOLET_3B1B).move_to(card.get_top() + DOWN * 0.9)
+        polar_tex = MathTex(rf"z = {fmt_tex_num(r)}\,e^{{i\cdot {theta_deg:.0f}^\circ}}", font_size=32, color=VIOLET_3B1B).move_to(card.get_top() + DOWN * 0.9)
         cart_tex = MathTex(rf"z = {re_val:.2f} {'+' if im_val >= 0 else '-'} {abs(im_val):.2f}i", font_size=28, color=TEXT_LIGHT).next_to(
             polar_tex, DOWN, buff=0.55
         )
@@ -506,19 +516,19 @@ class ParamODESlopeField(Scene):
 
         if kind == "rc_decay":
             rhs = lambda x, y: k * (target - y)
-            ode_tex = rf"y' = {k:.2g}({target:.2g} - y)"
+            ode_tex = rf"y' = {fmt_tex_num(k)}({fmt_tex_num(target)} - y)"
             subtitle = "RC charging / equilibrium approach"
         elif kind == "exponential":
             rhs = lambda x, y: k * y
-            ode_tex = rf"y' = {k:.2g}\,y"
+            ode_tex = rf"y' = {fmt_tex_num(k)}\,y"
             subtitle = "Exponential growth / decay"
         elif kind == "logistic":
             rhs = lambda x, y: k * y * (1.0 - y / target)
-            ode_tex = rf"y' = {k:.2g}\,y\left(1 - \frac{{y}}{{{target:.2g}}}\right)"
+            ode_tex = rf"y' = {fmt_tex_num(k)}\,y\left(1 - \frac{{y}}{{{fmt_tex_num(target)}}}\right)"
             subtitle = "Logistic saturation"
         else:
             rhs = lambda x, y: k * x - 0.35 * y
-            ode_tex = rf"y' = {k:.2g}x - 0.35y"
+            ode_tex = rf"y' = {fmt_tex_num(k)}x - 0.35y"
             subtitle = "First-order linear ODE"
 
         header = make_header(p["courseBadge"], p["title"])
@@ -569,7 +579,7 @@ class ParamODESlopeField(Scene):
         card = make_hud_panel(4.35, 4.8).move_to(np.array([4.35, -0.35, 0.0]))
         ode_m = MathTex(ode_tex, font_size=28, color=TEXT_LIGHT).move_to(card.get_top() + DOWN * 0.85)
         sub_m = make_tex_label(subtitle, font_size=23, color=TEXT_MUTED).next_to(ode_m, DOWN, buff=0.32)
-        ic_m = MathTex(rf"y({x0:.2g}) = {y0:.2g}", font_size=26, color=CORAL_3B1B).next_to(sub_m, DOWN, buff=0.5)
+        ic_m = MathTex(rf"y({fmt_tex_num(x0)}) = {fmt_tex_num(y0)}", font_size=26, color=CORAL_3B1B).next_to(sub_m, DOWN, buff=0.5)
         end_x, end_y = pts[-1]
         end_m = make_formula_pill(rf"y({end_x:.1f}) \approx {end_y:.2f}", accent=GOLD_3B1B, font_size=25).move_to(card.get_bottom() + UP * 0.78)
 
@@ -706,7 +716,7 @@ class ParamTaylorApproximation(Scene):
 
         card = make_hud_panel(4.35, 4.8).move_to(np.array([4.35, -0.35, 0.0]))
         f_m = MathTex(rf"f(x) = {fn_tex}", font_size=28, color=BLUE_3B1B).move_to(card.get_top() + DOWN * 0.78)
-        x0_m = MathTex(rf"\text{{center }} x_0 = {x0:.2g}", font_size=24, color=TEXT_MUTED).next_to(f_m, DOWN, buff=0.3)
+        x0_m = MathTex(rf"\text{{center }} x_0 = {fmt_tex_num(x0)}", font_size=24, color=TEXT_MUTED).next_to(f_m, DOWN, buff=0.3)
 
         self.play(Create(axes), Create(true_curve), FadeIn(anchor, card, f_m, x0_m), run_time=1.3)
 
@@ -802,11 +812,11 @@ class ParamLinearSystem2D(Scene):
 
         card = make_hud_panel(4.4, 4.9).move_to(np.array([4.45, -0.35, 0.0]))
         def fmt_row_tex(c1: float, c2: float, r: float) -> str:
-            s1 = f"{c1:.2g}x" if abs(c1 - 1.0) > 1e-4 else "x"
+            s1 = f"{fmt_tex_num(c1)}x" if abs(c1 - 1.0) > 1e-4 else "x"
             sign2 = "-" if c2 < 0 else "+"
             m2 = abs(c2)
-            s2 = f"{m2:.2g}y" if abs(m2 - 1.0) > 1e-4 else "y"
-            return rf"{s1} {sign2} {s2} = {r:.2g}"
+            s2 = f"{fmt_tex_num(m2)}y" if abs(m2 - 1.0) > 1e-4 else "y"
+            return rf"{s1} {sign2} {s2} = {fmt_tex_num(r)}"
 
         sys_tex = VGroup(
             MathTex(fmt_row_tex(float(A[0, 0]), float(A[0, 1]), float(b[0])), font_size=25, color=TEAL_3B1B),
@@ -972,7 +982,7 @@ class ParamExpr2DPlot(Scene):
                     area_group.add(axes.get_area(seg_curve, x_range=[lo_c, hi_c], color=(TEAL_3B1B, BLUE_3B1B), opacity=0.45))
             if len(area_group) > 0:
                 self.play(FadeIn(area_group), run_time=0.8)
-            info_items.append(MathTex(rf"\int_{{{sa:.2g}}}^{{{sb:.2g}}} f(x)\,dx \approx {area_val:.3f}", font_size=22, color=TEAL_3B1B))
+            info_items.append(MathTex(rf"\int_{{{fmt_tex_num(sa)}}}^{{{fmt_tex_num(sb)}}} f(x)\,dx \approx {area_val:.3f}", font_size=22, color=TEAL_3B1B))
 
         if p.get("tangentAt") is not None:
             tx = float(p["tangentAt"])
@@ -987,7 +997,7 @@ class ParamExpr2DPlot(Scene):
                 t_line = Line(axes.c2p(x1, y1), axes.c2p(x2, y2), color=GOLD_3B1B, stroke_width=3.2)
                 t_dot = Dot(axes.c2p(tx, ty), color=GOLD_3B1B, radius=0.09)
                 self.play(Create(t_line), FadeIn(t_dot), run_time=0.8)
-                info_items.append(MathTex(rf"f({tx:.2g})={ty:.2f},\;\;f'({tx:.2g})={slope:.2f}", font_size=22, color=GOLD_3B1B))
+                info_items.append(MathTex(rf"f({fmt_tex_num(tx)})={ty:.2f},\;\;f'({fmt_tex_num(tx)})={slope:.2f}", font_size=22, color=GOLD_3B1B))
 
         if len(segs) > 1:
             info_items.append(make_tex_label(f"{len(segs) - 1} discontinuity detected", font_size=23, color=CORAL_3B1B))
@@ -1165,7 +1175,7 @@ class ParamBodePoleZero(Scene):
         peak_db = max(mag_db(lw_lo + (i / 140) * (lw_hi - lw_lo)) for i in range(141))
         regime = "1st-order low-pass" if order == 1 else ("Underdamped" if zeta < 1.0 else ("Critically damped" if abs(zeta - 1.0) < 0.02 else "Overdamped"))
         meta_tex = VGroup(
-            MathTex(rf"\omega_n = {wn:.2g}\;\text{{rad/s}},\;\;\zeta = {zeta:.2f}", font_size=22, color=TEXT_LIGHT),
+            MathTex(rf"\omega_n = {fmt_tex_num(wn)}\;\text{{rad/s}},\;\;\zeta = {zeta:.2f}", font_size=22, color=TEXT_LIGHT),
             MathTex(rf"\text{{Peak}} = {peak_db:.1f}\;\text{{dB}}\;\;(\text{{{regime}}})", font_size=20, color=GOLD_3B1B),
         ).arrange(DOWN, buff=0.22).move_to(card.get_bottom() + UP * 0.8)
 

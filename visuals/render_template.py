@@ -60,6 +60,21 @@ def detect_docker_available() -> bool:
     return subprocess.run(["docker", "info"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
 
 
+def ensure_docker_image(image: str = MANIM_IMAGE) -> None:
+    """Ensure the pinned Manim image is present locally before starting the timed render."""
+    inspect = subprocess.run(
+        ["docker", "image", "inspect", image],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    if inspect.returncode == 0:
+        return
+    print(f"Pulling pinned Manim Docker image (one-time): {image}", file=sys.stderr)
+    pull = subprocess.run(["docker", "pull", image])
+    if pull.returncode != 0:
+        raise RuntimeError(f"Failed to pull Docker image {image} (exit {pull.returncode}).")
+
+
 def evict_lru_cache(max_entries: int = MAX_CACHE_ENTRIES) -> None:
     """Cap generated cache artifacts by mtime so on-demand renders never exhaust disk."""
     if not CACHE_ROOT.exists():
@@ -206,6 +221,8 @@ def main() -> None:
         return
 
     use_docker = detect_docker_available()
+    if use_docker:
+        ensure_docker_image()
 
     params_file = BUILD_ROOT / f"{slug}.params.json"
     meta_tmp = BUILD_ROOT / f"{slug}.computed.json"

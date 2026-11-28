@@ -7,7 +7,7 @@
  *   /switch <mode>    -> learner-driven mode switch (handoff marker + opening turn)
  *   /next             -> practice "next problem"      /retry -> retry the last failed turn
  *   idk               -> "I do not know" on a pending question      /quit
- * A pending ask_check takes comma-separated option values, an ask_socratic takes free text; confidence is fixed at 70.
+ * A pending ask_check takes comma-separated option values, an ask_socratic one option value; confidence is fixed at 70.
  */
 import readline from 'node:readline'
 import { stdin, stdout } from 'node:process'
@@ -67,9 +67,7 @@ async function handle(line: string) {
     const answer: AnswerPayload =
       line === 'idk'
         ? { dontKnow: true }
-        : p.name === 'ask_check'
-          ? { dontKnow: false, values: line.split(',').map((v) => v.trim()), confidence: 70 }
-          : { dontKnow: false, text: line, confidence: 70 }
+        : { dontKnow: false, values: line.split(',').map((v) => v.trim()), confidence: 70 }
     await send({ type: 'answer', toolUseId: p.toolUseId, answer })
   } else await send({ type: 'text', text: line })
 }

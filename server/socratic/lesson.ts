@@ -4,7 +4,7 @@
  * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md).
  *
  * Server-only: misconception corrections, answer keys and explanations must never reach the client
- * before the student has answered.
+ * until the student gets the question right (a wrong answer reveals nothing; see the Socratic spec).
  *
  * Local for now; to be aligned with src/types/knowledgeGraph.ts (owner A).
  */

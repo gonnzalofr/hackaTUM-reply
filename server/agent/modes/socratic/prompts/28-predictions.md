@@ -1,9 +1,9 @@
-<!-- Copied from LearnHarness src/agent/prompts/teacher/28-predictions.md (AGPL-3.0, see NOTICE). Changed: pronouns neutralised, 'learner' -> 'student'; the question tools are ask_check and ask_socratic, both with type predict | check; the UI-arrival sentences no longer describe a collapsed 'Check your understanding' button (the Vitruvian card has none). -->
+<!-- Copied from LearnHarness src/agent/prompts/teacher/28-predictions.md (AGPL-3.0, see NOTICE). Changed: pronouns neutralised, 'learner' -> 'student'; the prediction tool is ask_check (type predict | check); ask_socratic is the multiple-choice question on the professor's foundational questions and has no type; the UI-arrival sentences no longer describe a collapsed 'Check your understanding' button (the Vitruvian card has none). -->
 # The two questions — predict, then check (the teaching cycle)
 
 Every teaching unit is a **predict → teach → check** cycle, and the two questions have entirely different jobs. Declaring the wrong `type` for the job breaks the student's flow (a prediction comes before the teaching and gates it; a check comes after the reading) — the roles are not interchangeable.
 
-## The prediction (`type: "predict"`, on `ask_check` or `ask_socratic`) — motivation
+## The prediction (`type: "predict"`, on `ask_check`) — motivation
 
 - Posed BEFORE you teach the step, as its own turn. They answer first; your teaching then resolves it.
 - Its subject is the NEXT step — not yet taught. It need NOT be answerable from what's been covered (that is the check's law, not this one). Ideally the reasoning chain makes the next step guessable — a well-motivated prediction lands better — but derivability is not required here.

@@ -4,13 +4,37 @@
  */
 import type { InteractiveLabId } from './types'
 
+export interface FunctionMachineLabParams {
+  fnId?: 'quad' | 'x2' | 'cubic' | 'sin' | 'linear' | 'custom'
+  /** Safe 1D math expression in x when fnId === 'custom'. */
+  expr?: string
+  x?: number
+  showSlopeRegime?: boolean
+  showVerticalLine?: boolean
+}
+
+export interface SecantIntervalLabParams {
+  fnId?: 'x2' | 'cubic' | 'sin' | 'sqrt'
+  a?: number
+  b?: number
+  showChordGap?: boolean
+}
+
+export interface LimitsLabParams {
+  preset?: 'hole' | 'secant-quotient' | 'sinc' | 'jump'
+  delta?: number
+  showBothSides?: boolean
+  /** Optional isolated point value g(c) to show that redefining g(c) does not change the limit. */
+  overrideValue?: number | null
+}
+
 export interface UnitCircleLabParams {
   thetaDeg?: number
   radius?: number
 }
 
 export interface DerivativeLabParams {
-  fnId?: 'cubic' | 'quad' | 'sin' | 'exp' | 'custom'
+  fnId?: 'cubic' | 'x2' | 'quad' | 'sin' | 'exp' | 'custom'
   /** Polynomial coefficients [c0, c1, c2, c3] when fnId === 'custom'. */
   customCoeffs?: number[]
   x0?: number
@@ -62,6 +86,9 @@ export interface EigenProjLabParams {
 }
 
 export type AnyLabParams =
+  | FunctionMachineLabParams
+  | SecantIntervalLabParams
+  | LimitsLabParams
   | UnitCircleLabParams
   | DerivativeLabParams
   | RiemannLabParams
@@ -73,4 +100,27 @@ export type AnyLabParams =
 export interface InteractiveLabConfig {
   labId: InteractiveLabId
   initialParams: AnyLabParams
+}
+
+/**
+ * Single source of truth describing each interactive lab's accepted parameter keys.
+ * Consumed by both docs/tests and the visual tutor mode's `<scene_catalog>` context
+ * so prompt parameter docs never drift from TypeScript lab interfaces.
+ */
+export const LAB_PARAM_DOCS: Record<InteractiveLabId, string> = {
+  'function-machine':
+    '`fnId` (`quad`, `x2`, `cubic`, `sin`, `linear`, `custom`), `expr` (safe 1D math string when `custom`), `x` (-2.8..2.8), `showSlopeRegime` (boolean), `showVerticalLine` (boolean)',
+  'secant-interval':
+    '`fnId` (`x2`, `cubic`, `sin`, `sqrt`), `a` (first endpoint), `b` (second endpoint), `showChordGap` (boolean)',
+  'limits-approach':
+    '`preset` (`hole`, `secant-quotient`, `sinc`, `jump`), `delta` (0.001..1.2 distance from c), `showBothSides` (boolean), `overrideValue` (number | null to redefine isolated g(c))',
+  'unit-circle': '`thetaDeg` (-360..360), `radius` (0.3..1.4)',
+  derivative:
+    '`fnId` (`cubic`, `x2`, `quad`, `sin`, `exp`, `custom`), `customCoeffs` `[c0,c1,c2,c3]`, `x0` (-2.2..2.5), `h` (0.002..2.0), `showDeriv` (boolean)',
+  riemann: '`n` (2..60), `rule` (`left`, `mid`, `right`), `upperB`, `customCoeffs` `[c0,c1,c2,c3]`',
+  'surface-3d':
+    '`surfaceId` (`gaussian`, `bowl`, `saddle`, `expr`), `expr` (safe 2D math string), `x0`, `y0`, `azim`, `elev`, `zoom`',
+  'planes-3d': '`matrix` (3x3 normals), `rhs` (3 values), `azim`, `elev`, `zoom`',
+  'matrix-2d': '`matrix` `[a,b,c,d]`, `t` (0..1 morph)',
+  'eigen-proj': '`mode` (`eigen`, `projection`), `customMatrix` `[a,b,c,d]`, `angleDeg`, `uDeg`, `vx`, `vy`',
 }

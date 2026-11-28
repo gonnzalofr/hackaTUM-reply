@@ -10,9 +10,14 @@ export async function visualContext(ctx: TurnCtx): Promise<ContextBlock[]> {
   const blocks = await roadmapContext(ctx)
   const cat = loadSceneCatalog()
   const current = ctx.roadmap?.nodes.find((n) => n.id === (ctx.roadmap?.currentNodeId ?? ctx.session.currentNodeId))
+  const seen = new Set<string>()
   const own = (current?.sceneIds ?? [])
     .map((id) => cat.assets.find((a) => a.id === id || a.interactiveLab === id))
-    .filter((a): a is NonNullable<typeof a> => a !== undefined)
+    .filter((a): a is NonNullable<typeof a> => {
+      if (!a || seen.has(a.id)) return false
+      seen.add(a.id)
+      return true
+    })
   const text = own.length
     ? `Scenes for the current node (${current!.id}):\n${own.map(describeAsset).join('\n')}`
     : `${current ? `No scene is attached to the current node (${current.id}); ` : 'No current node yet; '}the whole catalog, pick one only if it truly fits:\n${cat.assets.map(describeAsset).join('\n')}`
