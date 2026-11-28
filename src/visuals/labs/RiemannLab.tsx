@@ -77,14 +77,14 @@ export function RiemannLab({ initialParams }: { initialParams?: RiemannLabParams
 
           <polyline fill="none" stroke="#58C4DD" strokeWidth="2.8" points={curvePts} />
           <line x1={sx(upperB)} y1={syTop(g(upperB))} x2={sx(upperB)} y2={syBot(exact)} stroke="#FACC15" strokeWidth="1.2" strokeDasharray="4 4" opacity="0.8" />
-          <text x={52} y={28} fill="#58C4DD" fontSize="11" fontFamily="monospace">f(t)  [a = 0.4, b = {upperB.toFixed(1)}]</text>
+          <text x={52} y={28} fill="#58C4DD" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">f(t)  [a = 0.4, b = {upperB.toFixed(1)}]</text>
 
           {/* Bottom panel: accumulation curve F(x) */}
           <line x1={40} y1={264} x2={610} y2={264} stroke="#475569" strokeWidth="1.3" />
           <line x1={44} y1={174} x2={44} y2={268} stroke="#475569" strokeWidth="1.3" />
           <polyline fill="none" stroke="#A78BFA" strokeWidth="3" points={accPts} />
           <circle cx={sx(upperB)} cy={syBot(exact)} r="5" fill="#FACC15" />
-          <text x={52} y={188} fill="#A78BFA" fontSize="11" fontFamily="monospace">F(x) = ∫ₐˣ f(t) dt</text>
+          <text x={52} y={188} fill="#A78BFA" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">F(x) = ∫ₐˣ f(t) dt</text>
         </svg>
 
         <div className="mt-2 grid gap-2 rounded-lg bg-[#111A2E] px-3 py-2 font-mono text-xs text-slate-200 sm:grid-cols-3">

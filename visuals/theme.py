@@ -4,8 +4,7 @@ Design principles (Grant Sanderson / 3Blue1Brown craft):
 - Deep obsidian chalkboard canvas (#04060A) so luminous strokes pop with clarity.
 - Signature 3B1B palette: cyan-blue (#58C4DD), yellow-gold (#F9DC5C), i-hat green-teal
   (#5CD0B3), j-hat coral-red (#FC6255), violet (#C78DFF).
-- Unified Computer Modern (Tex / MathTex) typography + clean Noto Sans kickers
-  (never default Linux serif fonts).
+- Unified native LaTeX Computer Modern (Tex / MathTex) typography everywhere—no mixed sans-serif fonts.
 - Floating equations over subtle obsidian BackgroundRectangles instead of heavy UI cards.
 - Layered soft glow halos on primary curves/vectors and slim, delicate axis tips.
 """
@@ -16,6 +15,8 @@ import json
 import os
 from pathlib import Path
 from manim import *  # noqa: F403
+
+from visuals.templates.validation import escape_tex_text
 
 # Authentic 3Blue1Brown obsidian canvas & subtle plate tones
 BG_COLOR = "#04060A"
@@ -40,7 +41,17 @@ EMERALD_3B1B = "#68E39A"
 TEXT_LIGHT = "#ECECEC"
 TEXT_MUTED = "#94A3B8"
 
-SANS_FONT = "Noto Sans"
+
+def make_tex_label(
+    text: str,
+    font_size: int = 24,
+    color: str = TEXT_LIGHT,
+    bold: bool = False,
+) -> Tex:
+    """Render plain text in native LaTeX / 3Blue1Brown Computer Modern serif."""
+    safe = escape_tex_text(text)
+    body = rf"\textbf{{{safe}}}" if bold else safe
+    return Tex(body, font_size=font_size, color=color)
 
 
 def apply_theme(scene: Scene) -> None:
@@ -118,12 +129,14 @@ def make_backdrop_grid(axes: Axes, opacity: float = 0.24) -> VGroup:
     return lines
 
 
-def make_header(course_badge: str, title_text: str) -> VGroup:
-    """Authentic 3B1B editorial title: clean Noto Sans kicker + refined title + subtle hairline."""
-    kicker = Text(course_badge.upper(), font=SANS_FONT, font_size=14, color=BLUE_3B1B, weight=SEMIBOLD)
-    dot = Dot(radius=0.04, color=GOLD_3B1B)
-    title = Text(title_text, font=SANS_FONT, font_size=24, color=TEXT_LIGHT, weight=MEDIUM)
-    row = VGroup(kicker, dot, title).arrange(RIGHT, buff=0.18, aligned_edge=ORIGIN)
+def make_header(course_badge: str, title_text: str, max_width: float = 9.2) -> VGroup:
+    """Native LaTeX / 3Blue1Brown Computer Modern header: small-caps kicker + serif title + hairline."""
+    kicker = Tex(rf"\textsc{{{escape_tex_text(course_badge)}}}", font_size=22, color=BLUE_3B1B)
+    dot = Dot(radius=0.034, color=GOLD_3B1B)
+    title = Tex(escape_tex_text(title_text), font_size=31, color=TEXT_LIGHT)
+    row = VGroup(kicker, dot, title).arrange(RIGHT, buff=0.16, aligned_edge=ORIGIN)
+    if row.width > max_width:
+        row.scale_to_fit_width(max_width)
     underline = Line(
         LEFT * (row.width * 0.5),
         RIGHT * (row.width * 0.5),

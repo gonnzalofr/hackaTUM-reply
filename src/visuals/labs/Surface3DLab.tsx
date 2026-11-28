@@ -176,9 +176,9 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
           <line x1={orig.sx} y1={orig.sy} x2={axX.sx} y2={axX.sy} stroke="#64748B" strokeWidth="1.4" />
           <line x1={orig.sx} y1={orig.sy} x2={axY.sx} y2={axY.sy} stroke="#64748B" strokeWidth="1.4" />
           <line x1={orig.sx} y1={orig.sy} x2={axZ.sx} y2={axZ.sy} stroke="#64748B" strokeWidth="1.4" />
-          <text x={axX.sx + 6} y={axX.sy + 4} fill="#94A3B8" fontSize="11" fontFamily="monospace">x</text>
-          <text x={axY.sx + 6} y={axY.sy + 4} fill="#94A3B8" fontSize="11" fontFamily="monospace">y</text>
-          <text x={axZ.sx + 6} y={axZ.sy + 4} fill="#94A3B8" fontSize="11" fontFamily="monospace">z</text>
+          <text x={axX.sx + 6} y={axX.sy + 4} fill="#94A3B8" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">x</text>
+          <text x={axY.sx + 6} y={axY.sy + 4} fill="#94A3B8" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">y</text>
+          <text x={axZ.sx + 6} y={axZ.sy + 4} fill="#94A3B8" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">z</text>
 
           {/* Depth-sorted shaded 3D surface */}
           {quads.map((q, idx) => (
@@ -198,10 +198,10 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
           <circle cx={pGrad.sx} cy={pGrad.sy} r="4.5" fill="#34D399" />
           <circle cx={pSurf.sx} cy={pSurf.sy} r="5.5" fill="#FACC15" />
 
-          <text x={18} y={24} fill="#2DD4BF" fontSize="11" fontFamily="monospace">x-slice (∂f/∂x)</text>
-          <text x={138} y={24} fill="#FB7185" fontSize="11" fontFamily="monospace">y-slice (∂f/∂y)</text>
-          <text x={258} y={24} fill="#FACC15" fontSize="11" fontFamily="monospace">tangent plane</text>
-          <text x={368} y={24} fill="#34D399" fontSize="11" fontFamily="monospace">∇f (floor)</text>
+          <text x={18} y={24} fill="#2DD4BF" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">x-slice (∂f/∂x)</text>
+          <text x={138} y={24} fill="#FB7185" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">y-slice (∂f/∂y)</text>
+          <text x={258} y={24} fill="#FACC15" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">tangent plane</text>
+          <text x={368} y={24} fill="#34D399" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">∇f (floor)</text>
         </svg>
 
         <div className="mt-2 grid gap-2 rounded-lg bg-[#111A2E] px-3 py-2 font-mono text-xs text-slate-200 sm:grid-cols-3">

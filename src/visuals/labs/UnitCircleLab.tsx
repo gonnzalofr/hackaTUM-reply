@@ -78,8 +78,8 @@ export function UnitCircleLab({ initialParams }: { initialParams?: UnitCircleLab
           <line x1={cx} y1={cy} x2={px} y2={py} stroke="#FACC15" strokeWidth="2.8" />
           <circle cx={px} cy={py} r="5.5" fill="#FACC15" />
 
-          <text x={cx + 96} y={cy + 14} fill="#2DD4BF" fontSize="11" fontFamily="monospace">Re</text>
-          <text x={cx + 7} y={cy - 102} fill="#FB7185" fontSize="11" fontFamily="monospace">Im</text>
+          <text x={cx + 96} y={cy + 14} fill="#2DD4BF" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">Re</text>
+          <text x={cx + 7} y={cy - 102} fill="#FB7185" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">Im</text>
 
           {/* Dashed connector to sine wave */}
           <line x1={px} y1={py} x2={curWaveX} y2={curSinY} stroke="#FB7185" strokeWidth="1.3" strokeDasharray="4 4" opacity="0.8" />
@@ -92,7 +92,7 @@ export function UnitCircleLab({ initialParams }: { initialParams?: UnitCircleLab
             return (
               <g key={k}>
                 <line x1={x} y1={cy - 4} x2={x} y2={cy + 4} stroke="#64748B" />
-                <text x={x} y={cy + 17} textAnchor="middle" fill="#64748B" fontSize="10" fontFamily="monospace">
+                <text x={x} y={cy + 17} textAnchor="middle" fill="#64748B" fontSize="10" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">
                   {k === 0.5 ? 'π/2' : k === 1 ? 'π' : k === 1.5 ? '3π/2' : '2π'}
                 </text>
               </g>
@@ -108,8 +108,8 @@ export function UnitCircleLab({ initialParams }: { initialParams?: UnitCircleLab
           <circle cx={curWaveX} cy={curSinY} r="5" fill="#FB7185" />
           <circle cx={curWaveX} cy={curCosY} r="4.5" fill="#2DD4BF" />
 
-          <text x={wx0 + wWidth - 52} y={24} fill="#FB7185" fontSize="11" fontFamily="monospace">r·sin θ</text>
-          <text x={wx0 + wWidth - 115} y={24} fill="#2DD4BF" fontSize="11" fontFamily="monospace">r·cos θ</text>
+          <text x={wx0 + wWidth - 52} y={24} fill="#FB7185" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">r·sin θ</text>
+          <text x={wx0 + wWidth - 115} y={24} fill="#2DD4BF" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">r·cos θ</text>
         </svg>
 
         <div className="mt-2 grid gap-2 rounded-lg bg-[#111A2E] px-3 py-2 font-mono text-xs text-slate-200 sm:grid-cols-3">

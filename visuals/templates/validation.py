@@ -357,3 +357,39 @@ def validate_slug(slug: str) -> str:
     if not SLUG_RE.match(slug):
         raise ValueError(f"Unsafe artifact slug: {slug!r}")
     return slug
+
+
+_TEX_ESCAPE_MAP = {
+    "&": r"\&",
+    "%": r"\%",
+    "$": r"\$",
+    "#": r"\#",
+    "_": r"\_",
+    "{": r"\{",
+    "}": r"\}",
+    "~": r"\textasciitilde{}",
+    "^": r"\textasciicircum{}",
+}
+
+
+def escape_tex_text(raw: str) -> str:
+    """Safely escape arbitrary display text for LaTeX Tex(...) with zero injection risk."""
+    s = "".join(ch for ch in raw if ch != "\\" and ord(ch) >= 32)
+    out: list[str] = []
+    i = 0
+    while i < len(s):
+        if s[i : i + 2] == "->":
+            out.append(r"$\to$")
+            i += 2
+            continue
+        ch = s[i]
+        if ch == "·":
+            out.append(r"$\cdot$")
+        elif ch == "→":
+            out.append(r"$\to$")
+        elif ch in _TEX_ESCAPE_MAP:
+            out.append(_TEX_ESCAPE_MAP[ch])
+        else:
+            out.append(ch)
+        i += 1
+    return "".join(out).strip() or "Visual"

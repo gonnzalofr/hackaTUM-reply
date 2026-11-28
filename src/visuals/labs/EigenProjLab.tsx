@@ -132,8 +132,8 @@ export function EigenProjLab({ initialParams }: { initialParams?: EigenProjLabPa
               <line x1={o.x} y1={o.y} x2={vPt.x} y2={vPt.y} stroke="#FACC15" strokeWidth="3.4" />
               <circle cx={vPt.x} cy={vPt.y} r="5" fill="#FACC15" />
 
-              <text x={18} y={24} fill="#FACC15" fontSize="11" fontFamily="monospace">unit v(θ)</text>
-              <text x={100} y={24} fill={isEigen ? '#34D399' : '#FB7185'} fontSize="11" fontFamily="monospace">
+              <text x={18} y={24} fill="#FACC15" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">unit v(θ)</text>
+              <text x={100} y={24} fill={isEigen ? '#34D399' : '#FB7185'} fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">
                 Av {isEigen ? 'ALIGNED (EIGENVECTOR!)' : '(rotated off span)'}
               </text>
             </>
@@ -150,9 +150,9 @@ export function EigenProjLab({ initialParams }: { initialParams?: EigenProjLabPa
               <line x1={o.x} y1={o.y} x2={rawVPt.x} y2={rawVPt.y} stroke="#A78BFA" strokeWidth="3.8" />
               <circle cx={rawVPt.x} cy={rawVPt.y} r="5.5" fill="#A78BFA" />
 
-              <text x={18} y={24} fill="#A78BFA" fontSize="11" fontFamily="monospace">v</text>
-              <text x={44} y={24} fill="#34D399" fontSize="11" fontFamily="monospace">v̂ = proj_u(v)</text>
-              <text x={165} y={24} fill="#FB7185" fontSize="11" fontFamily="monospace">e = v − v̂ (⊥ u)</text>
+              <text x={18} y={24} fill="#A78BFA" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">v</text>
+              <text x={44} y={24} fill="#34D399" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">v̂ = proj_u(v)</text>
+              <text x={165} y={24} fill="#FB7185" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">e = v − v̂ (⊥ u)</text>
             </>
           )}
         </svg>

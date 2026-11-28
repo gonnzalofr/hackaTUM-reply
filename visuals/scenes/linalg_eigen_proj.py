@@ -16,7 +16,6 @@ from visuals.theme import (
     GOLD_3B1B,
     GRID_MUTED,
     GRID_SUBTLE,
-    SANS_FONT,
     TEAL_3B1B,
     TEXT_LIGHT,
     VIOLET_3B1B,
@@ -26,6 +25,7 @@ from visuals.theme import (
     make_colored_matrix_2x2,
     make_floating_plate,
     make_header,
+    make_tex_label,
 )
 
 
@@ -85,9 +85,9 @@ class LinalgEigenAndProjection(Scene):
         self.play(t.animate.set_value(1.0), run_time=1.8, rate_func=rate_functions.ease_in_out_cubic)
 
         off_note = make_floating_plate(
-            Text("Off-axis vector rotates off its span", font=SANS_FONT, font_size=18, color=CORAL_3B1B),
+            make_tex_label("Off-axis vector rotates off its span", font_size=26, color=CORAL_3B1B),
             accent=CORAL_3B1B,
-            buff=0.15,
+            buff=0.16,
         ).to_corner(DR, buff=0.36)
         self.play(FadeIn(off_note), run_time=0.5)
         self.wait(0.7)
@@ -151,7 +151,7 @@ class LinalgEigenAndProjection(Scene):
 
         err_group = VGroup(
             MathTex(r"\mathbf{e} = \mathbf{v} - \hat{\mathbf{v}},\quad \mathbf{e}\cdot\mathbf{u}=0", font_size=24, color=CORAL_3B1B),
-            Text("Shortest distance = least-squares fit", font=SANS_FONT, font_size=17, color=GOLD_3B1B),
+            make_tex_label("Shortest distance = least-squares fit", font_size=24, color=GOLD_3B1B),
         ).arrange(DOWN, buff=0.2)
         err_plate = make_floating_plate(err_group, accent=CORAL_3B1B, buff=0.18).to_corner(DR, buff=0.36)
 

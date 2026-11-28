@@ -120,9 +120,9 @@ export function DerivativeLab({ initialParams }: { initialParams?: DerivativeLab
           <circle cx={sx(x1)} cy={sy(y1)} r="5" fill="#FB7185" />
           {showDeriv && <circle cx={sx(x0)} cy={sy(trueSlope)} r="4.5" fill="#34D399" />}
 
-          <text x={52} y={24} fill="#58C4DD" fontSize="11" fontFamily="monospace">f(x)</text>
-          <text x={94} y={24} fill="#FACC15" fontSize="11" fontFamily="monospace">secant</text>
-          <text x={152} y={24} fill="#34D399" fontSize="11" fontFamily="monospace">tangent &amp; f&apos;(x)</text>
+          <text x={52} y={24} fill="#58C4DD" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">f(x)</text>
+          <text x={94} y={24} fill="#FACC15" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">secant</text>
+          <text x={152} y={24} fill="#34D399" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">tangent &amp; f&apos;(x)</text>
         </svg>
 
         <div className="mt-2 grid gap-2 rounded-lg bg-[#111A2E] px-3 py-2 font-mono text-xs text-slate-200 sm:grid-cols-3">

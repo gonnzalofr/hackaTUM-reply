@@ -28,7 +28,6 @@ from visuals.theme import (
     GOLD_3B1B,
     GRID_MUTED,
     GRID_SUBTLE,
-    SANS_FONT,
     SURFACE_COLOR,
     TEAL_3B1B,
     TEXT_LIGHT,
@@ -43,6 +42,7 @@ from visuals.theme import (
     make_formula_pill,
     make_header,
     make_hud_panel,
+    make_tex_label,
 )
 
 
@@ -568,7 +568,7 @@ class ParamODESlopeField(Scene):
 
         card = make_hud_panel(4.35, 4.8).move_to(np.array([4.35, -0.35, 0.0]))
         ode_m = MathTex(ode_tex, font_size=28, color=TEXT_LIGHT).move_to(card.get_top() + DOWN * 0.85)
-        sub_m = Text(subtitle, font=SANS_FONT, font_size=16, color=TEXT_MUTED).next_to(ode_m, DOWN, buff=0.32)
+        sub_m = make_tex_label(subtitle, font_size=23, color=TEXT_MUTED).next_to(ode_m, DOWN, buff=0.32)
         ic_m = MathTex(rf"y({x0:.2g}) = {y0:.2g}", font_size=26, color=CORAL_3B1B).next_to(sub_m, DOWN, buff=0.5)
         end_x, end_y = pts[-1]
         end_m = make_formula_pill(rf"y({end_x:.1f}) \approx {end_y:.2f}", accent=GOLD_3B1B, font_size=25).move_to(card.get_bottom() + UP * 0.78)
@@ -876,7 +876,7 @@ class ParamFourierSynthesis(Scene):
         ref_curve = axes.plot(target_wave, x_range=[-PI + 0.02, PI - 0.02], color=GRID_SUBTLE, stroke_width=2.2, use_smoothing=False)
 
         card = make_hud_panel(4.2, 4.7).move_to(np.array([4.5, -0.35, 0.0]))
-        title_m = Text(f"{wave.title()} Wave", font=SANS_FONT, font_size=22, color=BLUE_3B1B, weight=SEMIBOLD).move_to(card.get_top() + DOWN * 0.72)
+        title_m = make_tex_label(f"{wave.title()} Wave", font_size=30, color=BLUE_3B1B).move_to(card.get_top() + DOWN * 0.72)
         eq_m = MathTex(r"S_N(t) = \sum_{k=1}^{N} c_k e^{ik\omega_0 t}", font_size=26, color=TEXT_LIGHT).next_to(title_m, DOWN, buff=0.38)
 
         self.play(Create(axes), Create(ref_curve), FadeIn(card, title_m, eq_m), run_time=1.2)
@@ -990,7 +990,7 @@ class ParamExpr2DPlot(Scene):
                 info_items.append(MathTex(rf"f({tx:.2g})={ty:.2f},\;\;f'({tx:.2g})={slope:.2f}", font_size=22, color=GOLD_3B1B))
 
         if len(segs) > 1:
-            info_items.append(Text(f"{len(segs) - 1} discontinuity detected", font=SANS_FONT, font_size=16, color=CORAL_3B1B))
+            info_items.append(make_tex_label(f"{len(segs) - 1} discontinuity detected", font_size=23, color=CORAL_3B1B))
 
         if info_items:
             info_grp = VGroup(*info_items).arrange(DOWN, buff=0.35).next_to(eq_m, DOWN, buff=0.55)
@@ -1139,7 +1139,7 @@ class ParamBodePoleZero(Scene):
         # Right panel: s-plane poles + parameters
         card = make_hud_panel(4.4, 5.35).move_to(np.array([4.45, -0.35, 0.0]))
 
-        s_title = Text("s-Plane Poles", font=SANS_FONT, font_size=20, color=TEAL_3B1B, weight=SEMIBOLD).move_to(card.get_top() + DOWN * 0.45)
+        s_title = Tex(r"$s$-Plane Poles", font_size=28, color=TEAL_3B1B).move_to(card.get_top() + DOWN * 0.45)
         s_lim = max(1.6 * wn, 1.0)
         s_axes = make_axes([-s_lim, 0.35 * s_lim, s_lim * 0.5], [-s_lim, s_lim, s_lim * 0.5], 3.5, 2.55).next_to(s_title, DOWN, buff=0.25)
 

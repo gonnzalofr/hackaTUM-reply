@@ -95,9 +95,9 @@ export function Matrix2DLab({ initialParams }: { initialParams?: Matrix2DLabPara
           <line x1={o.x} y1={o.y} x2={ijEnd.x} y2={ijEnd.y} stroke="#A78BFA" strokeWidth="2.8" strokeDasharray="5 3" />
           <circle cx={ijEnd.x} cy={ijEnd.y} r="4" fill="#A78BFA" />
 
-          <text x={18} y={24} fill="#2DD4BF" fontSize="11" fontFamily="monospace">A·î = ({a.toFixed(1)}, {c.toFixed(1)})</text>
-          <text x={165} y={24} fill="#FB7185" fontSize="11" fontFamily="monospace">A·ĵ = ({b.toFixed(1)}, {d.toFixed(1)})</text>
-          <text x={320} y={24} fill="#A78BFA" fontSize="11" fontFamily="monospace">A·(1,1)ᵀ</text>
+          <text x={18} y={24} fill="#2DD4BF" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">A·î = ({a.toFixed(1)}, {c.toFixed(1)})</text>
+          <text x={165} y={24} fill="#FB7185" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">A·ĵ = ({b.toFixed(1)}, {d.toFixed(1)})</text>
+          <text x={320} y={24} fill="#A78BFA" fontSize="11" fontFamily="'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif">A·(1,1)ᵀ</text>
         </svg>
 
         <div className="mt-2 grid gap-2 rounded-lg bg-[#111A2E] px-3 py-2 font-mono text-xs text-slate-200 sm:grid-cols-3">

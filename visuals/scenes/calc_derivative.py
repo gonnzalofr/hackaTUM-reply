@@ -14,7 +14,6 @@ from visuals.theme import (
     CORAL_3B1B,
     EMERALD_3B1B,
     GOLD_3B1B,
-    SANS_FONT,
     TEAL_3B1B,
     TEXT_LIGHT,
     TEXT_MUTED,
@@ -25,6 +24,7 @@ from visuals.theme import (
     make_backdrop_grid,
     make_floating_plate,
     make_header,
+    make_tex_label,
 )
 
 
@@ -163,9 +163,9 @@ class CalcDerivativeTangent(Scene):
 
         deriv_note = make_floating_plate(
             VGroup(
-                Text("Tangent slope traces ", font=SANS_FONT, font_size=18, color=TEXT_MUTED),
-                MathTex(r"f'(x)", font_size=26, color=EMERALD_3B1B),
-            ).arrange(RIGHT, buff=0.12),
+                make_tex_label("Tangent slope traces", font_size=26, color=TEXT_MUTED),
+                MathTex(r"f'(x)", font_size=28, color=EMERALD_3B1B),
+            ).arrange(RIGHT, buff=0.14),
             accent=EMERALD_3B1B,
             buff=0.16,
         ).move_to(np.array([4.35, -2.35, 0.0]))
