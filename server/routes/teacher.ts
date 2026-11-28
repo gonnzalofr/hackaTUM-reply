@@ -1,0 +1,151 @@
+import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
+import { z } from 'zod'
+import { NODE_STATES, type NodeState } from '../../shared/core'
+import { RoadmapEdgeSchema, RoadmapNodeSchema, type RoadmapEdge, type RoadmapNode } from '../../shared/roadmap'
+import { lectureAccess, requireTeacher } from '../auth'
+import type { DocumentKind, DocumentRow } from '../db/ports'
+import type { AppEnv, RouteFactory } from './index'
+
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+const DOCUMENT_KINDS = ['slides', 'textbook', 'exam'] as const satisfies readonly DocumentKind[]
+
+/** A document as the teacher sees it: the blob key is internal. */
+function publicDocument({ storageKey: _storageKey, ...rest }: DocumentRow) {
+  return rest
+}
+
+const PublishSchema = z
+  .object({ nodes: z.array(RoadmapNodeSchema).min(1), edges: z.array(RoadmapEdgeSchema) })
+  .optional()
+
+/** Every edge points at two known, different nodes, node ids are unique and the prerequisite graph has no cycle. */
+export function roadmapProblem(nodes: RoadmapNode[], edges: RoadmapEdge[]): string | null {
+  const ids = new Set(nodes.map((n) => n.id))
+  if (ids.size !== nodes.length) return 'duplicate node ids'
+  for (const e of edges) {
+    if (!ids.has(e.from) || !ids.has(e.to)) return `edge ${e.from} -> ${e.to} names an unknown node`
+    if (e.from === e.to) return `node ${e.from} requires itself`
+  }
+  const next = new Map<string, string[]>()
+  for (const e of edges) next.set(e.from, [...(next.get(e.from) ?? []), e.to])
+  const state = new Map<string, 1 | 2>() // 1 = on the current path, 2 = done
+  const hasCycle = (id: string): boolean => {
+    if (state.get(id) === 2) return false
+    if (state.get(id) === 1) return true
+    state.set(id, 1)
+    for (const n of next.get(id) ?? []) if (hasCycle(n)) return true
+    state.set(id, 2)
+    return false
+  }
+  return nodes.some((n) => hasCycle(n.id)) ? 'the prerequisite graph has a cycle' : null
+}
+
+export const teacherRoutes: RouteFactory = ({ store, ingestDocument }) => {
+  const app = new Hono<AppEnv>()
+  app.use('/lectures/:id/documents', requireTeacher)
+  app.use('/lectures/:id/roadmap/publish', requireTeacher)
+  app.use('/lectures/:id/readiness', requireTeacher)
+
+  app.post('/lectures/:id/documents', bodyLimit({ maxSize: MAX_UPLOAD_BYTES + 1024 * 1024, onError: (c) => c.json({ error: 'too_large', message: 'The file is over 20 MB.' }, 413) }), async (c) => {
+    const access = await lectureAccess(store, c.get('user'), c.req.param('id'))
+    if (!access.ok) return c.json({ error: access.error }, access.status)
+    const form = await c.req.parseBody().catch(() => null)
+    const file = form?.file
+    const kind = form?.kind
+    if (!(file instanceof File)) return c.json({ error: 'invalid_input', message: 'multipart field "file" is required' }, 400)
+    if (typeof kind !== 'string' || !(DOCUMENT_KINDS as readonly string[]).includes(kind)) {
+      return c.json({ error: 'invalid_input', message: `"kind" must be one of ${DOCUMENT_KINDS.join(', ')}` }, 400)
+    }
+    if (file.size > MAX_UPLOAD_BYTES) return c.json({ error: 'too_large', message: 'The file is over 20 MB.' }, 413)
+    // A rejected upload (scanned PDF, too large) rejects with an error that carries `status` 422/413 and a teacher-readable message.
+    try {
+      const { document, chunkCount } = await ingestDocument({
+        lectureId: access.lecture.id,
+        kind: kind as DocumentKind,
+        filename: file.name,
+        bytes: new Uint8Array(await file.arrayBuffer()),
+      })
+      return c.json({ document: publicDocument(document), chunkCount }, 201)
+    } catch (err) {
+      const status = (err as { status?: number }).status
+      if (status === 413 || status === 422) return c.json({ error: status === 413 ? 'too_large' : 'unreadable', message: (err as Error).message }, status)
+      throw err
+    }
+  })
+
+  app.get('/lectures/:id/documents', async (c) => {
+    const access = await lectureAccess(store, c.get('user'), c.req.param('id'))
+    if (!access.ok) return c.json({ error: access.error }, access.status)
+    return c.json({ documents: (await store.listDocuments(access.lecture.id)).map(publicDocument) })
+  })
+
+  // Publishes the draft, or the teacher's edited nodes/edges (isKey flags, titles) when the body carries them.
+  app.post('/lectures/:id/roadmap/publish', async (c) => {
+    const access = await lectureAccess(store, c.get('user'), c.req.param('id'))
+    if (!access.ok) return c.json({ error: access.error }, access.status)
+    const body = await c.req.json().catch(() => undefined)
+    const parsed = PublishSchema.safeParse(body)
+    if (!parsed.success) return c.json({ error: 'invalid_input', issues: parsed.error.issues }, 400)
+    const edit = parsed.data
+    const source = edit ?? (await store.getRoadmap(access.lecture.id, 'draft'))
+    if (!source) return c.json({ error: 'no_draft', message: 'there is no draft roadmap to publish' }, 409)
+    const problem = roadmapProblem(source.nodes, source.edges)
+    if (problem) return c.json({ error: 'invalid_input', message: problem }, 400)
+    return c.json({ roadmap: await store.publishRoadmap(access.lecture.id, edit) })
+  })
+
+  // Per key concept and per student: how many are consolidated, struggling, ... A student is ready when every key
+  // concept is consolidated. Students without activity count as `upcoming` (the whole demo class is the roster).
+  app.get('/lectures/:id/readiness', async (c) => {
+    const access = await lectureAccess(store, c.get('user'), c.req.param('id'))
+    if (!access.ok) return c.json({ error: access.error }, access.status)
+    const lectureId = access.lecture.id
+    const [roadmap, users, overlays, answers] = await Promise.all([
+      store.getRoadmap(lectureId, 'published'),
+      store.listUsers(),
+      store.listOverlaysForLecture(lectureId),
+      store.listAnswersForLecture(lectureId),
+    ])
+    if (!roadmap) return c.json({ error: 'not_found', message: 'no published roadmap yet' }, 404)
+
+    const overlayOf = new Map(overlays.map((o) => [o.studentId, o.overlay]))
+    const roster = users.filter((u) => u.role === 'student')
+    const keyNodes = roadmap.nodes.filter((n) => n.isKey)
+    const stateOf = (studentId: string, nodeId: string): NodeState => overlayOf.get(studentId)?.nodeStates[nodeId] ?? 'upcoming'
+
+    const students = roster.map((u) => {
+      const mine = answers.filter((a) => a.studentId === u.id)
+      const nodeStates = Object.fromEntries(roadmap.nodes.map((n) => [n.id, stateOf(u.id, n.id)]))
+      const consolidatedKeys = keyNodes.filter((n) => nodeStates[n.id] === 'consolidated').length
+      return {
+        studentId: u.id,
+        name: u.name,
+        nodeStates,
+        answered: mine.length,
+        correct: mine.filter((a) => a.correct === true).length,
+        keyConcepts: keyNodes.length,
+        keyConceptsConsolidated: consolidatedKeys,
+        ready: keyNodes.length > 0 && consolidatedKeys === keyNodes.length,
+      }
+    })
+
+    const nodes = roadmap.nodes.map((n) => {
+      const counts = Object.fromEntries(NODE_STATES.map((s) => [s, 0])) as Record<NodeState, number>
+      for (const s of students) counts[s.nodeStates[n.id] as NodeState]++
+      const mine = answers.filter((a) => a.nodeId === n.id)
+      return { nodeId: n.id, title: n.title, isKey: n.isKey, counts, answered: mine.length, correct: mine.filter((a) => a.correct === true).length }
+    })
+
+    return c.json({
+      lectureId,
+      roadmapVersion: roadmap.version,
+      scheduledAt: access.lecture.scheduledAt,
+      summary: { students: students.length, ready: students.filter((s) => s.ready).length },
+      nodes,
+      students,
+    })
+  })
+
+  return app
+}

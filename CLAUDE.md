@@ -13,36 +13,29 @@ These load into every agent session automatically; follow them:
 
 Brief: https://studentclash.reply.com/challenges/AI_on_Campus_DE.html. Reply's decks are in `docs/reply/` (reference only, never edit). Rubric and taglines: [`docs/marketing/problem-pain/README.md`](docs/marketing/problem-pain/README.md).
 
-## Current state (Saturday 2026-11-28, evening)
-- **The code in `src/`, `server/` and `tests/` is still the Teach Kai prototype** (GAD, Kai). The Phase 0 skeleton PR replaces it as a whole; do not build new features on it. Commands marked "after Phase 0" below do not work yet. Until then the prototype's own rules hold:
-  - Run: `pnpm install`, `cp .env.example .env` (`DEMO_MODE=true` by default, no AWS needed), `pnpm dev`. Live AI: `DEMO_MODE=false` plus AWS keys. **The prototype's live path still calls the denied Mantle endpoint with `anthropic.claude-opus-5-5`** (`server/llm.ts:21`, `server/env.ts:24`, `.env.example`), so on Reply's account it always falls back to the offline grader; the switch to `AnthropicBedrock` + Haiku 5.5 happens in the Phase 0 skeleton PR ([phase 0](docs/phases/phase-0-foundation/README.md)).
-  - `/` opens `Teach Kai (Socratic)` (`#socratic`); `#visuals` opens the Pre-Lecture Visual Studio.
-  - `src/mocks/questions.ts` and `src/mocks/graph.ts` are server-only (they hold the answers); the UI gets `PublicQuestion`s from `GET /api/questions` and the stripped `PublicKnowledgeGraph` from `GET /api/graph`.
-  - Shared types live in `src/types/contracts.ts` (and `src/types/knowledgeGraph.ts`).
-  - Never send key-claim texts, misconception corrections, probes or non-planted misconception texts to the client. Checks: a grep of `dist/` for a claim text after `pnpm build`, and `tests/knowledgeGraph.test.ts`.
-  - Learner progress lives in `localStorage` (`useLearnerState`); wrap every storage access in try/catch.
-  - Owners of the prototype files until Phase 0: the collaborator for `src/lib/learning.ts`, `src/lib/knowledgeGraph.ts`, `src/types/knowledgeGraph.ts` and `src/mocks/*`; Gonzalo for the visual studio (`visuals/`, `public/visuals/`, `src/visuals/`, `tests/visuals.test.ts`, [`docs/agent-harness/visual/cookbook.md`](docs/agent-harness/visual/cookbook.md)).
-  - **The Socratic follow-up prototype (PR #27)** lives in `server/socratic/` (engagement, digression, follow-up, explain; `lesson.ts`, `examples/`) with tests `tests/socratic-*.test.ts`. It already calls `AnthropicBedrock` with Haiku 5.5 through `SOCRATIC_MODEL` (`.env.example`, `server/env.ts`), separate from the Mantle path above. Owned by the Socratic owner (Bart) until Phase 0 replaces or absorbs it; its design is proposed, not adopted ([Socratic mode](docs/agent-harness/socratic/README.md), [decision](docs/decisions.md), preliminary thresholds in [`docs/socratic-to-revise.md`](docs/socratic-to-revise.md)).
-  - Every model failure degrades to the offline grader (`source: "fallback"`). Do not delete `DEMO_MODE` or the fallback outside the skeleton PR.
-- **Model: Claude Haiku 5.5** (`eu.anthropic.claude-haiku-5-5`) through the `AnthropicBedrock` client on `bedrock-runtime`, `eu-west-1`. It is the only Claude model Reply's account allows; the Mantle endpoint is denied ([probe](docs/phases/phase-0-foundation/README.md#aws-access-and-models-probe-saturday-1700)).
+## Current state (Phase 0 skeleton)
+- **The app is the Phase 0 skeleton** (data, agent core, API, screens and the four modes); the Teach Kai prototype is gone (git history keeps it). Build inside your item's folders ([`docs/roles.md`](docs/roles.md)); mode owners work in `server/agent/modes/<mode>/`, `shared/modes/<mode>.ts` and their UI card, and never edit `server/agent/core/` or the frozen contracts (`shared/core.ts`, `shared/roadmap.ts`, `server/agent/core/contracts.ts`, `server/db/{schema,ports}.ts`): ask the core owner on an issue.
+- **Model: Claude Haiku 5.5** (`eu.anthropic.claude-haiku-5-5`) through the `AnthropicBedrock` client on `bedrock-runtime`, `eu-west-1` (`LLM_PROVIDER=bedrock`, `LLM_MODEL`). It is the only Claude model Reply's account allows; the Mantle endpoint is denied ([probe](docs/phases/phase-0-foundation/README.md#aws-access-and-models-probe-saturday-1700)). Thinking blocks are bound to the conversation prefix: the core strips them from replayed history (on a mode switch and whenever a tail note is sent).
+- **Prototypes kept:** the visual studio (`visuals/`, `public/visuals/`, `src/visuals/`, `tests/visuals.test.ts`, [cookbook](docs/agent-harness/visual/cookbook.md); its manifest is the scene catalog of the visual mode) and the Socratic follow-up pipeline (#27, `server/socratic/`, `tests/socratic-*.test.ts`, model via `SOCRATIC_MODEL`; proposed, to be absorbed into the Socratic mode by its owner).
+- **Known open seams** (listed in the skeleton PR): practice's mode-switch dismissal shape and the duplicated `NEXT_PROBLEM_TEXT`.
 
 ## What Vitruvian is
 Vitruvian is a web app for universities, used by individual teachers: the teacher uploads a lecture's material and agrees a short roadmap with an AI, and every student works through that roadmap before the lecture (visual explanations, Socratic questions) and practises on past exams afterwards. The goal is that all students arrive at the lecture prepared and understanding the ideas intuitively. One cloud agent, steered by a per-session mode, does the tutoring; the demo course is a pre-calculus introduction.
 
 ## Stack and commands
 - **Stack:** Vite + React 19 + TypeScript + Tailwind v4 + shadcn (UI) · Hono on Node (API and SSE, `server/`) · Zod · Postgres 16 + Drizzle · Mafs + KaTeX + mathjs (visuals) · Vitest · oxlint
-- **AI:** Claude on Amazon Bedrock (`@anthropic-ai/bedrock-sdk`), our own tool loop in `server/agent/`. Client and model: `AnthropicBedrock`, Haiku 5.5 (see Current state). Model id in env `BEDROCK_MODEL`.
+- **AI:** Claude on Amazon Bedrock (`@anthropic-ai/bedrock-sdk`), our own tool loop in `server/agent/`. Client and model: `AnthropicBedrock`, Haiku 5.5 (see Current state); model id in env `LLM_MODEL`.
 - **Package manager:** pnpm 12 (pinned in `packageManager`), Node ≥ 22
-- **Dev (after Phase 0):** `docker compose up -d db`, then `pnpm dev` (Vite :5173, API :8797, `/api` proxied)
+- **Dev:** `pnpm dev` (Vite :5173, API :8797, `/api` proxied). Without `DATABASE_URL` the API uses a seeded in-memory store (demo users, the pre-calculus lecture). With Postgres: `docker compose up -d db`, set `DATABASE_URL`, `pnpm db:push && pnpm db:seed`.
 - **Verify all (before every PR):** `pnpm check` = lint + typecheck + test + build (same as CI)
-- **Prod:** `pnpm build && pnpm start` (one Node process serves `dist/` and `/api`; respects `PORT`); works on the prototype today
+- **Prod:** `pnpm build && pnpm start` (one Node process serves `dist/` and `/api`; respects `PORT`)
 - **Optional Visuals toolchain (Python/Docker):** pre-rendered Manim Community assets live in `public/visuals/` (`./visuals/render.sh` rebuilds them via pinned Docker digest; `visuals/render_template.py` is a standalone prototype CLI not yet wired to `server/`). Not required for `pnpm dev` or `pnpm check`. Usage: [`docs/agent-harness/visual/cookbook.md`](docs/agent-harness/visual/cookbook.md).
-- **Planned in Phase 0** (see [`docs/phases/phase-0-foundation/`](docs/phases/phase-0-foundation/README.md)): `pnpm mode:repl <mode>`, `pnpm test:live`, `pnpm db:push`
+- **Agent tools:** `pnpm mode:repl <mode>` (talk to one mode live), `pnpm test:live` (live Bedrock smoke test; needs AWS keys in `.env`), `pnpm db:push`, `pnpm db:seed`
 
 ## Hard rules
 - **AI calls only on the server** (`server/`). Never put a key or secret in a `VITE_*` variable, in the repo or in a log. Never commit `.env`.
 - **Model:** Haiku 5.5 for every call (Current state). Any other model needs a decision line in `docs/decisions.md`.
-- **No canned model replies in the new app (after Phase 0).** Dev and prod then always call live Bedrock. A scripted fake model exists only in unit tests (`pnpm test`, CI); `pnpm test:live` is the live smoke check. Precomputed demo material means seed content and scene JSON, never model replies.
+- **No canned model replies in the app.** Dev and prod always call live Bedrock. A scripted fake model exists only in unit tests (`pnpm test`, CI); `pnpm test:live` is the live smoke check. Precomputed demo material means seed content and scene JSON, never model replies.
 - **Code decides, the model phrases.** Mode, roadmap changes, turn ending and what is revealed are enforced in code (we never rely on forced `tool_choice`: it returns 400 on the newest Claude models, so the guards live in our loop).
 - **Mode modules never edit `server/agent/core/`.** A mode adds its own prompt fragments, tools and UI card inside its folder. A change core needs (new UI part type, new input type, new shared field) goes to the collaborator first.
 - **Contracts are split per mode** (`shared/`): you edit your mode's file, never another's. Server tool and UI card import the same Zod schema.

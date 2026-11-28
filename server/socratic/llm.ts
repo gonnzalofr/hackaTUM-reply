@@ -13,13 +13,13 @@
  * toward max_tokens, so every call sets an effort and leaves generous headroom.
  * Every piece of text that can come from the student or from a generated question is escaped
  * with escapeTagText, so it can never close our XML-style tags.
- * Live only: throws in DEMO_MODE. Tests inject fakes.
+ * Live only (needs AWS credentials). Tests inject fakes.
  */
 import { AnthropicBedrock } from '@anthropic-ai/bedrock-sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
 import { env } from '../env'
-import { escapeTagText as esc } from '../llm'
+import { escapeTagText as esc } from './text'
 import type { AnchorRef, ConceptGraph, DriftScorer, QuestionRef } from './digression'
 import type { Diagnoser } from './explain'
 import { mcqText, type FollowUpDeps, type FollowUpJudge, type Mcq, type McqSolver, type StudentContext } from './followup'
@@ -30,17 +30,12 @@ function getClient(): AnthropicBedrock {
   return client
 }
 
-function assertLive(): void {
-  if (env.demoMode) throw new Error('Socratic live AI is disabled in DEMO_MODE (set DEMO_MODE=false and AWS credentials)')
-}
-
 async function structured<S extends z.ZodType>(
   system: string,
   user: string,
   schema: S,
   opts: { effort: 'low' | 'medium' | 'high'; maxTokens: number },
 ): Promise<z.infer<S>> {
-  assertLive()
   const res = await getClient().messages.parse(
     {
       model: env.socraticModel,
@@ -199,8 +194,7 @@ export const diagnoseLive: Diagnoser = (input) =>
     maxTokens: 2000,
   })
 
-/** Live dependencies for the follow-up pipeline. Throws in DEMO_MODE. */
+/** Live dependencies for the follow-up pipeline. */
 export function liveFollowUpDeps(graph: ConceptGraph): FollowUpDeps {
-  assertLive()
   return { graph, scoreDrift: scoreDriftLive, judge: judgeLive, solve: solveLive }
 }

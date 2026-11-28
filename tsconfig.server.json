@@ -11,11 +11,12 @@
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
     "noEmit": true,
+    "paths": { "@shared/*": ["./shared/*"] },
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["server", "tests", "vitest.config.ts"]
+  "include": ["server", "shared", "scripts", "tests", "vitest.config.ts", "drizzle.config.ts"]
 }

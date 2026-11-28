@@ -17,7 +17,7 @@
  *
  * ⚠ PRELIMINARY: listed in docs/socratic-to-revise.md.
  */
-import { evidenceInTranscript, leaksClaim } from '../assess'
+import { evidenceInTranscript, leaksClaim } from './text'
 import type { Mcq, StudentContext } from './followup'
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -95,7 +95,7 @@ export function explanationPrompt(answers: readonly boolean[], nudgeAfter = 2): 
 
 // ── Code checks ─────────────────────────────────────────────────────────────
 
-/** The quote must really appear in the student's text (same normaliser as server/assess.ts). */
+/** The quote must really appear in the student's text (same normaliser as ./text.ts). */
 export function evidenceVerified(evidence: string | null, explanation: string): boolean {
   return evidenceInTranscript(evidence, explanation)
 }

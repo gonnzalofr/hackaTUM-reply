@@ -1,10 +1,14 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
+  resolve: {
+    alias: { '@shared': fileURLToPath(new URL('./shared', import.meta.url)) },
+  },
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',
-    // Tests must never hit AWS, whatever is in the developer's .env.
-    env: { DEMO_MODE: 'true' },
+    // Tests must never hit AWS or Postgres, whatever is in the developer's .env.
+    env: { DATABASE_URL: '', AWS_ACCESS_KEY_ID: '', AWS_SECRET_ACCESS_KEY: '' },
   },
 })

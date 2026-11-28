@@ -8,25 +8,18 @@ Vitruvian makes sure every student arrives at a lecture prepared. The teacher up
 - **For:** university teachers (they set content, dates and the roadmap) and their students (they prepare and practise).
 - **Demo course:** a pre-calculus introduction before a first calculus lecture.
 - **AI's role:** one tutor agent per session, steered by the session's mode. Code enforces what the model may do: tool allowlist per mode, validated roadmap changes, turn ending, what is revealed. See [`docs/agent-harness/core-loop/README.md`](docs/agent-harness/core-loop/README.md).
-- **Licence:** AGPL-3.0 (decided; the `LICENSE` file is a [Phase 0](docs/phases/phase-0-foundation/README.md) task). The agent prompts are adapted from LearnHarness (AGPL-3.0).
+- **Licence:** AGPL-3.0 (`LICENSE`, `NOTICE`). The agent prompts are adapted from LearnHarness (AGPL-3.0).
 
-## Current code: the Teach Kai prototype
-Until the [Phase 0](docs/phases/phase-0-foundation/README.md) skeleton lands, the code in this repo is the earlier Teach Kai prototype (an AI classmate, Kai, that the student corrects). To run it:
-```bash
-pnpm install
-cp .env.example .env    # DEMO_MODE=true by default: no AWS needed
-pnpm dev                # http://localhost:5173
-```
-Live AI: set `DEMO_MODE=false` and provide AWS credentials with Bedrock access. Note: the prototype's live path still calls the denied Mantle endpoint with `anthropic.claude-opus-5-5` (`server/llm.ts:21`, `server/env.ts:24`, `.env.example`), so on Reply's account it always falls back to the offline grader; the switch to `AnthropicBedrock` + Haiku 5.5 happens in the Phase 0 skeleton PR.
-
-## Run Vitruvian locally (after Phase 0)
+## Run Vitruvian locally
 ```bash
 pnpm install
 cp .env.example .env            # fill in the AWS values; never commit .env
 docker compose up -d db         # Postgres 16
 pnpm db:push                    # create the tables
+pnpm db:seed                    # demo teacher, two students, one pre-calculus lecture
 pnpm dev                        # http://localhost:5173
 ```
+Without `DATABASE_URL` (skip the `docker` and `db:` lines) the API runs on a seeded in-memory store, so the UI and API work with no database; nothing persists across restarts.
 Vitruvian always calls live Bedrock, so the AWS variables are required (region `eu-west-1`; rules in [`CLAUDE.md`](CLAUDE.md)). The demo entry page has a Teacher button and a Student button, no login.
 
 | Command | What it does |
@@ -34,6 +27,9 @@ Vitruvian always calls live Bedrock, so the AWS variables are required (region `
 | `pnpm dev` | Vite (:5173) + API (:8797), `/api` proxied |
 | `pnpm check` | lint + typecheck + tests + build (same as CI) |
 | `pnpm build && pnpm start` | production: one Node process serves the app and the API |
+| `pnpm mode:repl <mode>` | talk to one tutoring mode in the terminal (live Bedrock) |
+| `pnpm test:live` | live smoke check against Bedrock |
+| `pnpm db:push` / `pnpm db:seed` | create the Postgres schema / load the demo course |
 
 ## Demo steps
 TODO (filled in Phase 3, once the demo path runs end to end). The path is described in [phase 2](docs/phases/phase-2-integration/README.md).
