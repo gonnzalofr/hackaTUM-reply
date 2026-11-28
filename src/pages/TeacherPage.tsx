@@ -1,0 +1,38 @@
+/** /teacher : stub. The upload, roadmap draft and approval controls are placeholders until the teacher platform is built. */
+import { listCoursesWithLectures } from '../lib/api'
+import { useAsync } from '../lib/use-async'
+import { useUser } from '../lib/user-state'
+
+const Placeholder = ({ title, children, action }: { title: string; children: string; action: string }) => (
+  <section className="rounded-xl border border-dashed border-slate-300 bg-white p-4">
+    <h2 className="font-semibold">{title}</h2>
+    <p className="mt-1 text-sm text-slate-500">{children}</p>
+    <button type="button" disabled className="mt-3 rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-400">
+      {action}
+    </button>
+  </section>
+)
+
+export function TeacherPage() {
+  const { user } = useUser()
+  const { data } = useAsync(() => listCoursesWithLectures(), user?.id)
+  return (
+    <main className="mx-auto max-w-3xl space-y-4 px-4 py-8">
+      <h1 className="text-2xl font-bold tracking-tight">Teacher</h1>
+      {data?.map((c) => (
+        <p key={c.id} className="text-sm text-slate-600">
+          {c.title}: {(c.lectures ?? []).length} lecture(s)
+        </p>
+      ))}
+      <Placeholder title="Lecture material" action="Upload slides or a past exam">
+        Upload the lecture's slides, textbook pages and past exams. Not wired yet.
+      </Placeholder>
+      <Placeholder title="Roadmap" action="Draft with the assistant">
+        The assistant drafts a short roadmap; you edit it and mark the key concepts. Not wired yet.
+      </Placeholder>
+      <Placeholder title="Approve" action="Approve and publish">
+        Students see the roadmap only after you approve it. Not wired yet.
+      </Placeholder>
+    </main>
+  )
+}

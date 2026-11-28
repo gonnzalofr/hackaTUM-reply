@@ -9,18 +9,18 @@
  * - generateMcqLive: writes a new follow-up question attacking the student's misconception.
  * All use structured output and throw on failure; the pipeline fails closed.
  *
- * Model: env.model (BEDROCK_MODEL, default eu.anthropic.claude-haiku-5-5), the only Claude
+ * Model: env.socraticModel (SOCRATIC_MODEL, default eu.anthropic.claude-haiku-5-5), the only Claude
  * model the event account allows (docs/decisions.md). Haiku 5.5 thinks by default and thinking counts
  * toward max_tokens, so every call sets an effort and leaves generous headroom.
  * Every piece of text that can come from the student or from a generated question is escaped
  * with escapeTagText, so it can never close our XML-style tags.
- * Live only: throws in DEMO_MODE. Tests inject fakes.
+ * Live only (needs AWS credentials). Tests inject fakes.
  */
 import { AnthropicBedrock } from '@anthropic-ai/bedrock-sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
 import { env } from '../env'
-import { escapeTagText as esc } from '../llm'
+import { escapeTagText as esc } from './text'
 import type { AnchorRef, ConceptGraph, DriftScorer, QuestionRef } from './digression'
 import { desiredDifficulty, DIFFICULTY_SCALE } from './difficulty'
 import type { Diagnoser } from './explain'
@@ -33,20 +33,15 @@ function getClient(): AnthropicBedrock {
   return client
 }
 
-function assertLive(): void {
-  if (env.demoMode) throw new Error('Socratic live AI is disabled in DEMO_MODE (set DEMO_MODE=false and AWS credentials)')
-}
-
 async function structured<S extends z.ZodType>(
   system: string,
   user: string,
   schema: S,
   opts: { effort: 'low' | 'medium' | 'high'; maxTokens: number },
 ): Promise<z.infer<S>> {
-  assertLive()
   const res = await getClient().messages.parse(
     {
-      model: env.model,
+      model: env.socraticModel,
       max_tokens: opts.maxTokens,
       system,
       output_config: { format: zodOutputFormat(schema), effort: opts.effort },
@@ -282,8 +277,7 @@ export const generateMcqLive: RawMcqGenerator = async (req) => {
   return out
 }
 
-/** Live dependencies for the follow-up pipeline. Throws in DEMO_MODE. */
+/** Live dependencies for the follow-up pipeline. */
 export function liveFollowUpDeps(graph: ConceptGraph): FollowUpDeps {
-  assertLive()
   return { graph, scoreDrift: scoreDriftLive, judge: judgeLive, solve: solveLive }
 }

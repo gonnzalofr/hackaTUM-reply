@@ -25,7 +25,7 @@
  *
  * ⚠ PRELIMINARY thresholds: listed in docs/socratic-to-revise.md.
  */
-import { normaliseText as normalise } from '../assess'
+import { normaliseText as normalise } from './text'
 import { desiredDifficulty, DIFFICULTY_TOLERANCE, difficultyGap, isValidDifficulty } from './difficulty'
 import type { EngagementState } from './engagement'
 import {

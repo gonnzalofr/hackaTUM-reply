@@ -1,57 +1,27 @@
 /**
- * HTTP API (Hono). OWNER: Teammate C.
- * Exported without listening so tests can call app.request() directly.
+ * HTTP API (Hono). `createApp(deps)` is a DI factory exported without listening, so tests call `app.request()`
+ * with `createMemoryStore()` and a fake `runTurn`. Routes are mounted through the frozen registry (routes/index.ts).
+ * Every /api route needs the demo `X-User-Id` header except the health check and the persona list.
  */
 import { Hono } from 'hono'
-import {
-  AssessRequestSchema,
-  type ApiError,
-  type Health,
-  type PublicQuestion,
-} from '../src/types/contracts'
-import { QUESTIONS, getQuestion } from '../src/mocks/questions'
-import { PUBLIC_KNOWLEDGE_GRAPH } from '../src/mocks/graph'
-import { assess, type AssessDeps } from './assess'
+import { authMiddleware, userRoutes } from './auth'
+import { mountRoutes, type AppDeps, type AppEnv } from './routes'
 
-export { PUBLIC_KNOWLEDGE_GRAPH }
+const PUBLIC_PATHS = new Set(['/api/health', '/api/users'])
 
-export const PUBLIC_QUESTIONS: PublicQuestion[] = QUESTIONS.map((q) => ({
-  id: q.id,
-  conceptId: q.conceptId,
-  conceptName: q.conceptName,
-  difficulty: q.difficulty,
-  prompt: q.prompt,
-  opening: q.opening,
-  targetsMisconceptions: q.targetsMisconceptions,
-  examples: q.examples,
-  claims: q.keyClaims.map((c) => ({ id: c.id, label: c.label })),
-}))
+export function createApp(deps: AppDeps): Hono<AppEnv> {
+  const app = new Hono<AppEnv>()
+  const auth = authMiddleware(deps.store)
 
-export function createApp(deps: AssessDeps) {
-  const app = new Hono()
+  app.use('/api/*', (c, next) => (PUBLIC_PATHS.has(c.req.path) ? next() : auth(c, next)))
+  app.route('/api', userRoutes(deps.store))
+  mountRoutes(app, deps)
 
-  app.get('/api/health', (c) => c.json<Health>({ ok: true, demoMode: deps.demoMode, model: deps.demoMode ? 'offline-heuristic' : deps.model }))
-
-  app.get('/api/questions', (c) => c.json(PUBLIC_QUESTIONS))
-
-  app.get('/api/graph', (c) => c.json(PUBLIC_KNOWLEDGE_GRAPH))
-
-  app.post('/api/assess', async (c) => {
-    const body = await c.req.json().catch(() => null)
-    const parsed = AssessRequestSchema.safeParse(body)
-    if (!parsed.success) {
-      const message = parsed.error.issues[0]?.message ?? 'Invalid request'
-      return c.json<ApiError>({ code: 'VALIDATION', message }, 400)
-    }
-    const q = getQuestion(parsed.data.questionId)
-    if (!q) return c.json<ApiError>({ code: 'NOT_FOUND', message: 'Unknown question' }, 404)
-    try {
-      return c.json(await assess(q, parsed.data, deps))
-    } catch (err) {
-      deps.log?.({ event: 'assess_crash', error: String(err) })
-      return c.json<ApiError>({ code: 'UPSTREAM', message: 'Grading failed. Try again or switch to demo mode.' }, 500)
-    }
+  // Unknown /api paths are JSON 404s (the SPA fallback added in index.ts must never answer them).
+  app.all('/api/*', (c) => c.json({ error: 'not_found' }, 404))
+  app.onError((err, c) => {
+    console.error(JSON.stringify({ ts: new Date().toISOString(), event: 'unhandled', path: c.req.path, error: err.message }))
+    return c.json({ error: 'internal', message: 'Something went wrong.' }, 500)
   })
-
   return app
 }

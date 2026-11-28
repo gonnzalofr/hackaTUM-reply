@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { generateMcqLive, liveFollowUpDeps, renderDiagnoseUser, renderJudgeUser, renderSolverUser } from '../server/socratic/llm'
-import { graphFromEdges } from '../server/socratic/digression'
+import { generateMcqLive, renderDiagnoseUser, renderJudgeUser, renderSolverUser } from '../server/socratic/llm'
 import type { Mcq, StudentContext } from '../server/socratic/followup'
 
 const question: Mcq = {
@@ -56,11 +55,5 @@ describe('lessons without misconceptions', () => {
     await expect(
       generateMcqLive({ keyConcept: 'k', misconceptions: [], target: null, difficulty: 3, askedStems: [], recent: [], feedback: null }),
     ).rejects.toThrow(/no misconceptions/)
-  })
-})
-
-describe('demo mode', () => {
-  it('refuses to build live dependencies in DEMO_MODE', () => {
-    expect(() => liveFollowUpDeps(graphFromEdges([]))).toThrow(/DEMO_MODE/)
   })
 })
