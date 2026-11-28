@@ -14,7 +14,7 @@
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
     "noEmit": true,
-    "paths": { "@shared/*": ["./shared/*"] },
+    "paths": { "@shared/*": ["./shared/*"], "@/*": ["./src/*"] },
     "strict": true,
     "jsx": "react-jsx",
 

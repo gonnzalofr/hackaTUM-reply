@@ -19,7 +19,7 @@ function LectureBadge({ lecture }: { lecture: ApiLecture }) {
   const ready = data ? `${data.nodes.filter((n) => n.state === 'consolidated').length}/${data.nodes.length} ready` : null
   const parts = [h === null ? null : `Lecture in ${h} h`, ready].filter(Boolean)
   if (parts.length === 0) return null
-  return <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">{parts.join(' · ')}</span>
+  return <span className="rounded-full bg-yellow/15 px-2.5 py-1 text-xs font-medium text-warning-foreground">{parts.join(' · ')}</span>
 }
 
 export function StudentHome() {
@@ -28,20 +28,20 @@ export function StudentHome() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
       <h1 className="text-2xl font-bold tracking-tight">{user ? `Hi ${user.name.split(' ')[0]}` : 'Your lectures'}</h1>
-      {loading && <p className="mt-4 text-sm text-slate-500">Loading…</p>}
+      {loading && <p className="mt-4 text-sm text-muted-foreground">Loading…</p>}
       {error && (
-        <p role="alert" className="mt-4 rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">
+        <p role="alert" className="mt-4 rounded-md border border-red/30 bg-red/10 p-3 text-sm text-destructive-foreground">
           Could not load your courses: {error}
         </p>
       )}
-      {data?.length === 0 && <p className="mt-4 text-sm text-slate-500">No courses yet.</p>}
+      {data?.length === 0 && <p className="mt-4 text-sm text-muted-foreground">No courses yet.</p>}
       {data?.map((c) => (
         <section key={c.id} className="mt-6">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">{c.title}</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{c.title}</h2>
           <ul className="mt-2 space-y-2">
             {(c.lectures ?? []).map((l) => (
               <li key={l.id}>
-                <Link to={`/student/lecture/${encodeURIComponent(l.id)}`} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4 hover:border-slate-900">
+                <Link to={`/student/lecture/${encodeURIComponent(l.id)}`} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-4 hover:border-foreground">
                   <span className="font-medium">{l.title}</span>
                   <LectureBadge lecture={l} />
                 </Link>

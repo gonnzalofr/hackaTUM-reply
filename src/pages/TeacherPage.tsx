@@ -4,10 +4,10 @@ import { useAsync } from '../lib/use-async'
 import { useUser } from '../lib/user-state'
 
 const Placeholder = ({ title, children, action }: { title: string; children: string; action: string }) => (
-  <section className="rounded-xl border border-dashed border-slate-300 bg-white p-4">
+  <section className="rounded-xl border border-dashed border-line-strong bg-card p-4">
     <h2 className="font-semibold">{title}</h2>
-    <p className="mt-1 text-sm text-slate-500">{children}</p>
-    <button type="button" disabled className="mt-3 rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-400">
+    <p className="mt-1 text-sm text-muted-foreground">{children}</p>
+    <button type="button" disabled className="mt-3 rounded-md border border-line-strong px-3 py-1.5 text-sm text-text-quaternary">
       {action}
     </button>
   </section>
@@ -20,7 +20,7 @@ export function TeacherPage() {
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-8">
       <h1 className="text-2xl font-bold tracking-tight">Teacher</h1>
       {data?.map((c) => (
-        <p key={c.id} className="text-sm text-slate-600">
+        <p key={c.id} className="text-sm text-muted-foreground">
           {c.title}: {(c.lectures ?? []).length} lecture(s)
         </p>
       ))}

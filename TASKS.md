@@ -17,4 +17,4 @@ Each phase folder holds the goal, the tasks with owner and done-check, and the p
 | 3 Sunday morning: evidence, video, pitch, submit | not started | [phase-3-sunday](docs/phases/phase-3-sunday/README.md) |
 
 ## Cut list (agreed; do not build)
-Real login and signup (one-click role switch instead) · deadline pings (static badge; assumed, the collaborator to confirm) · knowledge-graph dedup and infinite deep zoom · Manim · animated mascot · headless label-overlap checker · more than 6 core visual components.
+Real login and signup (one-click role switch instead) · deadline pings (static badge; assumed, the collaborator to confirm) · knowledge-graph dedup and infinite deep zoom · Manim · headless label-overlap checker · more than 6 core visual components.

@@ -1,8 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/branding/logo/icon-dark.svg" />
+    <meta name="theme-color" content="#08090a" />
+    <script>
+      try { if (localStorage.getItem("vitruvian:theme") === "light") document.documentElement.classList.remove("dark") } catch {}
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Vitruvian</title>
   </head>
