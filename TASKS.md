@@ -1,4 +1,4 @@
-# Hackathon Tasks: Socrates
+# Hackathon Tasks: Vitruvian
 
 - **Demo URL:** `[pending: C]`
 - **Submission deadline:** Sunday 2026-11-29, **10:00** (hack.tum.de schedule; confirm with organisers). Project registration closes Saturday 10:00; pitches Sunday 10:15–12:30; finals and awards 14:00–16:30.
