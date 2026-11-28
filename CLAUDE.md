@@ -44,6 +44,14 @@ Stay inside your directories. Ask the owner before touching theirs.
 - Every model failure must degrade to the offline grader (`source: "fallback"`), never to a blank screen.
 - Learner progress lives in `localStorage` (`useLearnerState`). Wrap storage access in try/catch.
 
+## AWS rules (from the event, binding)
+- **Region `eu-west-1` only.** The team's services only work there (default `AWS_REGION` in `server/env.ts`).
+- **Prefix everything you create with `team18-`**, especially global names: IAM roles and policies, S3 buckets, CloudFront.
+- **Bedrock is EU only.** Use EU routing: on `bedrock-runtime`, use the `eu.` inference profiles (e.g. `eu.amazon.nova-lite-v1:0`). Our Mantle client in `eu-west-1` takes `anthropic.claude-*` IDs.
+- **Small and mid-size instances only** (EC2, SageMaker, RDS), no GPUs. Databases: RDS MySQL, MariaDB or PostgreSQL.
+- **Stop or delete what you don't use.** Access ends with the event and the accounts are wiped, so keep all code in our Git repo.
+- **Never commit secrets** (access keys, passwords), not even to a private repo.
+
 ## Workflow & AI quota hygiene
 - One task from `TASKS.md` at a time on a short-lived branch. Everything reaches `main` through a pull request (see README → Collaboration; `gonnzalofr/hackaTUM-reply-collab` mirrors `main`). Self-merge (squash) once CI is green, provided you stayed in your folders.
 - Do not loop on a failing command without reading the error. Do not refactor files you don't own.
