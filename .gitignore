@@ -27,3 +27,17 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Cloud credentials (AWS keys from the Reply desk etc.): never commit
+.aws/
+credentials
+*credentials*.csv
+*accessKeys*.csv
+*accesskeys*.csv
+rootkey.csv
+*.pem
+*.key
+*.p12
+*.pfx
+.envrc
+secrets.*
