@@ -27,11 +27,11 @@ Evidence tags: **checked** = DOI verified against Crossref or the publisher by r
 - Evidence: Ainsworth 2006, Learn. Instr. 16(3): DeFT framework for multiple representations, no effect size. doi:10.1016/j.learninstruc.2006.03.001 · Mayer 2009, *Multimedia Learning* ch. 12: words plus pictures, median d=1.39 (depends on the edition). doi:10.1017/CBO9780511811678.017 · Beichner 1994, Am. J. Phys. 62(8): students struggle to read kinematics graphs. doi:10.1119/1.17449
 
 **P5. Procedures without structure or limits.** Templates are memorised without knowing why they work, where their assumptions break, or how to treat a procedure as an object to think with.
-- Addressed: partly, by Socratic questions that connect concepts ([socratic](../agent-harness/socratic/README.md)). No feature targets "where the assumptions break" in particular.
+- Addressed: partly, by Socratic multiple-choice questions whose wrong options are known misconceptions, followed by follow-ups that attack the chosen misconception, preferably a concrete case where it visibly breaks (a generator preference, #36) ([socratic](../agent-harness/socratic/README.md)). No feature targets "where the assumptions break" in general.
 - Evidence: Chi, Feltovich & Glaser 1981, Cogn. Sci. 5(2): novices sort problems by surface features, experts by principle (small N). doi:10.1207/s15516709cog0502_2 · Sfard 1991 (reification): **unchecked**.
 
 **P6. Hidden misconceptions that depend on context.** Wrong models survive behind correct procedures and resurface when the framing changes.
-- Addressed: partly. The Socratic prompt opens with a short diagnosis, and every answer carries a confidence rating ([socratic](../agent-harness/socratic/README.md), [learning model](learning-model.md)). Teacher-written common mistakes exist in Jaime's practice spec, whose adoption is open ([practice](../agent-harness/practice/README.md)).
+- Addressed: partly. Every student answers the professor's foundational multiple-choice questions, where each wrong option maps to a known misconception, and every answer carries a confidence rating ([socratic](../agent-harness/socratic/README.md), [learning model](learning-model.md)). Teacher-written common mistakes exist in Jaime's practice spec, whose adoption is open ([practice](../agent-harness/practice/README.md)).
 - Evidence: diSessa 1993, Cogn. Instr. 10(2-3): knowledge in pieces, p-prims (theory, no effect size).
 
 **P7. Doubts with nowhere to go.** Fixed lectures and rigid lesson paths leave no room to unpack a confusion or follow an insight.
@@ -45,7 +45,7 @@ Evidence tags: **checked** = DOI verified against Crossref or the publisher by r
 - Evidence: Rozenblit & Keil 2002, Cogn. Sci. 26(5): illusion of explanatory depth, 12 studies. doi:10.1207/s15516709cog2605_1 · Hacker et al. 2000, J. Educ. Psychol. 92(1): overconfidence concentrated in the lowest performers. doi:10.1037/0022-0663.92.1.160 · Deslauriers et al. 2019, PNAS (feeling of learning): **unchecked**.
 
 **P9. The wrong kind of guidance.** Re-explaining what is held, or questioning what was never taught.
-- Addressed: the student chooses the mode; the visual mode introduces, the Socratic mode comes once concepts are understood separately, and nothing already mastered is re-drilled ([learning model](learning-model.md)).
+- Addressed: the student chooses the mode; the visual mode introduces, the Socratic mode then finds the gaps, a right answer moves on at once, and nothing already mastered is re-drilled ([learning model](learning-model.md)).
 - Evidence: Kalyuga, Ayres, Chandler & Sweller 2003, Educ. Psychol. 38(1): expertise reversal. doi:10.1207/s15326985ep3801_4 · Sinha & Kapur 2021, Rev. Educ. Res. 91(5): productive failure g=0.36 over 53 studies, only when followed by instruction. doi:10.3102/00346543211019105 · Chi & Wylie 2014 (ICAP): **unchecked**.
 
 **P10. The wrong grain size and rhythm.** Pieces too big or too small, checks too frequent.

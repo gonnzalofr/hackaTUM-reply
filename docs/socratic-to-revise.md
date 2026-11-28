@@ -77,7 +77,7 @@ Preliminary decisions we took to move fast. Each one needs a second look once we
 - [ ] The judge vetoes off-target difficulty in every state. With the ±1 band, expect more live rejections and fallbacks to the professor pool: measure on the first live run.
 - [ ] 1-hop questions (direct prerequisites) are allowed whenever the score is low. Only allow them when the student is frustrated and the prerequisite is blocking?
 - [ ] Small-model drift scores vary between runs. Check how much; consider averaging 2 calls.
-- [ ] Confirm with one live call per function that `eu.anthropic.claude-haiku-5-5` (`SOCRATIC_MODEL`) works with structured output and `effort` on the `AnthropicBedrock` client, and that no call hits `max_tokens` (Haiku thinks by default; budgets are 1500–4000 tokens).
+- [ ] Confirm with one live call per function that `eu.anthropic.claude-haiku-5-5` (`BEDROCK_MODEL`) works with structured output and `effort` on the `AnthropicBedrock` client, and that no call hits `max_tokens` (Haiku thinks by default; budgets are 1500–4000 tokens).
 - [ ] Hook `graph` and the misconception ids up to the knowledge graph (`src/types/knowledgeGraph.ts`, merged in #18).
 - [ ] `Mcq`, `McqOption` and `KnownMisconception` are local types that overlap `src/types/knowledgeGraph.ts` and `contracts.ts`. Before any question reaches the client, add a shared public type WITHOUT the answer key, `whyWrong`, `explanation` or misconception ids (owner A).
 - [ ] Decide whether this module moves to `server/agent/modes/socratic/` once the core loop's `ModeModule` lands (docs/decisions.md: one tutor agent, one module per mode).

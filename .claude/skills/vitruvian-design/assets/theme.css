@@ -1,0 +1,257 @@
+/*
+ * Vitruvian theme: Linear's identity on coss's token contract.
+ *
+ * Values marked "Linear" were read off linear.app's own stylesheets on 2026-11-28
+ * (the [data-theme=dark] and [data-theme=light] blocks and :root); the full extraction is in
+ * .claude/skills/vitruvian-design/references/linear-tokens.md. Variable NAMES are coss's
+ * (the shadcn contract its components read), so every coss primitive picks the theme up
+ * without being edited. Change a value here, never in a component.
+ *
+ * Dark is the default theme: <html class="dark">. Light is the same page without the class.
+ */
+@import "tailwindcss";
+@import "@fontsource-variable/inter/opsz.css";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Light theme (Linear [data-theme=light]) */
+:root {
+  --background: #ffffff;             /* Linear bg-level-0 */
+  --foreground: #282a30;             /* Linear text-primary */
+  --card: #f8f8f8;                   /* Linear bg-level-1 */
+  --card-foreground: #282a30;
+  --popover: #ffffff;
+  --popover-foreground: #282a30;
+  --primary: #5e6ad2;                /* Linear brand indigo; Linear's light #7070ff gives white text only 3.85:1 */
+  --primary-foreground: #ffffff;
+  --secondary: #f4f2f4;              /* Linear bg-tertiary */
+  --secondary-foreground: #282a30;
+  --muted: #f4f2f4;
+  --muted-foreground: #6f6e77;       /* Linear text-tertiary, 5.03:1 on white */
+  --accent: #f4f2f4;                 /* hover surface */
+  --accent-foreground: #282a30;
+  --border: #e9e8ea;                 /* Linear border-primary */
+  --input: #dcdbdd;                  /* Linear border-tertiary */
+  --ring: #5e6ad2;                   /* Linear focus ring: indigo */
+  --destructive: #d93b3b;            /* Linear red #eb5757, darkened so white text reaches 4.5:1 */
+  --destructive-foreground: #c52828; /* red text on light surfaces, 5.66:1 */
+  --info: #4ea7fc;                   /* Linear blue */
+  --info-foreground: #1d6fc4;
+  --success: #27a644;                /* Linear green */
+  --success-foreground: #1b7a32;
+  --warning: #f0bf00;                /* Linear yellow */
+  --warning-foreground: #a1660a;
+  --chart-1: #5e6ad2;
+  --chart-2: #00b8cc;                /* Linear teal */
+  --chart-3: #27a644;
+  --chart-4: #f0bf00;
+  --chart-5: #fc7840;                /* Linear orange */
+  --sidebar: #f8f8f8;
+  --sidebar-foreground: #3c4149;
+  --sidebar-primary: #5e6ad2;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f0f0f0;
+  --sidebar-accent-foreground: #282a30;
+  --sidebar-border: #eaeaeb;
+  --sidebar-ring: #5e6ad2;
+  --code: #f8f8f8;
+  --code-foreground: #282a30;
+  --code-highlight: #0000000d;
+
+  /* Linear-only roles, beyond coss's contract */
+  --text-secondary: #3c4149;
+  --text-quaternary: #86848d;        /* 3.68:1: placeholders and disabled text only */
+  --surface-2: #f4f4f4;
+  --surface-3: #f0f0f0;
+  --line-strong: #d4d4d6;
+  --link: #5763cc;                   /* brand indigo one step darker: #5e6ad2 is 4.43:1 on the light card */
+  --link-hover: #282a30;
+  --brand-hover: #828fff;
+  --invert: #282a30;                 /* Linear button-invert-bg: the one filled pill in a nav */
+  --invert-foreground: #ffffff;
+  --invert-hover: #1f2024;
+  --bloom-strength: 8%;
+}
+
+/* Dark theme (Linear [data-theme=dark]), the default */
+.dark {
+  --background: #08090a;             /* Linear bg-level-0: near-black, never #000 */
+  --foreground: #f7f8f8;             /* Linear text-primary */
+  --card: #0f1011;                   /* Linear bg-level-1 / bg-panel */
+  --card-foreground: #f7f8f8;
+  --popover: #141516;                /* Linear bg-level-2 */
+  --popover-foreground: #f7f8f8;
+  --primary: #5e6ad2;                /* Linear brand-bg, white text 4.70:1 */
+  --primary-foreground: #ffffff;
+  --secondary: #ffffff0d;            /* Linear bg-translucent */
+  --secondary-foreground: #f7f8f8;
+  --muted: #ffffff0d;
+  --muted-foreground: #8a8f98;       /* Linear text-tertiary, 6.13:1 */
+  --accent: #ffffff0d;
+  --accent-foreground: #f7f8f8;
+  --border: #23252a;                 /* Linear border-primary */
+  --input: #34343a;                  /* Linear border-secondary */
+  --ring: #5e6ad2;
+  --destructive: #d93b3b;
+  --destructive-foreground: #eb5757; /* Linear red, 5.73:1 on the ground */
+  --info: #4ea7fc;
+  --info-foreground: #4ea7fc;
+  --success: #27a644;
+  --success-foreground: #27a644;
+  --warning: #f0bf00;
+  --warning-foreground: #f0bf00;
+  --chart-1: #828fff;
+  --chart-2: #00b8cc;
+  --chart-3: #27a644;
+  --chart-4: #f0bf00;
+  --chart-5: #fc7840;
+  --sidebar: #0f1011;
+  --sidebar-foreground: #d0d6e0;
+  --sidebar-primary: #5e6ad2;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffffff0d;
+  --sidebar-accent-foreground: #f7f8f8;
+  --sidebar-border: #202122;         /* Linear line-secondary */
+  --sidebar-ring: #5e6ad2;
+  --code: #0f1011;
+  --code-foreground: #f7f8f8;
+  --code-highlight: #ffffff0d;
+
+  --text-secondary: #d0d6e0;
+  --text-quaternary: #62666d;        /* 3.45:1: placeholders and disabled text only */
+  --surface-2: #141516;
+  --surface-3: #191a1b;
+  --line-strong: #37393a;
+  --link: #828fff;                   /* Linear link-primary */
+  --link-hover: #ffffff;
+  --brand-hover: #828fff;
+  --invert: #e5e5e6;                 /* Linear button-invert-bg */
+  --invert-foreground: #08090a;
+  --invert-hover: #ffffff;
+  --bloom-strength: 22%;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-code: var(--code);
+  --color-code-foreground: var(--code-foreground);
+  --color-code-highlight: var(--code-highlight);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-quaternary: var(--text-quaternary);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line-strong: var(--line-strong);
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
+  --color-brand-hover: var(--brand-hover);
+  --color-invert: var(--invert);
+  --color-invert-foreground: var(--invert-foreground);
+  --color-invert-hover: var(--invert-hover);
+}
+
+@theme {
+  /* Linear --font-regular / --font-monospace. Berkeley Mono is commercial: JetBrains Mono stands in (branding). */
+  --font-sans: "Inter Variable", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-heading: "Inter Variable", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Linear's weights: 510 and 590, not 500 and 600 */
+  --font-weight-normal: 400;
+  --font-weight-medium: 510;
+  --font-weight-semibold: 590;
+  --font-weight-bold: 680;
+
+  /* Linear's type ramp (--text-* and --title-* tokens); text-sm is Linear's 13px UI size */
+  --text-xs: 0.75rem;      --text-xs--line-height: 1.4;
+  --text-sm: 0.8125rem;    --text-sm--line-height: 1.5;    --text-sm--letter-spacing: -0.01em;
+  --text-base: 0.9375rem;  --text-base--line-height: 1.6;  --text-base--letter-spacing: -0.011em;
+  --text-lg: 1.0625rem;    --text-lg--line-height: 1.6;
+  --text-xl: 1.25rem;      --text-xl--line-height: 1.33;   --text-xl--letter-spacing: -0.012em;
+  --text-2xl: 1.5rem;      --text-2xl--line-height: 1.33;  --text-2xl--letter-spacing: -0.012em;
+  --text-3xl: 2rem;        --text-3xl--line-height: 1.125; --text-3xl--letter-spacing: -0.022em;
+  --text-4xl: 2.5rem;      --text-4xl--line-height: 1.1;   --text-4xl--letter-spacing: -0.022em;
+  --text-5xl: 3rem;        --text-5xl--line-height: 1;     --text-5xl--letter-spacing: -0.022em;
+  --text-6xl: 3.5rem;      --text-6xl--line-height: 1.1;   --text-6xl--letter-spacing: -0.022em;
+  --text-7xl: 4rem;        --text-7xl--line-height: 1.06;  --text-7xl--letter-spacing: -0.022em;
+  --text-8xl: 4.5rem;      --text-8xl--line-height: 1;     --text-8xl--letter-spacing: -0.022em;
+
+  /* Linear's easings and speeds (--ease-*, --speed-*) */
+  --ease-in: cubic-bezier(0.55, 0.085, 0.68, 0.53);       /* ease-in-quad */
+  --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);       /* ease-out-quad, Linear's hover/press curve */
+  --ease-in-out: cubic-bezier(0.455, 0.03, 0.515, 0.955); /* ease-in-out-quad */
+  --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
+  --default-transition-duration: 160ms;                   /* Linear hover transitions: .16s */
+  --default-transition-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+/* The one soft bloom (taste entry: behind the focal element, nowhere else). Ours, not extracted. */
+@utility bloom {
+  background-image: radial-gradient(60% 50% at 50% 0%, color-mix(in lch, var(--primary) var(--bloom-strength), transparent), transparent 70%);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-foreground font-sans text-base;
+    position: relative; /* coss: portaled backdrops on iOS Safari */
+    font-feature-settings: "cv01", "ss03"; /* Linear --font-settings */
+  }
+  code, kbd, samp, pre {
+    font-family: var(--font-mono);
+  }
+  ::selection {
+    background: color-mix(in lch, var(--primary) 36%, transparent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}

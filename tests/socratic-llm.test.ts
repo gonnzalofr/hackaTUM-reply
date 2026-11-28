@@ -57,4 +57,3 @@ describe('lessons without misconceptions', () => {
     ).rejects.toThrow(/no misconceptions/)
   })
 })
-
