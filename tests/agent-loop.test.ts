@@ -14,7 +14,7 @@ import { runTurn } from '../server/agent/core/run-turn'
 import { INTERRUPTED_TEXT, toApiMessages, toPublicMessages } from '../server/agent/core/transcript'
 import { createMemoryStore } from '../server/db/memory-store'
 import type { StoredMessage } from '../server/db/ports'
-import { buildParams, bedrockModelFn, createSemaphore, type StreamingClient } from '../server/llm/client'
+import { buildParams, bedrockModelFn, createSemaphore, ModelQueueFullError, type StreamingClient } from '../server/llm/client'
 import { createScriptedModelFn, reply, textBlock, thinkingBlock, toolUseBlock, type ScriptedTurn } from '../server/llm/fake'
 import { DEFAULT_PROFILE } from '../server/llm/profiles'
 
@@ -138,13 +138,13 @@ async function play(
   s: ReturnType<typeof setup>,
   script: ScriptedTurn[],
   input: TurnInput,
-  more: { userId?: string; model?: ReturnType<typeof createScriptedModelFn> } = {},
+  more: { userId?: string; model?: ReturnType<typeof createScriptedModelFn>; priority?: boolean } = {},
 ) {
   const session = await s.sessionP
   const model = more.model ?? createScriptedModelFn(script)
   const events: SSEEvent[] = []
   const deps: RunTurnDeps = { store: s.store, model, modelId: DEFAULT_PROFILE.id, modes: s.modes }
-  await runTurn(deps, { sessionId: session.id, userId: more.userId ?? 'u1', input, emit: (e) => events.push(e) })
+  await runTurn(deps, { sessionId: session.id, userId: more.userId ?? 'u1', input, emit: (e) => events.push(e), priority: more.priority })
   return { events, model, session, messages: await s.store.listMessages(session.id) }
 }
 
@@ -319,6 +319,21 @@ describe('tool loop', () => {
     expect(r.model.requests).toHaveLength(6)
     const [log] = await s.store.listTurnLogs(r.session.id)
     expect(log!.status).toBe('blocked')
+  })
+
+  it('a model queue overflow mid-turn is the distinct `busy` error code, with the busy message', async () => {
+    const s = setup()
+    const r = await play(s, [new ModelQueueFullError()], text('go'))
+    expect(r.events.at(-1)).toMatchObject({ type: 'error', code: 'busy', retryable: true, message: expect.stringMatching(/tutor is busy/i) })
+    expect(await s.store.tryLockSession(r.session.id, 1000)).toBe(true)
+  })
+
+  it('turn priority reaches every model call of the turn', async () => {
+    const s = setup()
+    const r = await play(s, [reply([textBlock('Calling.'), toolUseBlock('echo', { text: 'hi' }, 'tu1')]), reply([textBlock('Done.')])], text('go'), { priority: true })
+    expect(r.model.requests.map((q) => q.priority)).toEqual([true, true])
+    const plain = await play(setup(), [reply([textBlock('Hi.')])], text('go'))
+    expect(plain.model.requests.map((q) => q.priority)).toEqual([undefined])
   })
 
   it('a thrown tool error and a timeout come back as error results (the turn survives)', async () => {

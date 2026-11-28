@@ -3,7 +3,7 @@
  * explanation and the correct option(s) are revealed (`grade`). Before that the card never holds an answer key.
  */
 import { useState } from 'react'
-import { AskCheckPublicSchema, type AskCheckAnswer, type AskCheckPublic } from '@shared/core'
+import { AskCheckPublicSchema, MAX_INPUT_CHARS, type AskCheckAnswer, type AskCheckPublic } from '@shared/core'
 import { Markdown } from '../../../components/Markdown'
 import { JsonCard } from '../JsonCard'
 import type { ToolCardProps } from '../types'
@@ -74,6 +74,7 @@ function AskCheckBody({ q, ...props }: ToolCardProps & { q: AskCheckPublic }) {
             value={thinking}
             onChange={(e) => setThinking(e.target.value)}
             rows={2}
+            maxLength={MAX_INPUT_CHARS}
             placeholder="Your reasoning (optional)"
             className="w-full rounded-md border border-line-strong p-2 text-sm"
           />

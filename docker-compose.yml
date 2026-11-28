@@ -26,6 +26,8 @@ services:
       PORT: "8797"
       DATABASE_URL: postgres://vitruvian:vitruvian@db:5432/vitruvian
       UPLOAD_DIR: /data/uploads
+      # Only Caddy (pinned below) may set X-Real-IP; any other peer's header is ignored.
+      TRUSTED_PROXIES: 172.30.0.10
     depends_on:
       db:
         condition: service_healthy
@@ -46,6 +48,15 @@ services:
       - caddy_config:/config
     depends_on:
       - app
+    networks:
+      default:
+        ipv4_address: 172.30.0.10
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
 
 volumes:
   pgdata:

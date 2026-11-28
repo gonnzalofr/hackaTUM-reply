@@ -235,7 +235,7 @@ export const sessionRoutes: RouteFactory = (deps) => {
     const ch = createChannel()
     // No abort signal on purpose: a client that disconnects (reload, flaky network) must not kill a turn mid-way. It
     // finishes, persists and releases its lock; the client reloads the session to see the result.
-    void (async () => deps.runTurn({ store, ...deps.turnDeps }, { sessionId: session.id, userId: user.id, input, emit: ch.push }))().then(
+    void (async () => deps.runTurn({ store, ...deps.turnDeps }, { sessionId: session.id, userId: user.id, input, emit: ch.push, priority: c.get('visitor')?.tier === 'presenter' }))().then(
       () => ch.finish(),
       (err: unknown) => ch.finish(err ?? new Error('turn failed')),
     )

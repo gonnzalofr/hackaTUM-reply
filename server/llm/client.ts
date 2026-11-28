@@ -36,6 +36,8 @@ export interface BedrockModelOptions {
   profile?: ModelProfile
   /** Max concurrent in-flight calls for this ModelFn. */
   concurrency?: number
+  /** Callers allowed to wait for a free slot; beyond it a call fails with `ModelQueueFullError`. Default: unbounded. */
+  maxQueue?: number
   maxRetries?: number
   /** Base backoff in ms (doubles per attempt, plus jitter). Tests set 0. */
   backoffMs?: number
@@ -44,15 +46,55 @@ export interface BedrockModelOptions {
 }
 
 // --- semaphore -------------------------------------------------------------------
-export function createSemaphore(max: number) {
+/** Thrown when the wait queue is full: the caller maps it to a 503 with `Retry-After`. */
+export class ModelQueueFullError extends Error {
+  readonly status = 503
+  readonly retryAfterSec = 5
+  constructor() {
+    super('The tutor is busy right now. Try again in a few seconds.')
+    this.name = 'ModelQueueFullError'
+  }
+}
+
+/**
+ * Caps concurrent calls at `max`; at most `maxWaiting` callers may queue behind them (more: `ModelQueueFullError`).
+ * A waiter whose `signal` aborts leaves the queue at once and rejects, so abandoned requests never pile up.
+ */
+export function createSemaphore(max: number, maxWaiting: number = Number.POSITIVE_INFINITY) {
   let active = 0
   const waiting: Array<() => void> = []
   return {
-    async acquire(): Promise<() => void> {
-      if (active >= max) await new Promise<void>((resolve) => waiting.push(resolve))
-      else active++
+    get waiting(): number {
+      return waiting.length
+    },
+    get full(): boolean {
+      return active >= max && waiting.length >= maxWaiting
+    },
+    /** `priority`: ignores the wait cap and is served before the waiters ahead of it (never refused with `ModelQueueFullError`). */
+    async acquire(signal?: AbortSignal, opts: { priority?: boolean } = {}): Promise<() => void> {
+      if (signal?.aborted) throw signal.reason ?? new Error('aborted')
+      if (active >= max) {
+        if (waiting.length >= maxWaiting && !opts.priority) throw new ModelQueueFullError()
+        await new Promise<void>((resolve, reject) => {
+          const grant = () => {
+            signal?.removeEventListener('abort', onAbort)
+            resolve()
+          }
+          const onAbort = () => {
+            const i = waiting.indexOf(grant)
+            if (i >= 0) waiting.splice(i, 1)
+            reject(signal?.reason ?? new Error('aborted'))
+          }
+          if (opts.priority) waiting.unshift(grant)
+          else waiting.push(grant)
+          signal?.addEventListener('abort', onAbort, { once: true })
+        })
+      } else active++
       // A released slot is handed straight to the next waiter (active stays constant), else freed.
+      let released = false
       return () => {
+        if (released) return
+        released = true
         const next = waiting.shift()
         if (next) next()
         else active--
@@ -166,16 +208,19 @@ const defaultLog = (e: CallLog) =>
     }),
   )
 
-export function bedrockModelFn(client: StreamingClient, opts: BedrockModelOptions = {}): ModelFn {
+/** A `ModelFn` that can say whether its wait queue is full (the HTTP layer answers 503 before starting a turn). */
+export type QueuedModelFn = ModelFn & { queueFull: () => boolean }
+
+export function bedrockModelFn(client: StreamingClient, opts: BedrockModelOptions = {}): QueuedModelFn {
   const profile = opts.profile ?? DEFAULT_PROFILE
-  const sem = createSemaphore(opts.concurrency ?? 4)
+  const sem = createSemaphore(opts.concurrency ?? 4, opts.maxQueue)
   const maxRetries = opts.maxRetries ?? 4
   const backoffMs = opts.backoffMs ?? 600
   const log = opts.log ?? defaultLog
 
-  return async (req) => {
+  const fn: ModelFn = async (req) => {
     const params = buildParams(req, profile)
-    const release = await sem.acquire()
+    const release = await sem.acquire(req.signal, { priority: req.priority })
     try {
       const started = Date.now()
       for (let attempt = 1; ; attempt++) {
@@ -205,4 +250,5 @@ export function bedrockModelFn(client: StreamingClient, opts: BedrockModelOption
       release()
     }
   }
+  return Object.assign(fn, { queueFull: () => sem.full })
 }

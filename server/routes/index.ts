@@ -4,6 +4,7 @@
  */
 import type { Hono } from 'hono'
 import type { User } from '../../shared/core'
+import type { Visitor } from '../access'
 import type { RunTurn, RunTurnDeps } from '../agent/core/contracts'
 import type { DataStore, IngestDocument } from '../db/ports'
 import { healthRoutes } from './health'
@@ -22,9 +23,9 @@ export interface AppDeps {
   info: { model: string; provider: string }
 }
 
-/** Hono context typing: `user` is set by the auth middleware. */
+/** Hono context typing: `user` is set by the auth middleware, `visitor` by the demo access gate (absent when the gate is off). */
 export interface AppEnv {
-  Variables: { user: User }
+  Variables: { user: User; visitor?: Visitor }
 }
 
 export type RouteFactory = (deps: AppDeps) => Hono<AppEnv>

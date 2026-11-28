@@ -186,6 +186,8 @@ export interface DataStore {
   // users, courses, lectures
   getUser(id: UserId): Promise<User | null>
   listUsers(): Promise<User[]>
+  /** Insert, or update the row with the same id (demo access: per-visitor sandbox students, provisioned lazily). */
+  upsertUser(user: User): Promise<void>
   listCourses(userId: UserId): Promise<Course[]>
   getCourse(id: CourseId): Promise<Course | null>
   listLectures(courseId: CourseId): Promise<Lecture[]>
