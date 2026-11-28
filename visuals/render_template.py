@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hardened, headless prototype CLI for parameterized Manim Community templates in Socrates.
+"""Hardened, headless prototype CLI for parameterized Manim Community templates in Vitruvian.
 
 Note: This is a standalone prototype CLI not yet wired to a `server/` route. Generated files
 land in `public/visuals/generated/` (git-ignored) for local dev/preview; production serving
@@ -49,8 +49,8 @@ DEFAULT_MANIM_IMAGE = (
 MANIM_IMAGE = os.environ.get("MANIM_IMAGE", DEFAULT_MANIM_IMAGE)
 CACHE_ROOT = REPO_ROOT / "public" / "visuals" / "generated"
 BUILD_ROOT = REPO_ROOT / "visuals" / ".build" / "templates"
-DEFAULT_TIMEOUT_SEC = int(os.environ.get("SOCRATES_RENDER_TIMEOUT", "60"))
-MAX_CACHE_ENTRIES = int(os.environ.get("SOCRATES_MAX_CACHE_ENTRIES", "80"))
+DEFAULT_TIMEOUT_SEC = int(os.environ.get("VITRUVIAN_RENDER_TIMEOUT", "60"))
+MAX_CACHE_ENTRIES = int(os.environ.get("VITRUVIAN_MAX_CACHE_ENTRIES", "80"))
 
 
 def detect_docker_available() -> bool:
@@ -81,7 +81,7 @@ def run_manim_cmd(
     allow_unsandboxed: bool = False,
     timeout_sec: int = DEFAULT_TIMEOUT_SEC,
 ) -> None:
-    container_name = f"socrates-render-{secrets.token_hex(6)}"
+    container_name = f"vitruvian-render-{secrets.token_hex(6)}"
     if use_docker:
         cmd = [
             "docker", "run", "--rm",
@@ -214,8 +214,8 @@ def main() -> None:
     in_container_params = f"/manim/{params_file.relative_to(REPO_ROOT)}"
     in_container_meta = f"/manim/{meta_tmp.relative_to(REPO_ROOT)}"
     extra_env = {
-        "SOCRATES_PARAMS_FILE": in_container_params if use_docker else str(params_file),
-        "SOCRATES_META_OUT": in_container_meta if use_docker else str(meta_tmp),
+        "VITRUVIAN_PARAMS_FILE": in_container_params if use_docker else str(params_file),
+        "VITRUVIAN_META_OUT": in_container_meta if use_docker else str(meta_tmp),
     }
 
     manim_args = [

@@ -1,1 +1,1 @@
-"""Manim Community visual scenes for Socrates pre-lecture readiness."""
+"""Manim Community visual scenes for Vitruvian pre-lecture readiness."""

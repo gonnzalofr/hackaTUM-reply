@@ -1,6 +1,6 @@
-# Socrates Visual Cookbook — What & When to Use in a Student Session
+# Vitruvian Visual Cookbook — What & When to Use in a Student Session
 
-This cookbook defines **when**, **how**, and **in what order** a student (or the Socrates Agent Harness) should use the pre-rendered animations (made with Manim Community, in a 3Blue1Brown-inspired style) and interactive browser labs across TU/e Year 1 Q1 (**`2WBB0` Calculus Variant 2**) and Year 1 Q2 (**`5EZA0` Math 1 · Linear Algebra**).
+This cookbook defines **when**, **how**, and **in what order** a student (or the Vitruvian Agent Harness) should use the pre-rendered animations (made with Manim Community, in a 3Blue1Brown-inspired style) and interactive browser labs across TU/e Year 1 Q1 (**`2WBB0` Calculus Variant 2**) and Year 1 Q2 (**`5EZA0` Math 1 · Linear Algebra**).
 
 All IDs, chapter timestamps, and interactive lab keys below match [`public/visuals/manifest.json`](../public/visuals/manifest.json) and are mirrored programmatically in [`src/visuals/cookbook.ts`](../src/visuals/cookbook.ts) (verified by `tests/visuals.test.ts`).
 
@@ -265,7 +265,7 @@ When generating or authoring a brand-new complex scene outside the 14 templates:
 ### Security & Sandbox Architecture (`visuals/render_template.py` + `safe_expr.py`)
 - **Zero `eval()` / Zero raw LaTeX injection:** Arbitrary math strings are parsed by Python `ast.parse(mode="eval")` in `visuals/templates/safe_expr.py` with a strict allowlist of arithmetic ops and 1-arg math functions, max 100 chars, max 42 AST nodes, max depth 8, and exponent cap `<= 8`. All `MathTex` strings are emitted purely from verified AST nodes or bounded numbers.
 - **Label & path hardening:** Labels reject TeX commands (`\input`, `\write18`, `\catcode`) and control characters; output slugs match `^[a-z0-9_]+-[0-9a-f]{12}$` to prevent path traversal.
-- **Hardened Docker sandbox:** Every render runs against a pinned Manim Community v0.22.1 image digest with `--network=none`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--read-only`, `--tmpfs /tmp:rw,noexec,nosuid,size=256m`, `--memory=1g`, `--cpus=2`, `--pids-limit=128`, narrow read-only `visuals/` mount (never mounts repo root or `.env`), hard wall-clock timeout with forced `docker rm -f`, explicit `--allow-unsandboxed` opt-in for local fallback, and automatic LRU cache eviction (`SOCRATES_MAX_CACHE_ENTRIES=80`).
+- **Hardened Docker sandbox:** Every render runs against a pinned Manim Community v0.22.1 image digest with `--network=none`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--read-only`, `--tmpfs /tmp:rw,noexec,nosuid,size=256m`, `--memory=1g`, `--cpus=2`, `--pids-limit=128`, narrow read-only `visuals/` mount (never mounts repo root or `.env`), hard wall-clock timeout with forced `docker rm -f`, explicit `--allow-unsandboxed` opt-in for local fallback, and automatic LRU cache eviction (`VITRUVIAN_MAX_CACHE_ENTRIES=80`).
 - **Non-hardcoded numerical resilience:** `safe_axis_bounds()` handles flat curves ($y_{\min} = y_{\max}$), extreme outliers, and NaN tails without crashing Manim `Axes`; `continuous_segments()` splits across vertical asymptotes (e.g. $1/(x-0.5)$) and draws dashed discontinuity guides automatically.
 - **Automated security tests:** `python3 visuals/tests/test_safety.py` + `pnpm test` (`tests/visuals.test.ts`).
 

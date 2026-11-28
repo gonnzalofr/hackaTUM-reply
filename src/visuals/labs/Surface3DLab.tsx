@@ -1,4 +1,4 @@
-/** Interactive Lab 4: Drag-to-orbit, scroll-to-zoom 3D Surface, Partial Slices, Tangent Plane & Gradient. */
+/** Interactive Lab 4: Drag-to-orbit, scroll-to-zoom 3D Surface with step-by-step component reveal. */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Surface3DLabParams } from '../labParams'
 import { compileSafeExpr } from '../safeExpr'
@@ -46,13 +46,26 @@ const EXPR_EXAMPLES = [
   { label: 'Twin peaks', expr: '1.9*exp(-0.8*((x-0.9)^2+y^2)) + 1.7*exp(-0.8*((x+0.9)^2+y^2))' },
 ]
 
+const CAMERA_VIEWS = [
+  { label: '3/4', azim: -46, elev: 28 },
+  { label: 'Top', azim: -45, elev: 76 },
+  { label: 'Side', azim: -90, elev: 12 },
+] as const
+
+const SURFACE_STEPS = [
+  { step: 1, label: '1. Surface', surface: true, xSlice: false, ySlice: false, tangent: false, grad: false },
+  { step: 2, label: '2. + Slices', surface: true, xSlice: true, ySlice: true, tangent: false, grad: false },
+  { step: 3, label: '3. + Tangent', surface: true, xSlice: true, ySlice: true, tangent: true, grad: false },
+  { step: 4, label: '4. + Gradient ∇f', surface: true, xSlice: true, ySlice: true, tangent: true, grad: true },
+] as const
+
 interface Vec3 {
   x: number
   y: number
   z: number
 }
 
-// 3Blue1Brown multi-stop height colormap: deep ocean -> cyan -> teal -> gold
+// Multi-stop height colormap: deep ocean -> cyan -> teal -> gold
 const COLOR_STOPS: [number, number, number][] = [
   [28, 117, 138], // #1C758A
   [88, 196, 221], // #58C4DD
@@ -78,6 +91,8 @@ function clampZ(v: number): number | null {
   return Math.max(-2.6, Math.min(3.4, v))
 }
 
+const clampZoom = (next: number) => Math.max(0.65, Math.min(1.8, Number(next.toFixed(2))))
+
 export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabParams }) {
   const [surfaceId, setSurfaceId] = useState<SurfaceId>(initialParams?.surfaceId ?? 'gaussian')
   const [exprInput, setExprInput] = useState(initialParams?.expr ?? 'sin(1.4*x)*cos(1.4*y) + 1.2')
@@ -88,6 +103,15 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
   const [x0, setX0] = useState(initialParams?.x0 ?? 0.85)
   const [y0, setY0] = useState(initialParams?.y0 ?? -0.75)
 
+  // Component visibility toggles & step-by-step reveal
+  const [showSurface, setShowSurface] = useState(true)
+  const [showXSlice, setShowXSlice] = useState(true)
+  const [showYSlice, setShowYSlice] = useState(true)
+  const [showTangent, setShowTangent] = useState(true)
+  const [showGrad, setShowGrad] = useState(true)
+  const [activeStep, setActiveStep] = useState<number | null>(4)
+
+  const svgRef = useRef<SVGSVGElement | null>(null)
   const dragRef = useRef<{ x: number; y: number; az: number; el: number } | null>(null)
 
   useEffect(() => {
@@ -100,6 +124,29 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
     rafId = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(rafId)
   }, [autoOrbit])
+
+  // Non-passive native wheel listener so scroll-to-zoom never scrolls the page
+  useEffect(() => {
+    const el = svgRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      setZoom((z) => clampZoom(z + (e.deltaY < 0 ? 0.1 : -0.1)))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [])
+
+  function applyStep(stepNum: number) {
+    const def = SURFACE_STEPS[stepNum - 1]
+    if (!def) return
+    setActiveStep(stepNum)
+    setShowSurface(def.surface)
+    setShowXSlice(def.xSlice)
+    setShowYSlice(def.ySlice)
+    setShowTangent(def.tangent)
+    setShowGrad(def.grad)
+  }
 
   const compiledExpr = useMemo(() => {
     try {
@@ -146,7 +193,6 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
     }
   }
 
-  // Sample surface grid and normalize z-range for smooth 3B1B height coloring
   const gridN = 14
   const range = 2.0
   const step = (2 * range) / gridN
@@ -171,35 +217,36 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
   const zSpan = Math.max(0.4, zMax - zMin)
 
   const quads: { points: string; depth: number; fill: string }[] = []
-  for (let i = 0; i < gridN; i++) {
-    for (let j = 0; j < gridN; j++) {
-      const z00 = zGrid[i][j]
-      const z10 = zGrid[i + 1][j]
-      const z11 = zGrid[i + 1][j + 1]
-      const z01 = zGrid[i][j + 1]
-      if (z00 === null || z10 === null || z11 === null || z01 === null) continue
-      const u0 = -range + i * step
-      const v0 = -range + j * step
-      const corners: Vec3[] = [
-        { x: u0, y: v0, z: z00 },
-        { x: u0 + step, y: v0, z: z10 },
-        { x: u0 + step, y: v0 + step, z: z11 },
-        { x: u0, y: v0 + step, z: z01 },
-      ]
-      const projected = corners.map(project)
-      const avgZ = (z00 + z10 + z11 + z01) / 4
-      const avgDepth = (projected[0].depth + projected[1].depth + projected[2].depth + projected[3].depth) / 4
-      const t = (avgZ - zMin) / zSpan
-      quads.push({
-        points: projected.map((c) => `${c.sx.toFixed(1)},${c.sy.toFixed(1)}`).join(' '),
-        depth: avgDepth,
-        fill: heightColor(t),
-      })
+  if (showSurface) {
+    for (let i = 0; i < gridN; i++) {
+      for (let j = 0; j < gridN; j++) {
+        const z00 = zGrid[i][j]
+        const z10 = zGrid[i + 1][j]
+        const z11 = zGrid[i + 1][j + 1]
+        const z01 = zGrid[i][j + 1]
+        if (z00 === null || z10 === null || z11 === null || z01 === null) continue
+        const u0 = -range + i * step
+        const v0 = -range + j * step
+        const corners: Vec3[] = [
+          { x: u0, y: v0, z: z00 },
+          { x: u0 + step, y: v0, z: z10 },
+          { x: u0 + step, y: v0 + step, z: z11 },
+          { x: u0, y: v0 + step, z: z01 },
+        ]
+        const projected = corners.map(project)
+        const avgZ = (z00 + z10 + z11 + z01) / 4
+        const avgDepth = (projected[0].depth + projected[1].depth + projected[2].depth + projected[3].depth) / 4
+        const t = (avgZ - zMin) / zSpan
+        quads.push({
+          points: projected.map((c) => `${c.sx.toFixed(1)},${c.sy.toFixed(1)}`).join(' '),
+          depth: avgDepth,
+          fill: heightColor(t),
+        })
+      }
     }
+    quads.sort((a, b) => a.depth - b.depth)
   }
-  quads.sort((a, b) => a.depth - b.depth)
 
-  // Slice curves through (x0, y0) split cleanly across any discontinuities
   const sliceSamples = 36
   function buildSliceSegments(sampleAt: (s: number) => Vec3 | null): string[] {
     const segs: string[] = []
@@ -219,16 +266,19 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
     return segs
   }
 
-  const xSliceSegs = buildSliceSegments((u) => {
-    const z = clampZ(surf.f(u, y0))
-    return z === null ? null : { x: u, y: y0, z }
-  })
-  const ySliceSegs = buildSliceSegments((v) => {
-    const z = clampZ(surf.f(x0, v))
-    return z === null ? null : { x: x0, y: v, z }
-  })
+  const xSliceSegs = showXSlice
+    ? buildSliceSegments((u) => {
+        const z = clampZ(surf.f(u, y0))
+        return z === null ? null : { x: u, y: y0, z }
+      })
+    : []
+  const ySliceSegs = showYSlice
+    ? buildSliceSegments((v) => {
+        const z = clampZ(surf.f(x0, v))
+        return z === null ? null : { x: x0, y: v, z }
+      })
+    : []
 
-  // Tangent plane patch & gradient at (x0, y0)
   const rawZ0 = clampZ(surf.f(x0, y0))
   const z0 = rawZ0 ?? 0
   const dfx = rawZ0 === null ? 0 : surf.fx(x0, y0)
@@ -248,13 +298,10 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
   const gradScale = gradMag > 1.8 ? 1.35 / gradMag : 0.72
   const pGrad = project({ x: x0 + dfx * gradScale, y: y0 + dfy * gradScale, z: 0 })
 
-  // 3D coordinate axes
   const orig = project({ x: 0, y: 0, z: 0 })
   const axX = project({ x: 2.35, y: 0, z: 0 })
   const axY = project({ x: 0, y: 2.35, z: 0 })
   const axZ = project({ x: 0, y: 0, z: 2.45 })
-
-  const clampZoom = (next: number) => Math.max(0.65, Math.min(1.8, Number(next.toFixed(2))))
 
   return (
     <div className="space-y-3">
@@ -263,8 +310,22 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
           <span className="text-sky-300" style={{ fontFamily: MATH_FONT }}>
             {surf.formula}
           </span>
-          <div className="flex items-center gap-1.5">
-            <span className="hidden sm:inline">Drag to orbit · Scroll to zoom</span>
+          <div className="flex flex-wrap items-center gap-1">
+            {CAMERA_VIEWS.map((v) => (
+              <button
+                key={v.label}
+                type="button"
+                onClick={() => {
+                  setAutoOrbit(false)
+                  setAzim(v.azim)
+                  setElev(v.elev)
+                }}
+                className="rounded border border-slate-800 bg-slate-900/80 px-1.5 py-0.5 text-[10px] text-slate-300 hover:border-sky-500 hover:text-sky-200"
+              >
+                {v.label}
+              </button>
+            ))}
+            <span className="mx-0.5 text-slate-700">|</span>
             <button
               type="button"
               onClick={() => setZoom((z) => clampZoom(z - 0.15))}
@@ -273,7 +334,7 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
             >
               −
             </button>
-            <span className="w-9 text-center font-mono text-[10px] text-slate-300">{Math.round(zoom * 100)}%</span>
+            <span className="w-8 text-center font-mono text-[10px] text-slate-300">{Math.round(zoom * 100)}%</span>
             <button
               type="button"
               onClick={() => setZoom((z) => clampZoom(z + 0.15))}
@@ -297,14 +358,11 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
         </div>
 
         <svg
+          ref={svgRef}
           viewBox="0 0 640 296"
-          className="h-auto w-full cursor-grab select-none active:cursor-grabbing"
+          className="h-auto w-full touch-none cursor-grab select-none active:cursor-grabbing"
           role="img"
           aria-label="Interactive 3D mathematical surface with tangent plane and gradient"
-          onWheel={(e) => {
-            e.preventDefault()
-            setZoom((z) => clampZoom(z + (e.deltaY < 0 ? 0.1 : -0.1)))
-          }}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId)
             setAutoOrbit(false)
@@ -353,10 +411,10 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
               key={idx}
               points={q.points}
               fill={q.fill}
-              fillOpacity="0.72"
+              fillOpacity="0.68"
               stroke="#58C4DD"
-              strokeOpacity="0.28"
-              strokeWidth="0.55"
+              strokeOpacity="0.22"
+              strokeWidth="0.5"
             />
           ))}
 
@@ -369,9 +427,13 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
           ))}
 
           {/* Tangent plane patch */}
-          {rawZ0 !== null && (
+          {rawZ0 !== null && showTangent && (
+            <polygon points={tanPoints} fill="#F9DC5C" fillOpacity="0.30" stroke="#F9DC5C" strokeWidth="1.5" />
+          )}
+
+          {/* Drop line & floor gradient vector */}
+          {rawZ0 !== null && showGrad && (
             <>
-              <polygon points={tanPoints} fill="#F9DC5C" fillOpacity="0.30" stroke="#F9DC5C" strokeWidth="1.5" />
               <line
                 x1={pSurf.sx}
                 y1={pSurf.sy}
@@ -391,21 +453,35 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
                 filter="url(#surf3d-glow)"
               />
               <circle cx={pGrad.sx} cy={pGrad.sy} r="4.5" fill="#68E39A" />
-              <circle cx={pSurf.sx} cy={pSurf.sy} r="5.5" fill="#F9DC5C" filter="url(#surf3d-glow)" />
             </>
           )}
 
-          <text x={18} y={24} fill="#5CD0B3" fontSize="11.5" fontFamily={MATH_FONT}>
-            x-slice (∂f/∂x)
-          </text>
-          <text x={136} y={24} fill="#FC6255" fontSize="11.5" fontFamily={MATH_FONT}>
-            y-slice (∂f/∂y)
-          </text>
-          <text x={256} y={24} fill="#F9DC5C" fontSize="11.5" fontFamily={MATH_FONT}>
-            tangent plane
-          </text>
-          <text x={366} y={24} fill="#68E39A" fontSize="11.5" fontFamily={MATH_FONT}>
-            ∇f (floor)
+          {rawZ0 !== null && (showXSlice || showYSlice || showTangent || showGrad) && (
+            <circle cx={pSurf.sx} cy={pSurf.sy} r="5.5" fill="#F9DC5C" filter="url(#surf3d-glow)" />
+          )}
+
+          {showXSlice && (
+            <text x={18} y={24} fill="#5CD0B3" fontSize="11.5" fontFamily={MATH_FONT}>
+              x-slice (∂f/∂x)
+            </text>
+          )}
+          {showYSlice && (
+            <text x={136} y={24} fill="#FC6255" fontSize="11.5" fontFamily={MATH_FONT}>
+              y-slice (∂f/∂y)
+            </text>
+          )}
+          {showTangent && (
+            <text x={256} y={24} fill="#F9DC5C" fontSize="11.5" fontFamily={MATH_FONT}>
+              tangent plane
+            </text>
+          )}
+          {showGrad && (
+            <text x={366} y={24} fill="#68E39A" fontSize="11.5" fontFamily={MATH_FONT}>
+              ∇f (floor)
+            </text>
+          )}
+          <text x={622} y={284} textAnchor="end" fill="#64748B" fontSize="10" fontFamily={MATH_FONT}>
+            Drag to rotate · Scroll to zoom
           </text>
         </svg>
 
@@ -430,6 +506,69 @@ export function Surface3DLab({ initialParams }: { initialParams?: Surface3DLabPa
       </div>
 
       <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+        {/* Step-by-step component reveal */}
+        <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/80 p-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-700">Inspect components one by one</span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={activeStep === 1}
+                onClick={() => applyStep(activeStep ? Math.max(1, activeStep - 1) : 1)}
+                className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+              >
+                ← Prev
+              </button>
+              <button
+                type="button"
+                disabled={activeStep === 4}
+                onClick={() => applyStep(activeStep ? Math.min(4, activeStep + 1) : 4)}
+                className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+              >
+                Next →
+              </button>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {SURFACE_STEPS.map((s) => (
+              <button
+                key={s.step}
+                type="button"
+                onClick={() => applyStep(s.step)}
+                className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
+                  activeStep === s.step
+                    ? 'border-sky-500 bg-sky-50 text-sky-800'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+            <span className="mx-1 text-xs text-slate-300">|</span>
+            {[
+              { label: 'Surface', on: showSurface, toggle: () => setShowSurface((v) => !v) },
+              { label: 'x-slice', on: showXSlice, toggle: () => setShowXSlice((v) => !v) },
+              { label: 'y-slice', on: showYSlice, toggle: () => setShowYSlice((v) => !v) },
+              { label: 'Tangent', on: showTangent, toggle: () => setShowTangent((v) => !v) },
+              { label: '∇f', on: showGrad, toggle: () => setShowGrad((v) => !v) },
+            ].map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => {
+                  setActiveStep(null)
+                  item.toggle()
+                }}
+                className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
+                  item.on ? 'border-slate-400 bg-slate-100 text-slate-800' : 'border-slate-200 bg-white text-slate-400'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-1.5">
             {(Object.keys(PRESET_SURFACES) as Exclude<SurfaceId, 'expr'>[]).map((id) => (

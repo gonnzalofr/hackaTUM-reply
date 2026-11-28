@@ -1,6 +1,6 @@
 """Scene 2: Calculus — Limits & Derivatives: From Secant Slope to Tangent Line.
 
-Authentic 3Blue1Brown style: glowing curves over subtle coordinate grid, clean Δx/Δy
+3Blue1Brown-inspired style: glowing curves over subtle coordinate grid, clean Δx/Δy
 braces, symbol-colored TransformMatchingTex equations, and floating obsidian plates.
 """
 

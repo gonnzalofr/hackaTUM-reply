@@ -1,6 +1,6 @@
 /**
  * Headless Zod schemas, security guardrails, ready-to-tweak agent examples, and
- * interactive-lab parameter bridge for Socrates's parameterized Manim Community templates.
+ * interactive-lab parameter bridge for Vitruvian's parameterized Manim Community templates.
  *
  * Designed for direct use with Claude on Bedrock (`zodOutputFormat`) or any server-side
  * tool harness: the model only fills in bounded numeric parameters or allowlisted math

@@ -276,6 +276,20 @@ describe('browser safe math evaluator & 3x3 planes solver', () => {
     const dom = compileSafeExpr('sqrt(x)', ['x'])
     expect(Number.isNaN(dom.eval1d(-2))).toBe(true)
     expect(dom.eval1d(9)).toBeCloseTo(3, 6)
+
+    // Cross-parser parity with Python SafeExpression on nested real-world math expressions
+    const nestedCases: { expr: string; vars: readonly string[]; x: number; y: number; expected: number }[] = [
+      { expr: 'sin(cos(x))', vars: ['x'], x: 0, y: 0, expected: Math.sin(1) },
+      { expr: '((x+1))', vars: ['x'], x: 2, y: 0, expected: 3 },
+      { expr: 'exp(-(x^2+y^2))', vars: ['x', 'y'], x: 0, y: 0, expected: 1 },
+      { expr: 'sin(sqrt(x^2+y^2))', vars: ['x', 'y'], x: 3, y: 4, expected: Math.sin(5) },
+      { expr: 'sin(3*sqrt(x^2+y^2))/(1+x^2+y^2)', vars: ['x', 'y'], x: 0, y: 0, expected: 0 },
+    ]
+    for (const c of nestedCases) {
+      const parsed = compileSafeExpr(c.expr, c.vars)
+      const val = c.vars.includes('y') ? parsed.eval2d(c.x, c.y) : parsed.eval1d(c.x)
+      expect(val).toBeCloseTo(c.expected, 5)
+    }
   })
 
   it('rejects injection attempts, unknown identifiers, and nested exponent DoS', () => {
@@ -327,5 +341,21 @@ describe('browser safe math evaluator & 3x3 planes solver', () => {
     expect(parallel.rankA).toBe(2)
     expect(parallel.rankAug).toBe(3)
     expect(parallel.solution).toBeNull()
+
+    // Small-scale invertible system must stay consistent between rankA === 3 and status === 'unique'
+    const small = solveLinear3x3(
+      [
+        [0.01, 0, 0],
+        [0, 0.01, 0],
+        [0, 0, 0.01],
+      ],
+      [0.02, 0.03, 0.04],
+    )
+    expect(small.status).toBe('unique')
+    expect(small.rankA).toBe(3)
+    expect(small.rankAug).toBe(3)
+    expect(small.solution?.[0]).toBeCloseTo(2, 5)
+    expect(small.solution?.[1]).toBeCloseTo(3, 5)
+    expect(small.solution?.[2]).toBeCloseTo(4, 5)
   })
 })

@@ -1,6 +1,6 @@
 """Scene 3: Calculus — Integration: Riemann Sums to Fundamental Theorem of Calculus.
 
-Authentic 3Blue1Brown style: glowing curve above gradient Riemann rectangles, Brace
+3Blue1Brown-inspired style: glowing curve above gradient Riemann rectangles, Brace
 calling out Δt width, gold slice dA ≈ f(x)dx linked to accumulation curve F(x).
 """
 

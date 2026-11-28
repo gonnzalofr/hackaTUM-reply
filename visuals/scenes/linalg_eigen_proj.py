@@ -1,6 +1,6 @@
 """Scene 6: Linear Algebra (Math 1) — Eigenvectors & Orthogonal Projection.
 
-Authentic 3Blue1Brown style: full-bleed coordinate plane, glowing invariant eigen-spans,
+3Blue1Brown-inspired style: full-bleed coordinate plane, glowing invariant eigen-spans,
 floating symbol-colored equations without boxy cards, and crisp orthogonal projection.
 """
 

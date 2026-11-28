@@ -1,5 +1,5 @@
 /**
- * Types and Zod-validated manifest loader for the Socrates Visual + Interactive pre-lecture studio.
+ * Types and Zod-validated manifest loader for the Vitruvian Visual + Interactive pre-lecture studio.
  * Kept self-contained under src/visuals/ so src/types/contracts.ts stays conflict-free
  * until the team merges the shared agent harness schema.
  */

@@ -1,6 +1,6 @@
 """Scene 4: 3D Render — Surfaces, Partial Derivatives, Tangent Plane & Gradient.
 
-Authentic 3Blue1Brown 3D craft: multi-stop height-colored Gaussian surface
+3Blue1Brown-inspired 3D craft: multi-stop height-colored Gaussian surface
 (`set_fill_by_value`), glowing partial slice curves, translucent golden tangent
 plane, 3D floor gradient vector, and floating obsidian equations.
 """

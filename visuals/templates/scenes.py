@@ -1,7 +1,7 @@
 """Parameterized Manim Community scenes (3Blue1Brown-inspired style) driven purely by validated JSON params.
 
 The AI agent NEVER writes Manim code—it selects one of these 14 templates and passes
-numeric values via `SOCRATES_PARAMS_FILE`. Each scene auto-computes exact math
+numeric values via `VITRUVIAN_PARAMS_FILE`. Each scene auto-computes exact math
 results (determinant, eigenvalues, projection error, integral, RK4 trajectory) and
 saves a structured `computedMath` JSON summary for the agent's follow-up explanation.
 """
@@ -47,13 +47,13 @@ from visuals.theme import (
 
 
 def load_params() -> dict[str, Any]:
-    path = Path(os.environ["SOCRATES_PARAMS_FILE"])
+    path = Path(os.environ["VITRUVIAN_PARAMS_FILE"])
     raw = json.loads(path.read_text(encoding="utf-8"))
     return validate_payload(raw)["params"]
 
 
 def write_computed_math(data: dict[str, Any]) -> None:
-    out_path = os.environ.get("SOCRATES_META_OUT")
+    out_path = os.environ.get("VITRUVIAN_META_OUT")
     if out_path:
         Path(out_path).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 

@@ -229,7 +229,7 @@ def validate_payload(payload: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("params must be an object")
 
     title = sanitize_label(params.get("title"), tid.replace("_", " ").title())
-    badge = sanitize_label(params.get("courseBadge"), "Socrates · Custom", max_len=28)
+    badge = sanitize_label(params.get("courseBadge"), "Vitruvian · Custom", max_len=28)
 
     if tid == "matrix_transform_2d":
         mat = parse_matrix_2x2(params.get("matrix"), "matrix")
@@ -410,6 +410,13 @@ _TEX_ESCAPE_MAP = {
     "}": r"\}",
     "~": r"\textasciitilde{}",
     "^": r"\textasciicircum{}",
+    "α": r"$\alpha$",
+    "β": r"$\beta$",
+    "γ": r"$\gamma$",
+    "θ": r"$\theta$",
+    "λ": r"$\lambda$",
+    "Δ": r"$\Delta$",
+    "π": r"$\pi$",
 }
 
 

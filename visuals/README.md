@@ -1,4 +1,4 @@
-# Socrates Visual Asset Pipeline (Manim Community)
+# Vitruvian Visual Asset Pipeline (Manim Community)
 
 This directory generates pre-lecture mathematical visualizations (2D + 3D animations made with Manim Community, in a 3Blue1Brown-inspired style) and their synchronized metadata manifest consumed by the React app (`public/visuals/manifest.json`).
 

@@ -100,10 +100,21 @@ def test_injection_and_dos_blocked() -> None:
     for bad_slug in ("../etc/passwd", "matrix_transform_2d-ZZZZZZZZZZZZ", "a; rm -rf /"):
         assert_raises(ValueError, lambda s=bad_slug: validate_slug(s), f"slug={bad_slug!r}")
 
-    escaped = escape_tex_text(r"\input{x} A & B % $ # _ ^ 2WBB0 -> 5EZA0 · 3D")
+    escaped = escape_tex_text(r"\input{x} A & B % $ # _ ^ 2WBB0 -> 5EZA0 · 3D Eigenvalue λ Δt θ α β γ π")
     assert r"\input" not in escaped
     assert r"\&" in escaped and r"\%" in escaped and r"\$" in escaped and r"\#" in escaped
     assert r"\_" in escaped and r"\textasciicircum{}" in escaped and r"$\to$" in escaped and r"$\cdot$" in escaped
+    for greek_raw, greek_tex in (
+        ("λ", r"$\lambda$"),
+        ("Δ", r"$\Delta$"),
+        ("θ", r"$\theta$"),
+        ("α", r"$\alpha$"),
+        ("β", r"$\beta$"),
+        ("γ", r"$\gamma$"),
+        ("π", r"$\pi$"),
+    ):
+        assert greek_raw not in escaped
+        assert greek_tex in escaped
 
 
 def test_non_hardcoded_edge_cases() -> None:

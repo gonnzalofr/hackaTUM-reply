@@ -1,4 +1,4 @@
-/** Interactive Lab 7: Drag-to-orbit, scroll-to-zoom 3D Linear System (3 Intersecting Planes in R³). */
+/** Interactive Lab 7: Drag-to-orbit, scroll-to-zoom 3D Linear System with step-by-step component isolation. */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Planes3DLabParams } from '../labParams'
 import { solveLinear3x3 } from '../safeExpr'
@@ -15,9 +15,9 @@ interface Vec3 {
 const MATH_FONT = "'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif"
 
 const PLANE_COLORS = [
-  { name: 'P₁', stroke: '#58C4DD', fill: '#58C4DD', badge: 'text-sky-300 border-sky-500/40 bg-sky-500/10' },
-  { name: 'P₂', stroke: '#5CD0B3', fill: '#5CD0B3', badge: 'text-teal-300 border-teal-500/40 bg-teal-500/10' },
-  { name: 'P₃', stroke: '#FC6255', fill: '#FC6255', badge: 'text-rose-300 border-rose-500/40 bg-rose-500/10' },
+  { name: 'P₁', stroke: '#58C4DD', fill: '#58C4DD', activeCls: 'border-sky-400 bg-sky-50 text-sky-800' },
+  { name: 'P₂', stroke: '#5CD0B3', fill: '#5CD0B3', activeCls: 'border-teal-400 bg-teal-50 text-teal-800' },
+  { name: 'P₃', stroke: '#FC6255', fill: '#FC6255', activeCls: 'border-rose-400 bg-rose-50 text-rose-800' },
 ] as const
 
 interface PlanePreset {
@@ -70,6 +70,19 @@ const PRESETS: PlanePreset[] = [
   },
 ]
 
+const CAMERA_VIEWS = [
+  { label: '3/4', azim: -42, elev: 24 },
+  { label: 'Top', azim: -45, elev: 76 },
+  { label: 'Front', azim: 0, elev: 8 },
+  { label: 'Side', azim: -90, elev: 8 },
+] as const
+
+const BUILD_STEPS = [
+  { step: 1, label: '1. Plane P₁', desc: 'Single equation = 2D plane in ℝ³', visible: [true, false, false] as [boolean, boolean, boolean], lines: false, point: false },
+  { step: 2, label: '2. P₁ ∩ P₂ (Line)', desc: 'Two non-parallel planes meet along a 1D line', visible: [true, true, false] as [boolean, boolean, boolean], lines: true, point: false },
+  { step: 3, label: '3. All 3 Planes', desc: 'Third plane cuts the line at x* (or goes parallel)', visible: [true, true, true] as [boolean, boolean, boolean], lines: true, point: true },
+] as const
+
 function dot(a: Vec3, b: Vec3): number {
   return a.x * b.x + a.y * b.y + a.z * b.z
 }
@@ -88,11 +101,10 @@ function normalize(v: Vec3): Vec3 {
 }
 
 /** Intersect two planes n1·x = b1, n2·x = b2 and clip the resulting 3D line to [-box, box]³. */
-function planePairLine(n1: Vec3, b1: number, n2: Vec3, b2: number, box = 2.05): [Vec3, Vec3] | null {
+function planePairLine(n1: Vec3, b1: number, n2: Vec3, b2: number, box = 2.0): [Vec3, Vec3] | null {
   const dir = cross(n1, n2)
   const dirLen2 = dot(dir, dir)
   if (dirLen2 < 1e-6) return null
-  // Point on line closest to origin: p0 = ((b1*(n2·n2) - b2*(n1·n2))*n1 + (b2*(n1·n1) - b1*(n1·n2))*n2) / |n1 x n2|^2
   const n1n1 = dot(n1, n1)
   const n2n2 = dot(n2, n2)
   const n1n2 = dot(n1, n2)
@@ -105,7 +117,6 @@ function planePairLine(n1: Vec3, b1: number, n2: Vec3, b2: number, box = 2.05): 
   }
   const d = normalize(dir)
 
-  // Liang-Barsky clip to [-box, box]^3
   let tMin = -10
   let tMax = 10
   const axes: [number, number][] = [
@@ -147,15 +158,24 @@ function fmtPlaneEq(row: Vec3Arr, rhs: number): string {
   return `${parts.length ? parts.join('') : '0'} = ${rhs.toFixed(1)}`
 }
 
+const clampZoom = (next: number) => Math.max(0.65, Math.min(1.8, Number(next.toFixed(2))))
+
 export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabParams }) {
   const [matrix, setMatrix] = useState<Mat3>(initialParams?.matrix ?? PRESETS[0].matrix)
   const [rhs, setRhs] = useState<Vec3Arr>(initialParams?.rhs ?? PRESETS[0].rhs)
   const [visible, setVisible] = useState<[boolean, boolean, boolean]>([true, true, true])
+  const [showLines, setShowLines] = useState(true)
+  const [showSolution, setShowSolution] = useState(true)
+  const [showAxes, setShowAxes] = useState(true)
+  const [showGrid, setShowGrid] = useState(false)
+  const [activeStep, setActiveStep] = useState<number | null>(3)
+
   const [azim, setAzim] = useState(initialParams?.azim ?? -42)
   const [elev, setElev] = useState(initialParams?.elev ?? 24)
   const [zoom, setZoom] = useState(initialParams?.zoom ?? 1)
   const [autoOrbit, setAutoOrbit] = useState(false)
 
+  const svgRef = useRef<SVGSVGElement | null>(null)
   const dragRef = useRef<{ x: number; y: number; az: number; el: number } | null>(null)
 
   useEffect(() => {
@@ -169,6 +189,34 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
     return () => cancelAnimationFrame(rafId)
   }, [autoOrbit])
 
+  // Non-passive native wheel listener so scroll-to-zoom never scrolls the page
+  useEffect(() => {
+    const el = svgRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      setZoom((z) => clampZoom(z + (e.deltaY < 0 ? 0.1 : -0.1)))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [])
+
+  function applyStep(stepNum: number) {
+    const def = BUILD_STEPS[stepNum - 1]
+    if (!def) return
+    setActiveStep(stepNum)
+    setVisible([...def.visible] as [boolean, boolean, boolean])
+    setShowLines(def.lines)
+    setShowSolution(def.point)
+  }
+
+  function soloPlane(idx: 0 | 1 | 2) {
+    setActiveStep(null)
+    setVisible([idx === 0, idx === 1, idx === 2])
+    setShowLines(false)
+    setShowSolution(false)
+  }
+
   const solved = useMemo(() => solveLinear3x3(matrix, rhs), [matrix, rhs])
 
   const azRad = (azim * Math.PI) / 180
@@ -178,7 +226,6 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
   const cosE = Math.cos(elRad)
   const sinE = Math.sin(elRad)
 
-  // Center camera around unique solution when close to origin
   const center: Vec3 =
     solved.solution && Math.hypot(...solved.solution) <= 2.2
       ? { x: solved.solution[0] * 0.45, y: solved.solution[1] * 0.45, z: solved.solution[2] * 0.45 }
@@ -201,12 +248,12 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
     }
   }
 
-  // Subdivide each visible plane into 7x7 painter-sorted quads so plane intersections slice cleanly
+  // Painter-sorted smooth glass quads + clean outer border per visible plane
   const quads: { points: string; depth: number; fill: string; stroke: string }[] = []
-  const subN = 7
-  const halfExtent = 1.75
+  const borders: { points: string; stroke: string }[] = []
+  const subN = 8
+  const halfExtent = 1.72
   const step = (2 * halfExtent) / subN
-
   const normals: Vec3[] = matrix.map((r) => ({ x: r[0], y: r[1], z: r[2] }))
 
   for (let pIdx = 0; pIdx < 3; pIdx++) {
@@ -215,7 +262,6 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
     const nLen2 = dot(n, n)
     if (nLen2 < 1e-6) continue
     const nHat = normalize(n)
-    // Project anchor point onto plane so patch centers cleanly near the intersection
     const tShift = (rhs[pIdx] - dot(n, center)) / nLen2
     const p0: Vec3 = {
       x: center.x + tShift * n.x,
@@ -242,6 +288,12 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
       gridPts.push(rowPts)
     }
 
+    const outer = [gridPts[0][0], gridPts[subN][0], gridPts[subN][subN], gridPts[0][subN]].map(project)
+    borders.push({
+      points: outer.map((c) => `${c.sx.toFixed(1)},${c.sy.toFixed(1)}`).join(' '),
+      stroke: col.stroke,
+    })
+
     for (let i = 0; i < subN; i++) {
       for (let j = 0; j < subN; j++) {
         const corners = [gridPts[i][j], gridPts[i + 1][j], gridPts[i + 1][j + 1], gridPts[i][j + 1]]
@@ -258,35 +310,41 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
   }
   quads.sort((a, b) => a.depth - b.depth)
 
-  // Pairwise intersection lines between visible planes
   const pairIndices: [number, number][] = [
     [0, 1],
     [1, 2],
     [0, 2],
   ]
   const interLines: { p1: { sx: number; sy: number }; p2: { sx: number; sy: number }; highlight: boolean }[] = []
-  for (const [i, j] of pairIndices) {
-    if (!visible[i] || !visible[j]) continue
-    const seg = planePairLine(normals[i], rhs[i], normals[j], rhs[j], 2.15)
-    if (seg) {
-      interLines.push({
-        p1: project(seg[0]),
-        p2: project(seg[1]),
-        highlight: solved.status === 'infinite' && i === 0 && j === 1,
-      })
+  if (showLines) {
+    for (const [i, j] of pairIndices) {
+      if (!visible[i] || !visible[j]) continue
+      const seg = planePairLine(normals[i], rhs[i], normals[j], rhs[j], 2.05)
+      if (seg) {
+        const isPrimaryLine = (i === 0 && j === 1) && (solved.status === 'infinite' || !visible[2])
+        interLines.push({
+          p1: project(seg[0]),
+          p2: project(seg[1]),
+          highlight: isPrimaryLine,
+        })
+      }
     }
   }
 
-  // Axes
   const orig = project({ x: 0, y: 0, z: 0 })
   const axX = project({ x: 2.35, y: 0, z: 0 })
   const axY = project({ x: 0, y: 2.35, z: 0 })
   const axZ = project({ x: 0, y: 0, z: 2.35 })
 
-  const solProj = solved.solution
-    ? project({ x: solved.solution[0], y: solved.solution[1], z: solved.solution[2] })
-    : null
-  const solFloor = solved.solution ? project({ x: solved.solution[0], y: solved.solution[1], z: 0 }) : null
+  const allThreeVisible = visible[0] && visible[1] && visible[2]
+  const solProj =
+    showSolution && allThreeVisible && solved.solution
+      ? project({ x: solved.solution[0], y: solved.solution[1], z: solved.solution[2] })
+      : null
+  const solFloor =
+    showSolution && allThreeVisible && solved.solution
+      ? project({ x: solved.solution[0], y: solved.solution[1], z: 0 })
+      : null
 
   const statusMeta =
     solved.status === 'unique'
@@ -295,15 +353,29 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
         ? { label: '∞ solutions (shared line)', cls: 'border-teal-400/40 bg-teal-400/15 text-teal-200' }
         : { label: 'Inconsistent (no common point)', cls: 'border-rose-400/40 bg-rose-400/15 text-rose-200' }
 
-  const clampZoom = (next: number) => Math.max(0.65, Math.min(1.8, Number(next.toFixed(2))))
+  const currentStepDef = activeStep ? BUILD_STEPS[activeStep - 1] : null
 
   return (
     <div className="space-y-3">
       <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#04060A] p-3">
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
           <span className={`rounded-full border px-2 py-0.5 font-medium ${statusMeta.cls}`}>{statusMeta.label}</span>
-          <div className="flex items-center gap-1.5">
-            <span className="hidden sm:inline">Drag to orbit · Scroll to zoom</span>
+          <div className="flex flex-wrap items-center gap-1">
+            {CAMERA_VIEWS.map((v) => (
+              <button
+                key={v.label}
+                type="button"
+                onClick={() => {
+                  setAutoOrbit(false)
+                  setAzim(v.azim)
+                  setElev(v.elev)
+                }}
+                className="rounded border border-slate-800 bg-slate-900/80 px-1.5 py-0.5 text-[10px] text-slate-300 hover:border-sky-500 hover:text-sky-200"
+              >
+                {v.label}
+              </button>
+            ))}
+            <span className="mx-0.5 text-slate-700">|</span>
             <button
               type="button"
               onClick={() => setZoom((z) => clampZoom(z - 0.15))}
@@ -312,7 +384,7 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
             >
               −
             </button>
-            <span className="w-9 text-center font-mono text-[10px] text-slate-300">{Math.round(zoom * 100)}%</span>
+            <span className="w-8 text-center font-mono text-[10px] text-slate-300">{Math.round(zoom * 100)}%</span>
             <button
               type="button"
               onClick={() => setZoom((z) => clampZoom(z + 0.15))}
@@ -336,14 +408,11 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
         </div>
 
         <svg
+          ref={svgRef}
           viewBox="0 0 640 296"
-          className="h-auto w-full cursor-grab select-none active:cursor-grabbing"
+          className="h-auto w-full touch-none cursor-grab select-none active:cursor-grabbing"
           role="img"
           aria-label="Interactive 3D linear system of three planes in R3"
-          onWheel={(e) => {
-            e.preventDefault()
-            setZoom((z) => clampZoom(z + (e.deltaY < 0 ? 0.1 : -0.1)))
-          }}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId)
             setAutoOrbit(false)
@@ -373,29 +442,45 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
           </defs>
 
           {/* 3D coordinate axes */}
-          <line x1={orig.sx} y1={orig.sy} x2={axX.sx} y2={axX.sy} stroke="#64748B" strokeWidth="1.4" />
-          <line x1={orig.sx} y1={orig.sy} x2={axY.sx} y2={axY.sy} stroke="#64748B" strokeWidth="1.4" />
-          <line x1={orig.sx} y1={orig.sy} x2={axZ.sx} y2={axZ.sy} stroke="#64748B" strokeWidth="1.4" />
-          <text x={axX.sx + 6} y={axX.sy + 4} fill="#94A3B8" fontSize="12" fontStyle="italic" fontFamily={MATH_FONT}>
-            x
-          </text>
-          <text x={axY.sx + 6} y={axY.sy + 4} fill="#94A3B8" fontSize="12" fontStyle="italic" fontFamily={MATH_FONT}>
-            y
-          </text>
-          <text x={axZ.sx + 6} y={axZ.sy + 4} fill="#94A3B8" fontSize="12" fontStyle="italic" fontFamily={MATH_FONT}>
-            z
-          </text>
+          {showAxes && (
+            <>
+              <line x1={orig.sx} y1={orig.sy} x2={axX.sx} y2={axX.sy} stroke="#64748B" strokeWidth="1.3" />
+              <line x1={orig.sx} y1={orig.sy} x2={axY.sx} y2={axY.sy} stroke="#64748B" strokeWidth="1.3" />
+              <line x1={orig.sx} y1={orig.sy} x2={axZ.sx} y2={axZ.sy} stroke="#64748B" strokeWidth="1.3" />
+              <text x={axX.sx + 6} y={axX.sy + 4} fill="#94A3B8" fontSize="12" fontStyle="italic" fontFamily={MATH_FONT}>
+                x
+              </text>
+              <text x={axY.sx + 6} y={axY.sy + 4} fill="#94A3B8" fontSize="12" fontStyle="italic" fontFamily={MATH_FONT}>
+                y
+              </text>
+              <text x={axZ.sx + 6} y={axZ.sy + 4} fill="#94A3B8" fontSize="12" fontStyle="italic" fontFamily={MATH_FONT}>
+                z
+              </text>
+            </>
+          )}
 
-          {/* Painter-sorted subdivided plane quads */}
+          {/* Painter-sorted smooth translucent glass quads (clean without interior wireframe clutter) */}
           {quads.map((q, idx) => (
             <polygon
               key={idx}
               points={q.points}
               fill={q.fill}
-              fillOpacity="0.28"
-              stroke={q.stroke}
-              strokeOpacity="0.24"
-              strokeWidth="0.6"
+              fillOpacity="0.24"
+              stroke={showGrid ? q.stroke : 'none'}
+              strokeOpacity={showGrid ? '0.18' : '0'}
+              strokeWidth={showGrid ? '0.5' : '0'}
+            />
+          ))}
+
+          {/* Crisp outer plane rims */}
+          {borders.map((b, idx) => (
+            <polygon
+              key={`rim-${idx}`}
+              points={b.points}
+              fill="none"
+              stroke={b.stroke}
+              strokeOpacity="0.82"
+              strokeWidth="1.6"
             />
           ))}
 
@@ -408,8 +493,8 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
               x2={ln.p2.sx}
               y2={ln.p2.sy}
               stroke={ln.highlight ? '#F9DC5C' : '#E2E8F0'}
-              strokeOpacity={ln.highlight ? 0.95 : 0.45}
-              strokeWidth={ln.highlight ? 2.8 : 1.2}
+              strokeOpacity={ln.highlight ? 0.95 : 0.42}
+              strokeWidth={ln.highlight ? 2.8 : 1.15}
               strokeDasharray={ln.highlight ? undefined : '4 3'}
               filter={ln.highlight ? 'url(#planes3d-glow)' : undefined}
             />
@@ -442,24 +527,31 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
             </>
           )}
 
-          {/* Legend */}
-          <text x={18} y={24} fill="#58C4DD" fontSize="11.5" fontFamily={MATH_FONT}>
-            P₁: {fmtPlaneEq(matrix[0], rhs[0])}
-          </text>
-          <text x={18} y={40} fill="#5CD0B3" fontSize="11.5" fontFamily={MATH_FONT}>
-            P₂: {fmtPlaneEq(matrix[1], rhs[1])}
-          </text>
-          <text x={18} y={56} fill="#FC6255" fontSize="11.5" fontFamily={MATH_FONT}>
-            P₃: {fmtPlaneEq(matrix[2], rhs[2])}
+          {/* Active plane equations */}
+          {visible[0] && (
+            <text x={18} y={24} fill="#58C4DD" fontSize="11.5" fontFamily={MATH_FONT}>
+              P₁: {fmtPlaneEq(matrix[0], rhs[0])}
+            </text>
+          )}
+          {visible[1] && (
+            <text x={18} y={40} fill="#5CD0B3" fontSize="11.5" fontFamily={MATH_FONT}>
+              P₂: {fmtPlaneEq(matrix[1], rhs[1])}
+            </text>
+          )}
+          {visible[2] && (
+            <text x={18} y={56} fill="#FC6255" fontSize="11.5" fontFamily={MATH_FONT}>
+              P₃: {fmtPlaneEq(matrix[2], rhs[2])}
+            </text>
+          )}
+          <text x={622} y={284} textAnchor="end" fill="#64748B" fontSize="10" fontFamily={MATH_FONT}>
+            Drag to rotate · Scroll to zoom
           </text>
         </svg>
 
         <div className="mt-2 grid gap-2 rounded-lg bg-[#0D1322] px-3 py-2 font-mono text-xs text-slate-200 sm:grid-cols-3">
           <div>
             <span className="text-slate-400">det(A) = </span>
-            <span className={Math.abs(solved.det) < 1e-4 ? 'text-rose-300' : 'text-sky-300'}>
-              {solved.det.toFixed(2)}
-            </span>
+            <span className={solved.rankA < 3 ? 'text-rose-300' : 'text-sky-300'}>{solved.det.toFixed(2)}</span>
           </div>
           <div>
             <span className="text-slate-400">rank(A) / rank([A|b]) = </span>
@@ -480,7 +572,95 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
         </div>
       </div>
 
+      {/* Step-by-step component inspector */}
       <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+        <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/80 p-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-700">
+              Inspect components one by one
+              {currentStepDef && <span className="ml-2 font-normal text-slate-500">— {currentStepDef.desc}</span>}
+            </span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={activeStep === 1}
+                onClick={() => applyStep(activeStep ? Math.max(1, activeStep - 1) : 1)}
+                className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+              >
+                ← Prev
+              </button>
+              <button
+                type="button"
+                disabled={activeStep === 3}
+                onClick={() => applyStep(activeStep ? Math.min(3, activeStep + 1) : 3)}
+                className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+              >
+                Next →
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {BUILD_STEPS.map((s) => (
+              <button
+                key={s.step}
+                type="button"
+                onClick={() => applyStep(s.step)}
+                className={`rounded-md border px-2.5 py-1 text-xs font-medium ${
+                  activeStep === s.step
+                    ? 'border-sky-500 bg-sky-50 text-sky-800'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+            <span className="mx-1 text-xs text-slate-300">|</span>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveStep(null)
+                setShowLines((v) => !v)
+              }}
+              className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
+                showLines ? 'border-amber-400 bg-amber-50 text-amber-800' : 'border-slate-200 bg-white text-slate-500'
+              }`}
+            >
+              Lines
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveStep(null)
+                setShowSolution((v) => !v)
+              }}
+              className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
+                showSolution ? 'border-amber-400 bg-amber-50 text-amber-800' : 'border-slate-200 bg-white text-slate-500'
+              }`}
+            >
+              Point x*
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowAxes((v) => !v)}
+              className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
+                showAxes ? 'border-slate-400 bg-slate-100 text-slate-800' : 'border-slate-200 bg-white text-slate-500'
+              }`}
+            >
+              Axes
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowGrid((v) => !v)}
+              className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
+                showGrid ? 'border-slate-400 bg-slate-100 text-slate-800' : 'border-slate-200 bg-white text-slate-500'
+              }`}
+            >
+              Grid
+            </button>
+          </div>
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-1.5">
             {PRESETS.map((p) => (
@@ -490,7 +670,7 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
                 onClick={() => {
                   setMatrix(p.matrix)
                   setRhs([...p.rhs] as Vec3Arr)
-                  setVisible([true, true, true])
+                  applyStep(3)
                 }}
                 className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-sky-400 hover:bg-sky-50 hover:text-sky-800"
               >
@@ -515,28 +695,33 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
         <div className="grid gap-3 sm:grid-cols-3">
           {([0, 1, 2] as const).map((i) => (
             <div key={i} className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
-              <div className="mb-1 flex items-center justify-between text-xs">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setVisible((prev) => {
-                      const next = [...prev] as [boolean, boolean, boolean]
-                      next[i] = !next[i]
-                      return next
-                    })
-                  }
-                  className={`rounded border px-1.5 py-0.5 text-[11px] font-semibold ${
-                    visible[i]
-                      ? i === 0
-                        ? 'border-sky-400 bg-sky-50 text-sky-700'
-                        : i === 1
-                          ? 'border-teal-400 bg-teal-50 text-teal-700'
-                          : 'border-rose-400 bg-rose-50 text-rose-700'
-                      : 'border-slate-300 bg-white text-slate-400 line-through'
-                  }`}
-                >
-                  {PLANE_COLORS[i].name}
-                </button>
+              <div className="mb-1 flex items-center justify-between gap-1 text-xs">
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveStep(null)
+                      setVisible((prev) => {
+                        const next = [...prev] as [boolean, boolean, boolean]
+                        next[i] = !next[i]
+                        return next
+                      })
+                    }}
+                    className={`rounded border px-1.5 py-0.5 text-[11px] font-semibold ${
+                      visible[i] ? PLANE_COLORS[i].activeCls : 'border-slate-300 bg-white text-slate-400 line-through'
+                    }`}
+                  >
+                    {PLANE_COLORS[i].name}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => soloPlane(i)}
+                    className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] text-slate-500 hover:border-sky-400 hover:text-sky-700"
+                    title={`Show only ${PLANE_COLORS[i].name}`}
+                  >
+                    Solo
+                  </button>
+                </div>
                 <span className="font-mono text-[11px] text-slate-600">b{i + 1} = {rhs[i].toFixed(1)}</span>
               </div>
               <input

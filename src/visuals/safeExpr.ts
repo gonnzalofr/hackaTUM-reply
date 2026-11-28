@@ -288,7 +288,7 @@ export function compileSafeExpr(raw: string, allowedVars: readonly string[] = ['
   return { raw: raw.trim(), eval1d, eval2d, deriv1d, grad2d }
 }
 
-/** Exact 3x3 linear system solver with rank classification for Planes3DLab & tests. */
+/** Exact 3x3 linear system solver with scale-consistent rank classification for Planes3DLab & tests. */
 export interface LinearSystem3DResult {
   det: number
   rankA: number
@@ -297,7 +297,7 @@ export interface LinearSystem3DResult {
   solution: [number, number, number] | null
 }
 
-function matrixRank(rows: number[][], tol = 1e-5): number {
+function rrefSolve(rows: number[][], tol: number): { rank: number; rref: number[][] } {
   const m = rows.map((r) => [...r])
   const nRows = m.length
   const nCols = m[0]?.length ?? 0
@@ -307,7 +307,7 @@ function matrixRank(rows: number[][], tol = 1e-5): number {
     for (let r = rank + 1; r < nRows; r++) {
       if (Math.abs(m[r][col]) > Math.abs(m[pivot][col])) pivot = r
     }
-    if (Math.abs(m[pivot][col]) < tol) continue
+    if (Math.abs(m[pivot][col]) <= tol) continue
     ;[m[rank], m[pivot]] = [m[pivot], m[rank]]
     const pVal = m[rank][col]
     for (let c = col; c < nCols; c++) m[rank][c] /= pVal
@@ -318,7 +318,7 @@ function matrixRank(rows: number[][], tol = 1e-5): number {
     }
     rank++
   }
-  return rank
+  return { rank, rref: m }
 }
 
 export function solveLinear3x3(
@@ -327,20 +327,23 @@ export function solveLinear3x3(
 ): LinearSystem3DResult {
   const [[a, b1, c], [d, e, f], [g, h, k]] = A
   const det = a * (e * k - f * h) - b1 * (d * k - f * g) + c * (d * h - e * g)
-  const rankA = matrixRank(A)
-  const rankAug = matrixRank(A.map((row, i) => [...row, b[i]]))
 
-  if (Math.abs(det) >= 1e-5) {
-    // Cramer's rule (exact for 3x3)
-    const detX = b[0] * (e * k - f * h) - b1 * (b[1] * k - f * b[2]) + c * (b[1] * h - e * b[2])
-    const detY = a * (b[1] * k - f * b[2]) - b[0] * (d * k - f * g) + c * (d * b[2] - b[1] * g)
-    const detZ = a * (e * b[2] - b[1] * h) - b1 * (d * b[2] - b[1] * g) + b[0] * (d * h - e * g)
+  const maxA = Math.max(...A.flat().map(Math.abs))
+  const maxAug = Math.max(maxA, ...b.map(Math.abs))
+  const tolA = Math.max(maxA * 1e-6, 1e-12)
+  const tolAug = Math.max(maxAug * 1e-6, 1e-12)
+
+  const { rank: rankA } = rrefSolve(A, tolA)
+  const aug = A.map((row, i) => [...row, b[i]])
+  const { rank: rankAug, rref } = rrefSolve(aug, tolAug)
+
+  if (rankA === 3) {
     return {
       det,
       rankA: 3,
       rankAug: 3,
       status: 'unique',
-      solution: [detX / det, detY / det, detZ / det],
+      solution: [rref[0][3], rref[1][3], rref[2][3]],
     }
   }
 

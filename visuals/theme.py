@@ -1,4 +1,4 @@
-"""Manim Community visual design system (3Blue1Brown-inspired style) for Socrates scenes.
+"""Manim Community visual design system (3Blue1Brown-inspired style) for Vitruvian scenes.
 
 Design principles:
 - Deep obsidian chalkboard canvas (#04060A) so luminous strokes pop with clarity.
@@ -18,7 +18,7 @@ from manim import *  # noqa: F403
 
 from visuals.templates.validation import escape_tex_text
 
-# Authentic 3Blue1Brown obsidian canvas & subtle plate tones
+# Obsidian canvas & subtle plate tones (3Blue1Brown-inspired palette)
 BG_COLOR = "#04060A"
 SURFACE_COLOR = "#070B14"
 GRID_MUTED = "#132033"
@@ -55,7 +55,7 @@ def make_tex_label(
 
 
 def apply_theme(scene: Scene) -> None:
-    """Apply authentic 3Blue1Brown deep obsidian background."""
+    """Apply deep obsidian background."""
     scene.camera.background_color = BG_COLOR
 
 
@@ -222,7 +222,7 @@ class ChapterRecorder:
         self.chapters.append({"id": chapter_id, "startSec": t})
 
     def save(self, scene: Scene) -> None:
-        out_dir = Path(os.environ.get("SOCRATES_TIMINGS_DIR", "visuals/.build/timings"))
+        out_dir = Path(os.environ.get("VITRUVIAN_TIMINGS_DIR", "visuals/.build/timings"))
         out_dir.mkdir(parents=True, exist_ok=True)
         total = round(float(getattr(scene.renderer, "time", 0.0)), 2)
         payload = {

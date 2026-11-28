@@ -1,6 +1,6 @@
 """Scene 1: Pre-Calculus & Complex Prep — Unit Circle, Trig Waves & Euler's Formula.
 
-Authentic 3Blue1Brown obsidian aesthetic: glowing unit circle, translucent golden angle
+3Blue1Brown-inspired obsidian aesthetic: glowing unit circle, translucent golden angle
 sector, color-matched sin/cos projections, and symbol-colored Euler's formula.
 """
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Reproducible Manim Community render pipeline for Socrates pre-lecture visual assets.
+# Reproducible Manim Community render pipeline for Vitruvian pre-lecture visual assets.
 # Renders all (or specified) scenes via Docker (pinned Manim Community v0.22.1 digest)
 # or local `manim`, optimizes MP4s for instant web playback, extracts poster PNG frames,
 # and rebuilds `public/visuals/manifest.json` with exact measured chapter timestamps.
@@ -30,7 +30,7 @@ SCENES=(
   "calc-3d-gradient-surface|visuals/scenes/calc_3d_gradient.py|Calc3DGradientSurface|11.5"
   "linalg-matrix-transform|visuals/scenes/linalg_transform.py|LinalgMatrixTransform|7.4"
   "linalg-eigen-and-projection|visuals/scenes/linalg_eigen_proj.py|LinalgEigenAndProjection|16.4"
-  "linalg-3d-planes|visuals/scenes/linalg_3d_planes.py|Linalg3DPlanes|7.5"
+  "linalg-3d-planes|visuals/scenes/linalg_3d_planes.py|Linalg3DPlanes|8.2"
 )
 
 run_in_manim() {
@@ -39,7 +39,7 @@ run_in_manim() {
       -u "$(id -u):$(id -g)" \
       -e "HOME=/tmp" \
       -e "PYTHONPATH=/manim" \
-      -e "SOCRATES_TIMINGS_DIR=/manim/visuals/.build/timings" \
+      -e "VITRUVIAN_TIMINGS_DIR=/manim/visuals/.build/timings" \
       -v "$REPO_ROOT/visuals:/manim/visuals" \
       -v "$REPO_ROOT/public/visuals:/manim/public/visuals" \
       -w /manim \
@@ -47,7 +47,7 @@ run_in_manim() {
       "$@"
   elif command -v manim >/dev/null 2>&1; then
     echo "Warning: Docker daemon unavailable; running local manim without container isolation." >&2
-    (cd "$REPO_ROOT" && PYTHONPATH="$REPO_ROOT" SOCRATES_TIMINGS_DIR="$BUILD_DIR/timings" "$@")
+    (cd "$REPO_ROOT" && PYTHONPATH="$REPO_ROOT" VITRUVIAN_TIMINGS_DIR="$BUILD_DIR/timings" "$@")
   else
     echo "Error: neither Docker nor local manim is available." >&2
     exit 1
