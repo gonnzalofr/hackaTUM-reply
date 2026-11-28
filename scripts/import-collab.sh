@@ -57,7 +57,7 @@ fi
 # An explicit message replaces the generated SQUASH_MSG, so no commit list
 # or author lines from the copy are carried over.
 printf '%s\n' "$message" | git commit -F -
-if [ "$(git rev-parse HEAD^{tree})" != "$merge_tree" ]; then
+if [ "$(git rev-parse 'HEAD^{tree}')" != "$merge_tree" ]; then
   echo "Import tree differs from the verified merge tree; refusing to continue." >&2
   exit 1
 fi

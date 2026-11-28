@@ -94,7 +94,7 @@ jobs:
           # -F with an explicit message replaces the generated SQUASH_MSG,
           # so no commit list or author lines from the copy are carried over.
           printf '%s\n' "$msg" | git commit --no-verify -F -
-          if [ "$(git rev-parse HEAD^{tree})" != "$MERGE_TREE" ]; then
+          if [ "$(git rev-parse 'HEAD^{tree}')" != "$MERGE_TREE" ]; then
             echo "::error::Import tree differs from the verified merge tree; refusing to push."
             exit 1
           fi
