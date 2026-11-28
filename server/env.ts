@@ -51,11 +51,6 @@ export const env = {
   bedrockConcurrency: num('BEDROCK_CONCURRENCY', 4),
   s3Bucket: process.env.S3_BUCKET ?? '',
   uploadDir: process.env.UPLOAD_DIR ?? './data/uploads',
-  /**
-   * Socratic mode (server/socratic/): Bedrock model id for its own AnthropicBedrock client. Haiku 5.5 is the
-   * only Claude model the event account allows (docs/decisions.md, 2026-11-28).
-   */
-  socraticModel: process.env.SOCRATIC_MODEL ?? 'eu.anthropic.claude-haiku-5-5',
-  /** Hard cap per Socratic model call. */
+  /** Hard cap per Socratic side call (`LLM_MODEL` picks the model, as for every other call). */
   llmTimeoutMs: num('LLM_TIMEOUT_MS', 15000),
 } as const

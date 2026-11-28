@@ -1,106 +1,81 @@
-/**
- * Tool registry: Zod -> `input_schema`, heal, `safeParse`, abort-guarded execution, error-back.
- * Derived from LearnHarness `src/agent/tool-execute.ts`: `runWithAbortGuard` (30 s timeout + 250 ms grace, abort
- * cascade from the turn's signal), `invalidInputResult` (a validation failure is RETURNED as an error result the
- * model can read and self-repair on, never thrown), and `ToolInputError` for refinements no schema can carry
- * (LearnHarness `quizInputProblems`, the live-roadmap nodeId check).
- */
 import { z } from 'zod'
 import type { Tool as ApiTool } from '@anthropic-ai/sdk/resources/messages'
 import type { ToolDef, ToolRunResult, TurnCtx } from './contracts'
 import { healEncodedArguments } from './heal'
+import { repairLatexDeep } from './latex'
 
-/** Test seam (LearnHarness `toolTimeoutMs`). */
+/** How long one tool call may run. An object so tests can shorten it. */
 export const toolTimeoutMs = { current: 30_000 }
-/** How long an aborted/timed-out call may take to settle on its own before the hard reject. */
-const TOOL_ABORT_GRACE_MS = 250
 
-/** A tool throws this for a refinement the Zod schema cannot carry; the model gets the problems back and retries. */
+/** A tool throws this from `run` when the arguments pass the schema but are wrong for the current state. */
 export class ToolInputError extends Error {
   problems: string[]
   constructor(problems: string[] | string) {
-    const list = typeof problems === 'string' ? [problems] : problems
+    const list = Array.isArray(problems) ? problems : [problems]
     super(list.join('; '))
     this.name = 'ToolInputError'
     this.problems = list
   }
 }
 
-const apiToolCache = new WeakMap<ToolDef, ApiTool>()
-
+/** The tool list in the shape the Messages API wants. */
 export function toApiTools(tools: readonly ToolDef[]): ApiTool[] {
   return tools.map((tool) => {
-    const cached = apiToolCache.get(tool)
-    if (cached) return cached
-    const { $schema: _schema, ...schema } = z.toJSONSchema(tool.input, { io: 'input' }) as Record<string, unknown>
-    const api = { name: tool.name, description: tool.description, input_schema: { type: 'object', ...schema } } as ApiTool
-    apiToolCache.set(tool, api)
-    return api
+    const { $schema: _dropped, ...schema } = z.toJSONSchema(tool.input, { io: 'input' }) as Record<string, unknown>
+    return { name: tool.name, description: tool.description, input_schema: { ...schema, type: 'object' } as ApiTool['input_schema'] }
   })
 }
 
-/** LearnHarness `invalidInputResult`: the model sees the retryable problem list. */
+/** The error the model reads when its arguments were rejected: every problem, so it can fix them in one retry. */
 export function invalidInputResult(toolName: string, problems: string[]): ToolRunResult {
-  return {
-    model: `Invalid tool input for tool "${toolName}":\n${problems.map((p) => `- ${p}`).join('\n')}`,
-    isError: true,
-  }
+  const lines = problems.map((p) => `- ${p}`).join('\n')
+  return { model: `Invalid tool input for tool "${toolName}":\n${lines}\nCorrect the arguments and call the tool again.`, isError: true }
 }
 
-function zodProblems(error: z.ZodError): string[] {
-  return error.issues.map((i) => (i.path.length > 0 ? `${i.path.join('.')}: ${i.message}` : i.message))
-}
-
-/** LearnHarness `runWithAbortGuard`: race the run against the turn's signal and a timeout. */
-function runWithAbortGuard<T>(toolName: string, run: (signal: AbortSignal) => Promise<T>, parent: AbortSignal | undefined): Promise<T> {
-  const controller = new AbortController()
-  const forwardAbort = () => controller.abort()
-  if (parent) {
-    if (parent.aborted) controller.abort()
-    else parent.addEventListener('abort', forwardAbort, { once: true })
-  }
-  const timeoutMs = toolTimeoutMs.current
-  const timer = setTimeout(() => controller.abort(), timeoutMs)
-  const human = timeoutMs >= 1000 ? `${Math.round(timeoutMs / 1000)}s` : `${timeoutMs}ms`
-  let graceTimer: ReturnType<typeof setTimeout> | undefined
-  return new Promise<T>((resolve, reject) => {
-    const settle = (fn: () => void) => {
-      if (graceTimer) clearTimeout(graceTimer)
-      fn()
-    }
-    const onAbort = () => {
-      graceTimer = setTimeout(
-        () => reject(new Error(parent?.aborted ? 'Operation aborted' : `Tool "${toolName}" timed out after ${human}: the result was discarded`)),
-        TOOL_ABORT_GRACE_MS,
-      )
-    }
-    controller.signal.addEventListener('abort', onAbort, { once: true })
-    if (controller.signal.aborted) onAbort()
-    Promise.resolve()
-      .then(() => run(controller.signal))
-      .then(
-        (v) => settle(() => resolve(v)),
-        (e) => settle(() => reject(e)),
-      )
-  }).finally(() => {
-    clearTimeout(timer)
-    if (graceTimer) clearTimeout(graceTimer)
-    parent?.removeEventListener('abort', forwardAbort)
+function describeIssues(error: z.ZodError): string[] {
+  return error.issues.map((issue) => {
+    const where = issue.path.map(String).join('.')
+    return where ? `${where}: ${issue.message}` : issue.message
   })
 }
 
-/**
- * Heal, validate, run. Never throws: every failure is an `isError` result the model can read
- * (validation problems, a tool's own ToolInputError, a thrown error, a timeout).
- */
+/** Run the tool, but give up on it after the timeout or when the turn is cancelled. */
+function runBounded(tool: ToolDef, input: unknown, ctx: TurnCtx): Promise<ToolRunResult> {
+  const own = new AbortController()
+  const forward = () => own.abort()
+  if (ctx.signal.aborted) own.abort()
+  else ctx.signal.addEventListener('abort', forward, { once: true })
+
+  return new Promise<ToolRunResult>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      own.abort()
+      resolve({ model: `Tool "${tool.name}" timed out after ${Math.round(toolTimeoutMs.current / 1000)} s. Continue without it or try something simpler.`, isError: true })
+    }, toolTimeoutMs.current)
+    const cancelled = () => {
+      if (!ctx.signal.aborted) return
+      clearTimeout(timer)
+      resolve({ model: `Tool "${tool.name}" was cancelled.`, isError: true })
+    }
+    own.signal.addEventListener('abort', cancelled)
+    // The turn may have been cancelled before the listener existed (own.abort() already ran above): settle now.
+    if (own.signal.aborted) cancelled()
+    // Keep a rejection handler attached even after timeout/cancellation has settled the outer promise.
+    // Late failures from tools that ignore AbortSignal must not become unhandled rejections.
+    Promise.resolve()
+      .then(() => tool.run(input, { ...ctx, signal: own.signal }))
+      .then(resolve, reject)
+      .finally(() => clearTimeout(timer))
+  }).finally(() => ctx.signal.removeEventListener('abort', forward))
+}
+
+/** Heal, validate and run one tool call. Every failure becomes an error result for the model; nothing throws. */
 export async function executeTool(tool: ToolDef, rawInput: unknown, ctx: TurnCtx): Promise<ToolRunResult> {
-  const healed = healEncodedArguments(rawInput, tool.input)
-  const parsed = tool.input.safeParse(healed)
-  if (!parsed.success) return invalidInputResult(tool.name, zodProblems(parsed.error))
+  const parsed = tool.input.safeParse(repairLatexDeep(healEncodedArguments(rawInput, tool.input)))
+  if (!parsed.success) return invalidInputResult(tool.name, describeIssues(parsed.error))
   try {
-    return await runWithAbortGuard(tool.name, (signal) => tool.run(parsed.data, { ...ctx, signal }), ctx.signal)
-  } catch (err) {
-    if (err instanceof ToolInputError) return invalidInputResult(tool.name, err.problems)
-    return { model: `Tool "${tool.name}" failed: ${err instanceof Error ? err.message : String(err)}`, isError: true }
+    return await runBounded(tool, parsed.data, ctx)
+  } catch (error) {
+    if (error instanceof ToolInputError) return invalidInputResult(tool.name, error.problems)
+    return { model: `Tool "${tool.name}" failed: ${error instanceof Error ? error.message : String(error)}`, isError: true }
   }
 }

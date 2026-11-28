@@ -218,6 +218,12 @@ describe('demo seed', () => {
     }
   })
 
+  it('shows the first node (functions and graphs) with the function-machine lab, not the unit circle', () => {
+    const first = DEMO_NODES.find((n) => n.id === 'functions-and-graphs')!
+    expect(first.sceneIds).toContain('function-machine')
+    expect(first.sceneIds).not.toContain('precalc-unit-circle-euler')
+  })
+
   it('seeds users, a slide document with chunks, an exam with 2 questions, and notes for both students', async () => {
     const store = await createSeededMemoryStore()
     expect((await store.listUsers()).map((u) => u.id).sort()).toEqual(['prof-mueller', 'student-alex', 'student-sam'])

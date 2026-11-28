@@ -122,10 +122,10 @@ describe('pre-lecture visual manifest & assets', () => {
       expect(text).toContain(`Lab params: ${LAB_PARAM_DOCS[labId as keyof typeof LAB_PARAM_DOCS]}.`)
     }
 
-    // Visual doctrine prompt stays synchronized with every InteractiveLabId
-    const doctrine = readFileSync(resolve(process.cwd(), 'server/agent/modes/visual/prompts/10-visual-doctrine.md'), 'utf-8')
+    // The visual mode prompt stays synchronized with every InteractiveLabId
+    const doctrine = readFileSync(resolve(process.cwd(), 'server/agent/modes/visual/prompts/10-visual-mode.md'), 'utf-8')
     for (const labId of InteractiveLabIdSchema.options) {
-      expect(doctrine, `10-visual-doctrine.md missing ${labId}`).toContain(`\`${labId}\``)
+      expect(doctrine, `10-visual-mode.md missing ${labId}`).toContain(`\`${labId}\``)
     }
     // describeAsset includes Lab params for every catalog entry
     for (const asset of loadSceneCatalog().assets) {
