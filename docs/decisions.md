@@ -2,6 +2,14 @@
 
 Newest first. One entry per decision: what, why, and who decided. Open questions are at the bottom until they are decided.
 
+## 2026-11-28: Practice follows LearnHarness (decided by a collaborator)
+
+- **Practice is the `practice` mode of the single tutor agent** (`server/agent/modes/practice/`), following LearnHarness's practice mode, not the Teach Kai engine (`server/assess.ts` guardrails, keyword grader, `selectNext`). Source: [issue #23](https://github.com/gonnzalofr/hackaTUM-reply/issues/23). Spec: [`docs/agent-harness/practice/README.md`](agent-harness/practice/README.md).
+- **Content:** the teacher's uploaded past exams and exercises; questions are taken from the PDF, never generated. **Method:** `pose_exam_problem` / `conclude_problem`, one active problem, the hint ladder, the LearnHarness practice doctrine adapted.
+- **For the new agent only, this departs from what `CLAUDE.md` describes for today's Teach Kai app:** always live Bedrock with no canned or offline replies (a scripted fake model only in unit tests), instead of `DEMO_MODE` offline grading; **Claude Haiku 5.5** (`eu.anthropic.claude-haiku-5-5` via `AnthropicBedrock`; issue #23 states it is the only Claude model the event account allows) instead of Opus via Mantle; progress in the database (core `sessions` and `answers` tables) instead of `localStorage`. `CLAUDE.md` is updated when the new agent replaces the app.
+- **Demo:** one real pre-calculus past exam, pre-seeded.
+- **Clarified by the Practice owner:** photo of handwritten work is in scope as an optional input; the model always commits its own solution, and an uploaded teacher solution wins; the hand-over to the visual and Socratic modes belongs to those modes (Practice raises `flag_struggle`). Still open: six hint rungs or three.
+
 ## 2026-11-28: name is Vitruvian (decided by Gonzalo)
 
 - **The app is called "Vitruvian"**, matching the project registered on the hackathon platform. This reverts the Socrates rename from PR #10 (and covers what collab PR #6 tried to do). The learner progress key is `vitruvian:learner:v2`; `load()` falls back to `socrates:learner:v2` so progress saved under the Socrates name isn't lost. Teach Kai stays the concept; Kai stays the classmate's name.
