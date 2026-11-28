@@ -121,6 +121,9 @@ describe('the professor report: statistics', () => {
     // 4 participants, but only one of them is below 50%: a band of 1 would single that student out
     const lonely = build([ans('a', fg1, 'C', true), ans('b', fg1, 'C', true), ans('c', fg1, 'C', true), ans('d', fg1, 'B', false)], 4)
     expect(lonely.firstTry.distribution).toEqual([])
+    // the same with a 2 + 2 split: both bands are too small
+    const pairs = build([ans('a', fg1, 'C', true), ans('b', fg1, 'C', true), ans('c', fg1, 'B', false), ans('d', fg1, 'B', false)], 10)
+    expect(pairs.firstTry.distribution).toEqual([])
     // every non-empty band has at least 3 students: shown
     const ok = build(['a', 'b', 'c'].flatMap((s) => [ans(s, fg1, 'C', true)]).concat(['d', 'e', 'f'].map((s) => ans(s, fg1, 'B', false))), 6)
     expect(ok.firstTry.distribution.map((d) => d.students)).toEqual([3, 0, 3])

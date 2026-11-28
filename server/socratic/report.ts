@@ -121,15 +121,14 @@ export function buildSocraticReport(input: {
   const rates = [...perStudent.keys()].map((sid) => studentRate(sid)!).filter((r) => r !== null)
   const band = (r: number) => (r < 0.5 ? 'below 50%' : r < 0.8 ? '50–79%' : '80% and above') as SocraticReport['firstTry']['distribution'][number]['band']
   const distribution = (['below 50%', '50–79%', '80% and above'] as const).map((b) => ({ band: b, students: rates.filter((r) => band(r) === b).length }))
+  // A band of 1 or 2 students singles them out. Then the WHOLE spread is withheld (one hidden band could be worked out
+  // from the total). Only for real students: the simulated class is not real people.
+  const noSmallBand = distribution.every((d) => d.students === 0 || d.students >= MIN_GROUP)
+  const showSpread = rates.length >= MIN_GROUP && (noSmallBand || input.cohort === 'simulated')
   const firstTrySummary = {
     classAverage: rates.length >= MIN_GROUP ? rates.reduce((s, r) => s + r, 0) / rates.length : null,
     students: smallRealCohort ? null : rates.length,
-    // A band of 1 or 2 students singles them out. The whole spread is withheld then (one hidden band could be worked
-    // out from the total), for a real cohort; the simulated class is not real people.
-    distribution:
-      rates.length >= MIN_GROUP && ((input.cohort ?? 'students') === 'simulated' || distribution.every((d) => d.students === 0 || d.students >= MIN_GROUP))
-        ? distribution
-        : [],
+    distribution: showSpread ? distribution : [],
   }
 
   // Follow-ups a student did after a given foundational answer, until their next foundational answer on the node.
