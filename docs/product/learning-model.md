@@ -1,0 +1,49 @@
+# Learning model
+
+How a student learns in Vitruvian. Rules come from the collaborator's settled decisions ([`../decisions.md`](../decisions.md), the discussion record in [`../discuss/`](../discuss/)); what is still open is at the end. Product and users: [vision](vision.md). Data, tools and code: the docs under [`../agent-harness/`](../agent-harness/).
+
+## Principle
+Learning is segmenting knowledge into the pieces needed to reach the goal, with the resolution adjustable: bigger pieces for a student who knows the ground, smaller ones for one who does not. The AI breaks the content up accordingly. In the MVP the resolution moves in three ways: the teacher's roadmap is high level, a struggling student's roadmap gains neighbouring concepts, and the student can ask for a higher or lower level.
+
+## Roadmap in two steps
+1. **Lecturer-agreed roadmap.** For each lecture the AI drafts a short, high-level roadmap from the uploaded material; the teacher edits and approves it, so every student gets the same one. It covers the concepts the lecture will discuss plus the notions and intuition a student may lack (for pre-calculus: the concepts and how they relate to higher-level maths). Each lecture's roadmap is independent: there is no chain from lecture 1 to 2 to 3. The teacher marks the key concepts to prioritise; the AI's structure is later expanded into smaller concepts per student.
+2. **Student overlay.** When the tutor sees that a student cannot follow a concept, that student's roadmap adds the neighbouring concepts, each with a visible reason. The approved roadmap is never rewritten. A student who already knows the material skips the obvious and finishes in a few steps.
+
+Data design, struggle signal and validation: [roadmap](../agent-harness/roadmap/README.md).
+
+## Modes
+The student chooses the mode and can switch at any time; the session stores it ([core loop](../agent-harness/core-loop/README.md)).
+
+| Mode | Role | Detail |
+|---|---|---|
+| Visual | Introduces a concept so the student can put it to use; interactive scenes, then checks that what was understood is correct | [visual](../agent-harness/visual/README.md) |
+| Socratic | Fills the gaps once concepts are understood separately, building connected knowledge. It is not for shaky concepts: it cannot teach what was never understood. Covers lecture and prior content only | [socratic](../agent-harness/socratic/README.md) |
+| Practice | Goes over the teacher's past exams with the AI; from there the student can move into teaching when something is not understood, and create notes | [practice](../agent-harness/practice/README.md) |
+
+The expected flow is introduction first (visual), then consolidation (Socratic). A mapping from a concept's state to the right mode (never seen, shaky, understood, solid) is guidance for the tutor, not an automatic choice.
+
+## Pace and level
+- No time limit on a session. The only limit is not re-reviewing what the student already masters.
+- The goal is to level students before the lecture and teach what the professor wants, not to go further. A student who already knows answers about 3 questions and is done; the student who does not is the main focus.
+- The student can ask for a higher or lower level to stay in the learning sweet spot.
+- Feedback follows LearnHarness: multiple-choice answers reveal the answer; open answers get what was misunderstood, and perhaps a reflective question.
+
+## Knowledge base
+Knowledge is a graph of concepts; a tree (course → lecture → concept) is only one view of it. What a student learns is kept as markdown concept notes, one concept per note, no content repeated across notes; richness comes from links. Concepts link up to container objects (lecture, chapter, course), each with its own note. Links to source material stay minimal and non-intrusive. Exam questions are not nodes: each concept note says which exercise types it appears in. Exams are only the teacher's past exams; no exam-style questions are generated. Detail: [knowledge base](../agent-harness/knowledge-base/README.md).
+
+## LearnHarness: what we keep and what we change
+LearnHarness is the open-source tutor (AGPL-3.0) we distil; we rebuild from scratch and copy its tutoring prompts where they fit.
+
+| Keep | Change |
+|---|---|
+| Probe where understanding ends, starting with a short diagnosis of what the student knows | No question after every reasoning step: the rule is prompt-only in LearnHarness and is softened, so the tutor does not spam |
+| Segment content into pieces and build a roadmap | The visual mode can introduce material the student has never seen |
+| Feedback style (above), confidence collected with answers | The roadmap can grow during the session instead of being fixed once planned |
+| One agent steered by prompts per mode, stateless turns | Visuals instead of mostly text |
+| | A teacher-approved roadmap and a knowledge base that persists across sessions |
+
+## Open
+- Whether the student sees calibration (confidence against correctness) and how a mode switch is offered or suggested.
+- Gemini's five epistemic modes (orient, sandbox, confront, bridge, arena), a standard concept skeleton across technical fields (formal, mechanism, representation, physical) and a finish line of "rebuild the idea, predict how it breaks, recognise when to use it" were proposed in the session and not adopted ([archive](../discuss/2026-11-27-problem-definition.md), "Ideas on the table").
+- How the student asks for a different level (a control or free text).
+- Whether a solid concept can be broadened into related fields for a wider view (S6, from before the pivot) or whether the pre-lecture goal "level the students, not go further" rules it out.

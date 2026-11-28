@@ -2,7 +2,7 @@
 
 This directory generates pre-lecture mathematical visualizations (2D + 3D animations made with Manim Community, in a 3Blue1Brown-inspired style) and their synchronized metadata manifest consumed by the React app (`public/visuals/manifest.json`).
 
-For **what & when to use each resource during a student session** (5-minute lecture recipes, misconception triggers, React drop-in card, and Bedrock agent tool schema), see [`docs/visual-cookbook.md`](../docs/visual-cookbook.md).
+For **what & when to use each resource during a student session** (5-minute lecture recipes, misconception triggers, React drop-in card, and Bedrock agent tool schema), see [`docs/agent-harness/visual/cookbook.md`](../docs/agent-harness/visual/cookbook.md).
 
 ## Curriculum Coverage (TU/e Yr1 Q1 & Q2)
 
