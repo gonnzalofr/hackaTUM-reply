@@ -4,7 +4,7 @@ import { LearnerStateSchema, type AttemptRecord, type LearnerState } from '../ty
 import { EMPTY_STATE, recordAttempt } from '../lib/learning'
 
 // v2: AttemptRecord gained `spottedMistake` (Teach Kai frame); v1 data is ignored.
-const KEY = 'prove-it:learner:v2'
+const KEY = 'vitruvian:learner:v2'
 
 function load(): LearnerState {
   try {
