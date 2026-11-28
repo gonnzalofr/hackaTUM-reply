@@ -65,6 +65,14 @@ def finite_float(value: Any, name: str, lo: float, hi: float, default: float | N
     return fval
 
 
+def strict_int(value: Any, name: str, lo: int, hi: int) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"{name} must be an integer")
+    if value < lo or value > hi:
+        raise ValueError(f"{name}={value} out of safe bounds [{lo}, {hi}]")
+    return value
+
+
 def parse_matrix_2x2(value: Any, name: str = "matrix") -> list[list[float]]:
     if not isinstance(value, list) or len(value) != 2:
         raise ValueError(f"{name} must be a 2x2 array [[a, b], [c, d]]")
@@ -286,7 +294,7 @@ def validate_payload(payload: dict[str, Any]) -> dict[str, Any]:
         raw_steps = params.get("nSteps", [4, 8, 24])
         if not isinstance(raw_steps, list) or not (1 <= len(raw_steps) <= 4):
             raise ValueError("nSteps must have 1..4 integer counts")
-        n_steps = [int(finite_float(n, "nSteps[]", 2, 60)) for n in raw_steps]
+        n_steps = [strict_int(n, "nSteps[]", 2, 60) for n in raw_steps]
         norm = {
             "title": title,
             "courseBadge": badge,
@@ -339,7 +347,7 @@ def validate_payload(payload: dict[str, Any]) -> dict[str, Any]:
         raw_orders = params.get("orders", [1, 3, 5])
         if not isinstance(raw_orders, list) or not (1 <= len(raw_orders) <= 4):
             raise ValueError("orders must be 1..4 integers in [1, 9]")
-        orders = [int(finite_float(n, "orders[]", 1, 9)) for n in raw_orders]
+        orders = [strict_int(n, "orders[]", 1, 9) for n in raw_orders]
         norm = {"title": title, "courseBadge": badge, "targetFn": target_fn, "x0": x0, "orders": orders}
     elif tid == "linear_system_2d":
         mat = parse_matrix_2x2(params.get("matrix"), "matrix")
@@ -352,7 +360,7 @@ def validate_payload(payload: dict[str, Any]) -> dict[str, Any]:
         raw_h = params.get("harmonics", [1, 3, 7, 15])
         if not isinstance(raw_h, list) or not (1 <= len(raw_h) <= 4):
             raise ValueError("harmonics must be 1..4 integers in [1, 25]")
-        harmonics = [int(finite_float(n, "harmonics[]", 1, 25)) for n in raw_h]
+        harmonics = [strict_int(n, "harmonics[]", 1, 25) for n in raw_h]
         norm = {"title": title, "courseBadge": badge, "waveform": wave, "harmonics": harmonics}
     elif tid == "expr_2d_plot":
         se = SafeExpression(str(params.get("expr", "")), allowed_vars=("x", "t"))
@@ -380,7 +388,7 @@ def validate_payload(payload: dict[str, Any]) -> dict[str, Any]:
         rhs3 = parse_vec(params.get("rhs"), "rhs", dim=3, bound=8.0)
         norm = {"title": title, "courseBadge": badge, "matrix": mat3, "rhs": rhs3}
     else:  # bode_pole_zero
-        order = int(finite_float(params.get("order", 2), "order", 1, 2))
+        order = strict_int(params.get("order", 2), "order", 1, 2)
         wn = finite_float(params.get("wn", 10.0), "wn", 0.5, 500.0)
         zeta = finite_float(params.get("zeta", 0.25), "zeta", 0.05, 3.0)
         gain = finite_float(params.get("gain", 1.0), "gain", 0.1, 20.0)

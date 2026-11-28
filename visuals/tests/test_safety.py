@@ -75,7 +75,7 @@ def test_injection_and_dos_blocked() -> None:
         })
         assert canon_lbl["params"]["title"] == ok_lbl
 
-    # Non-boolean showDerivativeTrace (e.g. string "false") must fail instead of coercing to True
+    # Non-boolean showDerivativeTrace (e.g. string "false") and non-integer order counts must fail
     assert_raises(
         ValueError,
         lambda: validate_payload({
@@ -83,6 +83,14 @@ def test_injection_and_dos_blocked() -> None:
             "params": {"fn": {"kind": "poly", "coeffs": [1, 0, 1]}, "x0": 1, "showDerivativeTrace": "false"},
         }),
         "string boolean showDerivativeTrace",
+    )
+    assert_raises(
+        ValueError,
+        lambda: validate_payload({
+            "templateId": "riemann_integral",
+            "params": {"fn": {"kind": "poly", "coeffs": [1, 0, 1]}, "a": 0, "b": 2, "nSteps": [4.7]},
+        }),
+        "float nSteps",
     )
 
     # Unknown keys inside fn_spec must be stripped so cache keys stay canonical

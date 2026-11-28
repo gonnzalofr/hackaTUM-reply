@@ -255,7 +255,7 @@ When generating or authoring a brand-new complex scene outside the 14 templates:
 - **`ThreeDScene` HUD order:** Always call `self.set_camera_orientation(...)` *before* `self.add_fixed_in_frame_mobjects(...)`, otherwise titles/pills spin in 3D space.
 - **Heterogeneous swaps:** Use `FadeTransform` (not `Transform`) when replacing a `Text` with a `VGroup` formula pill.
 - **Riemann API:** `axes.get_riemann_rectangles(...)` expects `input_sample_type="center"` (not `"mid"`).
-- **Post-processing in `manimcommunity/manim:stable`:** Manim v0.22 uses PyAV (`av`) + Pillow—`ffmpeg` CLI is not in `$PATH`; use `visuals/postprocess.py`.
+- **Post-processing in the pinned Manim Community v0.22.1 image:** Manim v0.22 uses PyAV (`av`) + Pillow—`ffmpeg` CLI is not in `$PATH`; use `visuals/postprocess.py`.
 - **Fast visual verification loop:** Render last-frame PNG first (`manim -ql -s`), inspect for text overlap, then render full `-qm` MP4.
 
 ---
@@ -275,7 +275,7 @@ When generating or authoring a brand-new complex scene outside the 14 templates:
 |---|---|---|
 | **1. Render latency** | **Resolved by UX** | Stream/pace agent text while Manim MP4 renders; SHA-256 cache serves repeats in < 5 ms; `--format png` stays available for 2–3 s stills. |
 | **2. Non-hardcoded math values** | **Resolved** | `safe_expr.py` + `expr_2d_plot` + `surface: "expr"` + asymptote splitting + auto-framed axes handle arbitrary student expressions safely. |
-| **3. Security & sandbox** | **Hardened** | AST parser, LaTeX/slug guards, locked-down Docker flags, timeouts, LRU disk cap, and automated Python + Vitest security suites. |
+| **3. Security & sandbox** | **Sandboxed (prototype CLI)** | AST parsers (Python + TS), LaTeX/Greek/slug guards, pinned-digest Docker flags (`visuals/:ro`), timeouts, LRU disk cap, and automated Python + Vitest suites. |
 | **4. Hosting** | **AWS in progress** | Headless CLI + static assets stay decoupled from infra; ready for EC2/S3 once team hosting lands. |
 | **5. Agent-seeded interactive labs** | **Resolved** | All 7 React labs (including both interactive 3D drag/zoom labs `surface-3d` with arbitrary `expr` and `planes-3d`) accept typed `initialParams` (`src/visuals/labParams.ts`), and `toInteractiveLabConfig(call)` bridges Manim JSON → browser lab directly. |
 | **6. Topic coverage (`2WBB0`/`5EZA0`/EE)** | **Expanded (14 templates)** | Added `taylor_approximation`, `linear_system_2d`, `linear_system_3d`, `fourier_synthesis`, `expr_2d_plot`, and `bode_pole_zero`. |

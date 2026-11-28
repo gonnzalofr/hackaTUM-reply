@@ -342,19 +342,19 @@ describe('browser safe math evaluator & 3x3 planes solver', () => {
     expect(parallel.rankAug).toBe(3)
     expect(parallel.solution).toBeNull()
 
-    // Small-scale invertible system must stay consistent between rankA === 3 and status === 'unique'
+    // Small-scale invertible system with large RHS must stay consistent between rankA === 3 and exact solution
     const small = solveLinear3x3(
       [
         [0.01, 0, 0],
         [0, 0.01, 0],
         [0, 0, 0.01],
       ],
-      [0.02, 0.03, 0.04],
+      [1000, 0.03, 0.04],
     )
     expect(small.status).toBe('unique')
     expect(small.rankA).toBe(3)
     expect(small.rankAug).toBe(3)
-    expect(small.solution?.[0]).toBeCloseTo(2, 5)
+    expect(small.solution?.[0]).toBeCloseTo(1e5, 3)
     expect(small.solution?.[1]).toBeCloseTo(3, 5)
     expect(small.solution?.[2]).toBeCloseTo(4, 5)
   })

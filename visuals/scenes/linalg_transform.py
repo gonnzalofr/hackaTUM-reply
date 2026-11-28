@@ -1,6 +1,6 @@
 """Scene 5: Linear Algebra (Math 1) — Matrix Transformations, Basis & Determinant Area.
 
-Iconic 3Blue1Brown Essence-of-Linear-Algebra look: full-bleed transforming cyan grid,
+3Blue1Brown-inspired linear-algebra style: full-bleed transforming cyan grid,
 green i-hat & coral j-hat with live column-colored matrix floating cleanly over obsidian plates.
 """
 

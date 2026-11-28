@@ -297,30 +297,6 @@ export interface LinearSystem3DResult {
   solution: [number, number, number] | null
 }
 
-function rrefSolve(rows: number[][], tol: number): { rank: number; rref: number[][] } {
-  const m = rows.map((r) => [...r])
-  const nRows = m.length
-  const nCols = m[0]?.length ?? 0
-  let rank = 0
-  for (let col = 0; col < nCols && rank < nRows; col++) {
-    let pivot = rank
-    for (let r = rank + 1; r < nRows; r++) {
-      if (Math.abs(m[r][col]) > Math.abs(m[pivot][col])) pivot = r
-    }
-    if (Math.abs(m[pivot][col]) <= tol) continue
-    ;[m[rank], m[pivot]] = [m[pivot], m[rank]]
-    const pVal = m[rank][col]
-    for (let c = col; c < nCols; c++) m[rank][c] /= pVal
-    for (let r = 0; r < nRows; r++) {
-      if (r === rank) continue
-      const f = m[r][col]
-      for (let c = col; c < nCols; c++) m[r][c] -= f * m[rank][c]
-    }
-    rank++
-  }
-  return { rank, rref: m }
-}
-
 export function solveLinear3x3(
   A: [[number, number, number], [number, number, number], [number, number, number]],
   b: [number, number, number],
@@ -329,13 +305,29 @@ export function solveLinear3x3(
   const det = a * (e * k - f * h) - b1 * (d * k - f * g) + c * (d * h - e * g)
 
   const maxA = Math.max(...A.flat().map(Math.abs))
-  const maxAug = Math.max(maxA, ...b.map(Math.abs))
+  const maxB = Math.max(...b.map(Math.abs))
   const tolA = Math.max(maxA * 1e-6, 1e-12)
-  const tolAug = Math.max(maxAug * 1e-6, 1e-12)
+  const tolB = Math.max(maxB * 1e-6, 1e-12)
 
-  const { rank: rankA } = rrefSolve(A, tolA)
-  const aug = A.map((row, i) => [...row, b[i]])
-  const { rank: rankAug, rref } = rrefSolve(aug, tolAug)
+  // Single Gauss-Jordan elimination over the 3 coefficient columns of [A | b]
+  const m = A.map((row, i) => [...row, b[i]])
+  let rankA = 0
+  for (let col = 0; col < 3 && rankA < 3; col++) {
+    let pivot = rankA
+    for (let r = rankA + 1; r < 3; r++) {
+      if (Math.abs(m[r][col]) > Math.abs(m[pivot][col])) pivot = r
+    }
+    if (Math.abs(m[pivot][col]) <= tolA) continue
+    ;[m[rankA], m[pivot]] = [m[pivot], m[rankA]]
+    const pVal = m[rankA][col]
+    for (let j = col; j < 4; j++) m[rankA][j] /= pVal
+    for (let r = 0; r < 3; r++) {
+      if (r === rankA) continue
+      const factor = m[r][col]
+      for (let j = col; j < 4; j++) m[r][j] -= factor * m[rankA][j]
+    }
+    rankA++
+  }
 
   if (rankA === 3) {
     return {
@@ -343,15 +335,23 @@ export function solveLinear3x3(
       rankA: 3,
       rankAug: 3,
       status: 'unique',
-      solution: [rref[0][3], rref[1][3], rref[2][3]],
+      solution: [m[0][3], m[1][3], m[2][3]],
     }
   }
 
+  let hasInconsistentRow = false
+  for (let r = rankA; r < 3; r++) {
+    if (Math.abs(m[r][3]) > tolB) {
+      hasInconsistentRow = true
+      break
+    }
+  }
+  const rankAug = hasInconsistentRow ? rankA + 1 : rankA
   return {
     det,
     rankA,
     rankAug,
-    status: rankA === rankAug ? 'infinite' : 'inconsistent',
+    status: hasInconsistentRow ? 'inconsistent' : 'infinite',
     solution: null,
   }
 }
