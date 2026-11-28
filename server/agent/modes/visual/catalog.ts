@@ -27,7 +27,7 @@ export function loadSceneCatalog(): FullSceneCatalog {
 
 /** One catalog entry as the model reads it, including generated lab parameter keys from `LAB_PARAM_DOCS`. */
 export function describeAsset(a: CatalogAsset): string {
-  const chapters = a.chapters.map((c) => `${c.id}${c.title ? ` (${c.title})` : ''}`).join(', ')
+  const focusSteps = a.chapters.map((c) => `${c.id}${c.title ? ` (${c.title})` : ''}`).join(', ')
   const labParams = LAB_PARAM_DOCS[a.interactiveLab as keyof typeof LAB_PARAM_DOCS]
-  return `- ${a.id} (lab: ${a.interactiveLab}): ${a.title}${a.summary ? `. ${a.summary}` : ''}${a.keyFormula ? ` Key formula: ${a.keyFormula}.` : ''} Chapters: ${chapters}.${labParams ? ` Lab params: ${labParams}.` : ''}`
+  return `- ${a.id} (lab: ${a.interactiveLab}): ${a.title}${a.summary ? `. ${a.summary}` : ''}${a.keyFormula ? ` Key formula: ${a.keyFormula}.` : ''} Focus steps: ${focusSteps}.${labParams ? ` Lab params: ${labParams}.` : ''}`
 }

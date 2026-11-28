@@ -2,6 +2,9 @@
 import { useMemo, useState } from 'react'
 import type { FunctionMachineLabParams } from '../labParams'
 import { compileSafeExpr } from '../safeExpr'
+import { Input } from '../../components/ui/input'
+import { AnimateButton, LabControls, LabGroup, LabSlider, LabToggle, LabToolbar, PresetButton } from './LabControls'
+import { useLabSweep } from './useLabSweep'
 
 type BuiltinFnId = 'quad' | 'x2' | 'cubic' | 'sin' | 'linear'
 type FnId = BuiltinFnId | 'custom'
@@ -63,6 +66,15 @@ export function FunctionMachineLab({ initialParams }: { initialParams?: Function
   const [x, setX] = useState(() => clamp(initialParams?.x ?? 1.5, -2.8, 2.8))
   const [showSlopeRegime, setShowSlopeRegime] = useState(initialParams?.showSlopeRegime ?? true)
   const [showVerticalLine, setShowVerticalLine] = useState(initialParams?.showVerticalLine ?? true)
+  const sweep = useLabSweep()
+
+  function toggleAnimate() {
+    if (sweep.animating) {
+      sweep.stop()
+      return
+    }
+    sweep.start(3200, (t) => setX(-2.4 + t * 4.8))
+  }
 
   const compiledCustom = useMemo(() => {
     try {
@@ -304,91 +316,82 @@ export function FunctionMachineLab({ initialParams }: { initialParams?: Function
         </div>
       </div>
 
-      {/* Linear-style minimal controls */}
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
+      <LabControls>
+        <LabToolbar>
+          <LabGroup label="Function presets">
             {(Object.keys(BUILTINS) as BuiltinFnId[]).map((id) => (
-              <button
+              <PresetButton
                 key={id}
-                type="button"
-                onClick={() => setFnId(id)}
-                className={`rounded-md border px-2.5 py-1 font-mono text-xs transition ${
-                  fnId === id
-                    ? 'border-[#5E6AD2] bg-[#5E6AD2]/10 font-semibold text-[#5E6AD2]'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
-                }`}
+                selected={fnId === id}
+                onClick={() => {
+                  sweep.stop()
+                  setFnId(id)
+                }}
               >
                 {BUILTINS[id].label}
-              </button>
+              </PresetButton>
             ))}
-            <button
-              type="button"
-              onClick={() => setFnId('custom')}
-              className={`rounded-md border px-2.5 py-1 font-mono text-xs transition ${
-                fnId === 'custom'
-                  ? 'border-[#5E6AD2] bg-[#5E6AD2]/10 font-semibold text-[#5E6AD2]'
-                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
-              }`}
+            <PresetButton
+              selected={fnId === 'custom'}
+              mono={false}
+              onClick={() => {
+                sweep.stop()
+                setFnId('custom')
+              }}
             >
               Custom f(x)
-            </button>
-          </div>
+            </PresetButton>
+          </LabGroup>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-            <label className="flex items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={showSlopeRegime}
-                onChange={(e) => setShowSlopeRegime(e.target.checked)}
-                className="accent-[#5E6AD2]"
-              />
+          <LabGroup label="Animation and overlays">
+            <AnimateButton
+              animating={sweep.animating}
+              onToggle={toggleAnimate}
+              labId="function-machine"
+              label="Animate x"
+            />
+            <LabToggle pressed={showSlopeRegime} onPressedChange={setShowSlopeRegime}>
               Slope regime
-            </label>
-            <label className="flex items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={showVerticalLine}
-                onChange={(e) => setShowVerticalLine(e.target.checked)}
-                className="accent-[#5E6AD2]"
-              />
+            </LabToggle>
+            <LabToggle pressed={showVerticalLine} onPressedChange={setShowVerticalLine}>
               Vertical-line test
-            </label>
-          </div>
-        </div>
+            </LabToggle>
+          </LabGroup>
+        </LabToolbar>
 
         {fnId === 'custom' && (
           <div className="space-y-1">
-            <label className="block text-xs font-medium text-slate-700">
-              Expression f(x)
-              <input
+            <label className="block space-y-1">
+              <span className="block font-medium text-sm text-text-secondary">Expression f(x)</span>
+              <Input
+                size="sm"
                 type="text"
                 value={customExpr}
                 onChange={(e) => setCustomExpr(e.target.value)}
                 placeholder="e.g. 0.5*x^2 - 1 or sin(x) + 0.3*x"
-                className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-[#5E6AD2] focus:outline-none"
+                spellCheck={false}
+                aria-invalid={!compiledCustom.ok || undefined}
+                className="font-mono"
               />
             </label>
-            {!compiledCustom.ok && <p className="text-[11px] text-rose-600">{compiledCustom.error}</p>}
+            {!compiledCustom.ok && <p className="text-destructive-foreground text-xs">{compiledCustom.error}</p>}
           </div>
         )}
 
-        <label className="block text-xs">
-          <div className="flex justify-between font-medium text-slate-700">
-            <span>Input x</span>
-            <span className="font-mono text-slate-500">{x.toFixed(2)}</span>
-          </div>
-          <input
-            type="range"
-            min={-2.8}
-            max={2.8}
-            step={0.05}
-            value={x}
-            onChange={(e) => setX(Number(e.target.value))}
-            className="mt-1 w-full accent-[#5E6AD2]"
-          />
-        </label>
-      </div>
+        <LabSlider
+          label="Input x"
+          value={x}
+          display={x.toFixed(2)}
+          min={-2.8}
+          max={2.8}
+          step={0.05}
+          accent="teal"
+          onChange={(v) => {
+            sweep.stop()
+            setX(v)
+          }}
+        />
+      </LabControls>
     </div>
   )
 }

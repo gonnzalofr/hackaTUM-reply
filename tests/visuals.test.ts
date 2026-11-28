@@ -1,10 +1,13 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { visualContext } from '../server/agent/modes/visual'
 import { describeAsset, loadSceneCatalog } from '../server/agent/modes/visual/catalog'
 import { createSeededMemoryStore, DEMO_NODES, SEED_IDS } from '../server/db/seed'
 import { buildEffectiveRoadmap } from '../shared/roadmap'
+import { InteractiveVisualCard } from '../src/features/visual/VisualCard'
 import {
   COMPOUND_RECIPES,
   LECTURE_RECIPES,
@@ -437,5 +440,48 @@ describe('browser safe math evaluator & 3x3 planes solver', () => {
     expect(small.solution?.[0]).toBeCloseTo(1e5, 3)
     expect(small.solution?.[1]).toBeCloseTo(3, 5)
     expect(small.solution?.[2]).toBeCloseTo(4, 5)
+  })
+})
+
+describe('Section E: session VisualCard is strictly interactive-lab-only', () => {
+  it('VisualCard source never imports VideoStage and renders zero <video> elements across all catalog assets', () => {
+    const visualCardSrc = readFileSync(resolve(process.cwd(), 'src/features/visual/VisualCard.tsx'), 'utf-8')
+    expect(visualCardSrc).not.toContain('VideoStage')
+
+    const manifest = loadManifest()
+    for (const asset of manifest.assets) {
+      const htmlDefault = renderToStaticMarkup(createElement(InteractiveVisualCard, { asset }))
+      expect(htmlDefault, `unexpected <video> in ${asset.id}`).not.toMatch(/<video[\s>]/i)
+      expect(htmlDefault).toContain(`data-viz-card="${asset.id}"`)
+      expect(htmlDefault).toContain('data-viz-mode="interactive"')
+      expect(htmlDefault).toContain('Look for:')
+
+      const secondStep = asset.chapters[1]
+      const htmlFocused = renderToStaticMarkup(
+        createElement(InteractiveVisualCard, {
+          asset,
+          initialFocusStep: secondStep?.id,
+          labParams: asset.interactiveLab === 'derivative' ? { fnId: 'x2', x0: 2, h: 1.5 } : undefined,
+        }),
+      )
+      expect(htmlFocused, `unexpected <video> with focusStep in ${asset.id}`).not.toMatch(/<video[\s>]/i)
+      expect(htmlFocused).not.toContain('role="tablist"')
+      expect(htmlFocused).not.toContain('role="tab"')
+      if (secondStep) {
+        expect(htmlFocused).toContain(`aria-pressed="true" data-viz-focus-step="${secondStep.id}"`)
+      }
+    }
+
+    // All 4 Pre-Calculus demo labs render their built-in Animate sweep button
+    for (const [assetId, labId] of [
+      ['precalc-functions-and-graphs', 'function-machine'],
+      ['precalc-average-rate-of-change', 'secant-interval'],
+      ['precalc-limits-intuition', 'limits-approach'],
+      ['calc-derivative-tangent', 'derivative'],
+    ] as const) {
+      const asset = manifest.assets.find((a) => a.id === assetId)!
+      const html = renderToStaticMarkup(createElement(InteractiveVisualCard, { asset }))
+      expect(html, `missing Animate control for ${labId}`).toContain(`data-viz-animate="${labId}"`)
+    }
   })
 })

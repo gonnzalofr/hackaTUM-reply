@@ -1,6 +1,8 @@
 /** Interactive Lab: Secant to Tangent Limit & Local Linearity (Pre-Calc Lec 1 / 2WBB0 C2-C3). */
 import { useState } from 'react'
 import type { DerivativeLabParams } from '../labParams'
+import { AnimateButton, LabControls, LabGroup, LabSlider, LabToggle, LabToolbar, PresetButton } from './LabControls'
+import { useLabSweep } from './useLabSweep'
 
 type BuiltinFnId = 'cubic' | 'x2' | 'quad' | 'sin' | 'exp'
 type FnId = BuiltinFnId | 'custom'
@@ -62,6 +64,17 @@ export function DerivativeLab({ initialParams }: { initialParams?: DerivativeLab
   const [x0, setX0] = useState(() => clamp(initialParams?.x0 ?? 0.75, -2.2, 2.5))
   const [h, setH] = useState(() => clamp(initialParams?.h ?? 1.2, 0.002, 2.0))
   const [showDeriv, setShowDeriv] = useState(initialParams?.showDeriv ?? true)
+  const sweep = useLabSweep()
+
+  function toggleAnimate() {
+    if (sweep.animating) {
+      sweep.stop()
+      return
+    }
+    const startH = h <= 0.04 ? 1.5 : h
+    const endH = 0.002
+    sweep.start(2800, (t) => setH(startH * (endH / startH) ** t))
+  }
 
   const customDef = hasCustom ? buildPolyDef(initialParams!.customCoeffs!) : null
   const { f, df } = fnId === 'custom' && customDef ? customDef : FUNCTIONS[fnId === 'custom' ? 'cubic' : fnId]
@@ -205,60 +218,70 @@ export function DerivativeLab({ initialParams }: { initialParams?: DerivativeLab
         </div>
       </div>
 
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
+      <LabControls>
+        <LabToolbar>
+          <LabGroup label="Function presets">
             {customDef && (
-              <button
-                type="button"
-                onClick={() => setFnId('custom')}
-                className={`rounded-md border px-2.5 py-1 font-mono text-xs transition ${
-                  fnId === 'custom'
-                    ? 'border-[#5E6AD2] bg-[#5E6AD2]/10 font-semibold text-[#5E6AD2]'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
-                }`}
+              <PresetButton
+                selected={fnId === 'custom'}
+                onClick={() => {
+                  sweep.stop()
+                  setFnId('custom')
+                }}
               >
                 {customDef.label}
-              </button>
+              </PresetButton>
             )}
             {(Object.keys(FUNCTIONS) as BuiltinFnId[]).map((id) => (
-              <button
+              <PresetButton
                 key={id}
-                type="button"
-                onClick={() => setFnId(id)}
-                className={`rounded-md border px-2.5 py-1 font-mono text-xs transition ${
-                  fnId === id
-                    ? 'border-[#5E6AD2] bg-[#5E6AD2]/10 font-semibold text-[#5E6AD2]'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
-                }`}
+                selected={fnId === id}
+                onClick={() => {
+                  sweep.stop()
+                  setFnId(id)
+                }}
               >
                 {FUNCTIONS[id].label}
-              </button>
+              </PresetButton>
             ))}
-          </div>
-          <label className="flex items-center gap-1.5 text-xs text-slate-600">
-            <input type="checkbox" checked={showDeriv} onChange={(e) => setShowDeriv(e.target.checked)} className="accent-[#5E6AD2]" />
-            Show f&apos;(x)
-          </label>
-        </div>
+          </LabGroup>
+          <LabGroup label="Animation and overlays">
+            <AnimateButton animating={sweep.animating} onToggle={toggleAnimate} labId="derivative" label="Animate h → 0" />
+            <LabToggle pressed={showDeriv} onPressedChange={setShowDeriv}>
+              Show f&apos;(x)
+            </LabToggle>
+          </LabGroup>
+        </LabToolbar>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-xs">
-            <div className="flex justify-between font-medium text-slate-700">
-              <span>Point x₀</span>
-              <span className="font-mono text-slate-500">{x0.toFixed(2)}</span>
-            </div>
-            <input type="range" min={-2.2} max={2.5} step={0.05} value={x0} onChange={(e) => setX0(Number(e.target.value))} className="mt-1 w-full accent-[#5E6AD2]" />
-          </label>
-          <label className="block text-xs">
-            <div className="flex justify-between font-medium text-slate-700">
-              <span>Step size h → 0</span>
-              <span className="font-mono text-slate-500">{h.toFixed(3)}</span>
-            </div>
-            <input type="range" min={0.002} max={2.0} step={0.002} value={h} onChange={(e) => setH(Number(e.target.value))} className="mt-1 w-full accent-amber-500" />
-          </label>
+          <LabSlider
+            label="Point x₀"
+            value={x0}
+            display={x0.toFixed(2)}
+            min={-2.2}
+            max={2.5}
+            step={0.05}
+            accent="yellow"
+            onChange={(v) => {
+              sweep.stop()
+              setX0(v)
+            }}
+          />
+          <LabSlider
+            label="Step size h → 0"
+            value={h}
+            display={h.toFixed(3)}
+            min={0.002}
+            max={2.0}
+            step={0.002}
+            accent="red"
+            onChange={(v) => {
+              sweep.stop()
+              setH(v)
+            }}
+          />
         </div>
-      </div>
+      </LabControls>
     </div>
   )
 }

@@ -5,6 +5,7 @@
  * payload to the browser.
  */
 import { resolveSceneId, ShowVisualInputSchema, type ShowVisualUi } from '../../../../shared/modes/visual'
+import { LAB_PARAM_DOCS } from '../../../../src/visuals/labParams'
 import { defineTool, type ToolDef, type TurnCtx } from '../../core/contracts'
 import { askCheckTool, invalidInput, nodeIdProblem } from '../../shared/tools/ask-check'
 import { flagForLecturerTool } from '../../shared/tools/flag-for-lecturer'
@@ -18,8 +19,8 @@ export function createShowVisualTool(catalog: () => FullSceneCatalog = loadScene
   return defineTool({
     name: 'show_visual',
     description:
-      'Show the student a scene from the catalog: a Manim clip plus its interactive lab. Instant, not terminal: after the result, keep teaching WITH the scene (point at its controls and chapters by name), then check with ask_check. ' +
-      '`sceneId` must be copied from the <scene_catalog> note (an unknown id is returned with the valid ones); `nodeId` is the roadmap node the scene is ABOUT; `focusStep` is an optional chapter id; `params` optionally set the lab\'s starting values.',
+      'Open an interactive visual lab from the catalog directly inside the student chat. Instant, not terminal: after the result, keep teaching WITH the lab (point at its real sliders, presets, or Animate button by name), then check with ask_check. ' +
+      '`sceneId` must be copied from the <scene_catalog> note (an unknown id is returned with the valid ones); `nodeId` is the roadmap node the lab is ABOUT; `focusStep` is an optional focus step id shown as a "Look for" cue above the lab; `params` set the lab\'s starting values (prefer an instructive extreme so the student has something concrete to move).',
     input: ShowVisualInputSchema,
     endsTurn: false,
     persistResult: true,
@@ -33,9 +34,10 @@ export function createShowVisualTool(catalog: () => FullSceneCatalog = loadScene
       if (problems.length > 0 || !res.ok) return invalidInput('show_visual', problems)
       const asset = cat.assets.find((a) => a.id === res.sceneId || a.interactiveLab === res.sceneId)
       const ui: ShowVisualUi = { ...input, kind: res.kind, title: res.title }
-      const chapters = asset?.chapters.map((c) => `${c.id}${c.title ? ` (${c.title})` : ''}`).join(', ')
+      const focusSteps = asset?.chapters.map((c) => `${c.id}${c.title ? ` (${c.title})` : ''}`).join(', ')
+      const labParams = asset ? LAB_PARAM_DOCS[asset.interactiveLab as keyof typeof LAB_PARAM_DOCS] : undefined
       return {
-        model: `Scene shown: "${res.title}" (${res.kind}) on node ${input.nodeId}.${chapters ? ` Chapters: ${chapters}.` : ''}${asset?.keyFormula ? ` Key formula: ${asset.keyFormula}.` : ''} The student sees it now: point at its controls, then check with ask_check.`,
+        model: `Scene shown: "${res.title}" (interactive lab: ${asset?.interactiveLab ?? res.sceneId}) on node ${input.nodeId}.${focusSteps ? ` Focus steps: ${focusSteps}.` : ''}${asset?.keyFormula ? ` Key formula: ${asset.keyFormula}.` : ''}${labParams ? ` Controls/params: ${labParams}.` : ''} The interactive lab is now open in front of the student: guide them through its on-screen UI labels and Animate button (never leak raw JSON keys and never mention a video), then check with ask_check.`,
         ui,
         log: { visualIds: [res.sceneId] },
       }

@@ -1,10 +1,14 @@
 /**
- * Drop-in embeddable Visual Resource Card for any student session UI
- * (Visual tutor mode chat card, Socratic follow-up, or Practice exercise hint).
- * Uses Linear-style minimal card chrome (branding #29 palette) wrapping an
- * always-dark obsidian math stage (#08090A).
+ * Drop-in embeddable Visual Resource Card for standalone previews / Visual Hub.
+ * Uses Vitruvian's Linear semantic tokens (src/index.css) framing an always-dark
+ * obsidian math stage (#08090A), defaulting to the Interactive Lab (Section E).
  */
-import { useState } from 'react'
+import { Clapperboard, Lightbulb, SlidersHorizontal } from 'lucide-react'
+import { useId, useState } from 'react'
+import { Card } from '../components/ui/card'
+import { Tag } from '../components/ui/chip'
+import { Segmented } from '../components/ui/segmented'
+import { cn } from '../lib/utils'
 import type { VisualMode } from './cookbook'
 import type { AnyLabParams } from './labParams'
 import { InteractiveLab } from './labs/InteractiveLab'
@@ -29,71 +33,67 @@ export interface VisualResourceCardProps {
 export function VisualResourceCard({
   asset,
   initialChapterId,
-  initialMode = 'video',
+  initialMode = 'interactive',
   initialLabParams,
   templateCall,
   coachingPrompt,
   rationale,
   compact = false,
 }: VisualResourceCardProps) {
-  const [mode, setMode] = useState<'video' | 'interactive'>(initialMode === 'interactive' ? 'interactive' : 'video')
+  const layoutId = useId()
+  const [mode, setMode] = useState<'video' | 'interactive'>(initialMode === 'video' ? 'video' : 'interactive')
   const chapter = asset.chapters.find((c) => c.id === initialChapterId) ?? asset.chapters[0]
   const startSec = chapter?.startSec ?? 0
   const labConfig = templateCall ? toInteractiveLabConfig(templateCall) : null
   const resolvedLabParams = initialLabParams ?? labConfig?.initialParams
 
   return (
-    <div
-      className={`space-y-2.5 rounded-xl border border-border bg-card shadow-2xs ${compact ? 'p-3' : 'p-4'}`}
-      data-viz-card={asset.id}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="rounded bg-[#08090A] px-1.5 py-0.5 font-mono font-semibold text-[#F7F8F8]">
-              {asset.courseCode}
-            </span>
-            <span className="font-semibold leading-snug text-foreground">{asset.title}</span>
+    <Card className={cn('gap-3', compact ? 'p-3' : 'p-4')} data-viz-card={asset.id}>
+      <header className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <Tag className="font-mono">{asset.courseCode}</Tag>
+            <h3 className="min-w-0 truncate font-semibold text-foreground text-sm">{asset.title}</h3>
           </div>
-          {chapter && mode === 'video' && (
-            <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-              Step: <span className="text-link">{chapter.title}</span> ({formatSec(startSec)}) · {asset.keyFormula}
-            </p>
-          )}
-          {mode === 'interactive' && (
-            <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-              Interactive lab · <span className="text-link">{asset.keyFormula}</span>
-            </p>
-          )}
-          {rationale && <p className="mt-1 text-xs text-muted-foreground">{rationale}</p>}
+          <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-muted-foreground text-xs">
+            {mode === 'video' && chapter ? (
+              <>
+                <span>
+                  Step <span className="text-text-secondary">{chapter.title}</span>
+                </span>
+                <span className="font-mono tabular-nums">{formatSec(startSec)}</span>
+              </>
+            ) : (
+              <span>Interactive lab</span>
+            )}
+            <span aria-hidden className="text-text-quaternary">
+              ·
+            </span>
+            <span className="truncate font-mono text-text-secondary">{asset.keyFormula}</span>
+          </p>
+          {rationale && <p className="text-sm text-text-secondary">{rationale}</p>}
         </div>
 
-        <div className="inline-flex shrink-0 rounded-lg border border-border bg-background p-0.5 text-[11px]">
-          <button
-            type="button"
-            onClick={() => setMode('video')}
-            className={`rounded-md px-2.5 py-1 font-medium transition ${
-              mode === 'video' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            Animation
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('interactive')}
-            className={`rounded-md px-2.5 py-1 font-medium transition ${
-              mode === 'interactive' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            Interactive Lab
-          </button>
-        </div>
-      </div>
+        <Segmented
+          aria-label="Visual format"
+          layoutId={`vrc-mode-${layoutId}`}
+          size="xs"
+          value={mode}
+          onValueChange={(v) => setMode(v === 'video' ? 'video' : 'interactive')}
+          items={[
+            { value: 'interactive', label: 'Interactive lab', icon: <SlidersHorizontal aria-hidden /> },
+            { value: 'video', label: 'Clip', icon: <Clapperboard aria-hidden /> },
+          ]}
+        />
+      </header>
 
       {coachingPrompt && (
-        <div className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-xs text-foreground">
-          <span className="font-semibold text-link">Try this:</span> {coachingPrompt}
-        </div>
+        <p className="flex gap-2 rounded-lg bg-card px-3 py-2 text-sm text-text-secondary surface-ring">
+          <Lightbulb aria-hidden className="mt-[3px] size-3.5 shrink-0 text-muted-foreground" />
+          <span>
+            <span className="font-medium text-foreground">Try this:</span> {coachingPrompt}
+          </span>
+        </p>
       )}
 
       {mode === 'video' ? (
@@ -104,6 +104,6 @@ export function VisualResourceCard({
           initialParams={resolvedLabParams}
         />
       )}
-    </div>
+    </Card>
   )
 }

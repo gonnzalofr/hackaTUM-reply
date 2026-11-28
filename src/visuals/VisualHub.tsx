@@ -1,10 +1,20 @@
 /**
- * Pre-Lecture Visual + Interactive Studio.
- * Displays the professor's prerequisite skeleton (TU/e 2WBB0 Q1 + 5EZA0 Q2),
- * pairs each pre-rendered Manim Community animation (3Blue1Brown-inspired style)
- * with a real-time interactive lab, and tracks student pre-lecture readiness in localStorage.
+ * Pre-Lecture Visual + Interactive Studio (/visuals).
+ * Styled with Vitruvian's Linear design system (src/index.css, dark default + light support)
+ * framing an always-dark obsidian math stage (#08090A) per Section E (E24 & E26).
+ * Opens directly on the Interactive Lab by default; pre-rendered Manim clips stay accessible
+ * as a secondary preview tab for pitch/demo inspection.
  */
+import { ArrowRight, Check, Columns2, Clapperboard, Lightbulb, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Button } from '../components/ui/button'
+import { Card, SectionLabel } from '../components/ui/card'
+import { Tag } from '../components/ui/chip'
+import { Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue } from '../components/ui/progress'
+import { Row } from '../components/ui/row'
+import { Segmented } from '../components/ui/segmented'
+import { Separator } from '../components/ui/separator'
+import { StatusIcon } from '../components/ui/status-icon'
 import type { VisualMode } from './cookbook'
 import { InteractiveLab } from './labs/InteractiveLab'
 import { fetchVisualManifest, type VisualAsset, type VisualManifest, type VisualTrackId } from './types'
@@ -33,7 +43,7 @@ export function VisualHub({ onSwitchToSocratic }: { onSwitchToSocratic?: () => v
   const [manifest, setManifest] = useState<VisualManifest | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [stageView, setStageView] = useState<VisualMode>('video')
+  const [stageView, setStageView] = useState<VisualMode>('interactive')
   const [completed, setCompleted] = useState<string[]>(() => loadCompleted())
   const [showHint, setShowHint] = useState(false)
   const [showTakeaway, setShowTakeaway] = useState(false)
@@ -74,14 +84,18 @@ export function VisualHub({ onSwitchToSocratic }: { onSwitchToSocratic?: () => v
 
   if (error) {
     return (
-      <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-900">
+      <Card role="alert" className="bg-destructive/8 px-4 py-3 text-destructive-foreground text-sm dark:bg-destructive/16">
         {error}
-      </div>
+      </Card>
     )
   }
 
   if (!manifest) {
-    return <p className="text-sm text-slate-500">Loading pre-lecture visual studio…</p>
+    return (
+      <p className="text-muted-foreground text-sm" role="status">
+        Loading pre-lecture visual studio…
+      </p>
+    )
   }
 
   const assets = manifest.assets
@@ -92,68 +106,54 @@ export function VisualHub({ onSwitchToSocratic }: { onSwitchToSocratic?: () => v
   return (
     <div className="grid gap-6 lg:grid-cols-[18.5rem_1fr]">
       {/* Left rail: Professor's Pre-Lecture Prerequisite Skeleton */}
-      <aside className="space-y-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-700">
-            Lecturer Skeleton
-          </p>
-          <h2 className="mt-1 text-sm font-bold text-slate-900">{manifest.courseSkeleton.title}</h2>
-          <div className="mt-3 flex items-center justify-between text-xs text-slate-600">
-            <span>Pre-lecture readiness</span>
-            <span className="font-mono font-semibold text-slate-900">
-              {doneCount}/{assets.length} ({pct}%)
-            </span>
+      <aside className="space-y-5">
+        <Card className="gap-3 p-4">
+          <div className="space-y-0.5">
+            <p className="font-medium text-muted-foreground text-xs">Lecturer skeleton</p>
+            <h2 className="font-semibold text-foreground text-sm">{manifest.courseSkeleton.title}</h2>
           </div>
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
-            <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${pct}%` }} />
-          </div>
-        </div>
+          <Progress value={pct} className="gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <ProgressLabel className="font-normal text-muted-foreground text-xs">Pre-lecture readiness</ProgressLabel>
+              <span className="font-mono text-text-secondary text-xs tabular-nums">
+                {doneCount}/{assets.length}
+                <ProgressValue className="sr-only" />
+              </span>
+            </div>
+            <ProgressTrack className="h-1 bg-accent">
+              <ProgressIndicator className="bg-green duration-250" />
+            </ProgressTrack>
+          </Progress>
+        </Card>
 
         <nav className="space-y-4" aria-label="Pre-lecture visual modules">
           {TRACK_ORDER.map((track) => {
             const group = assets.filter((a) => a.trackId === track.id)
             if (group.length === 0) return null
             return (
-              <div key={track.id} className="space-y-1.5">
-                <div className="flex items-center justify-between px-1">
-                  <span className="text-xs font-semibold text-slate-800">{track.label}</span>
-                  <span className="font-mono text-[10px] text-slate-400">{track.badge}</span>
-                </div>
-                <ul className="space-y-1">
+              <div key={track.id} className="space-y-0.5">
+                <SectionLabel className="justify-between">
+                  <span>{track.label}</span>
+                  <span className="font-mono font-normal text-[11px]">{track.badge}</span>
+                </SectionLabel>
+                <ul className="space-y-px">
                   {group.map((item) => {
                     const active = item.id === asset?.id
                     const isDone = completed.includes(item.id)
                     return (
                       <li key={item.id}>
-                        <button
-                          type="button"
-                          onClick={() => selectAsset(item.id)}
-                          className={`flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition ${
-                            active
-                              ? 'border-sky-500 bg-sky-50/70 shadow-2xs'
-                              : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
-                          }`}
-                        >
-                          <span
-                            className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
-                              isDone
-                                ? 'bg-emerald-500 text-white'
-                                : active
-                                  ? 'border border-sky-500 text-sky-700'
-                                  : 'border border-slate-300 text-slate-400'
-                            }`}
-                          >
-                            {isDone ? '✓' : '·'}
-                          </span>
+                        <Row size="lg" selected={active} onClick={() => selectAsset(item.id)} className="h-auto gap-2.5 py-2">
+                          <StatusIcon
+                            state={isDone ? 'consolidated' : 'upcoming'}
+                            label={isDone ? 'Ready' : 'Not ready yet'}
+                          />
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-xs font-semibold text-slate-900">{item.shortTitle}</span>
-                            <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-500">
-                              <span>{item.renderType}</span>
-                              <span>·</span>
-                              <span className="font-mono">{Math.round(item.durationSec)}s</span>
+                            <span className={`block truncate ${active ? 'text-foreground' : ''}`}>{item.shortTitle}</span>
+                            <span className="block font-mono font-normal text-muted-foreground text-xs">
+                              {item.chapters.length} steps
                             </span>
                           </span>
-                        </button>
+                        </Row>
                       </li>
                     )
                   })}
@@ -167,141 +167,128 @@ export function VisualHub({ onSwitchToSocratic }: { onSwitchToSocratic?: () => v
       {/* Main stage */}
       {asset && (
         <section className="min-w-0 space-y-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <Card className="gap-4 p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="rounded-md bg-slate-900 px-2 py-0.5 font-mono font-semibold text-white">
-                    {asset.courseCode}
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
+                  <Tag className="font-mono">{asset.courseCode}</Tag>
+                  <span className="font-medium text-text-secondary">{asset.term}</span>
+                  <span aria-hidden className="text-text-quaternary">
+                    ·
                   </span>
-                  <span className="font-medium text-sky-700">{asset.term}</span>
-                  <span className="text-slate-400">·</span>
-                  <span className="text-slate-600">{asset.lectureTarget}</span>
+                  <span>{asset.lectureTarget}</span>
                 </div>
-                <h2 className="mt-1.5 text-lg font-bold text-slate-900">{asset.title}</h2>
-                <p className="mt-1 text-sm text-slate-600">{asset.summary}</p>
+                <h2 className="font-semibold text-foreground text-xl">{asset.title}</h2>
+                <p className="max-w-[68ch] text-base text-text-secondary">{asset.summary}</p>
               </div>
-              <div className="rounded-lg border border-indigo-100 bg-indigo-50/70 px-3 py-1.5 font-mono text-xs font-semibold text-indigo-800">
+              <code className="shrink-0 rounded-md bg-card px-2.5 py-1 font-mono text-sm text-text-secondary surface-ring">
                 {asset.keyFormula}
-              </div>
+              </code>
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-              <p className="text-xs text-slate-500">
-                <span className="font-semibold text-slate-700">Lecturer goal:</span> {asset.professorGoal}
+            <Separator />
+
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <p className="text-muted-foreground text-sm">
+                <span className="font-medium text-text-secondary">Lecturer goal:</span> {asset.professorGoal}
               </p>
               {asset.prerequisites.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <span className="text-slate-400">Builds on:</span>
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="mr-1 text-muted-foreground text-xs">Builds on</span>
                   {asset.prerequisites.map((preId) => {
                     const pre = assets.find((a) => a.id === preId)
                     if (!pre) return null
                     return (
-                      <button
-                        key={preId}
-                        type="button"
-                        onClick={() => selectAsset(preId)}
-                        className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:border-sky-400 hover:text-sky-700"
-                      >
+                      <Button key={preId} variant="secondary" size="xs" shape="pill" onClick={() => selectAsset(preId)}>
                         {pre.shortTitle}
-                      </button>
+                      </Button>
                     )
                   })}
                 </div>
               )}
             </div>
-          </div>
+          </Card>
 
-          {/* Mode selector: Manim Clip / Interactive Lab / Side-by-Side */}
+          {/* Mode selector: Interactive Lab (default) / Manim Clip / Side-by-Side */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 text-xs">
-              {(
-                [
-                  ['video', 'Manim Animation'],
-                  ['interactive', 'Interactive Lab'],
-                  ['split', 'Side-by-Side'],
-                ] as const
-              ).map(([mode, label]) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setStageView(mode)}
-                  className={`rounded-md px-3 py-1.5 font-medium transition ${
-                    stageView === mode ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              aria-label="Stage view"
+              layoutId="visual-hub-stage-view"
+              value={stageView}
+              onValueChange={(v) => setStageView(v as VisualMode)}
+              items={[
+                { value: 'interactive', label: 'Interactive lab', icon: <SlidersHorizontal aria-hidden /> },
+                { value: 'video', label: 'Manim clip', icon: <Clapperboard aria-hidden />, title: 'Pre-rendered clip (pitch)' },
+                { value: 'split', label: 'Side by side', icon: <Columns2 aria-hidden /> },
+              ]}
+            />
 
-            <button
-              type="button"
+            <Button
+              variant={completed.includes(asset.id) ? 'ghost' : 'secondary'}
+              size="sm"
+              aria-pressed={completed.includes(asset.id)}
               onClick={() => toggleCompleted(asset.id)}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-                completed.includes(asset.id)
-                  ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                  : 'border border-slate-300 bg-white text-slate-700 hover:border-emerald-500 hover:text-emerald-700'
-              }`}
+              className={completed.includes(asset.id) ? 'text-text-secondary' : undefined}
             >
-              {completed.includes(asset.id) ? '✓ Ready for lecture' : 'Mark concept ready'}
-            </button>
+              {completed.includes(asset.id) ? (
+                <>
+                  <StatusIcon state="consolidated" />
+                  Ready for lecture
+                </>
+              ) : (
+                <>
+                  <Check aria-hidden />
+                  Mark concept ready
+                </>
+              )}
+            </Button>
           </div>
 
-          {/* Hybrid Stage */}
-          {stageView === 'video' && <VideoStage key={asset.id} asset={asset} />}
+          {/* Stage */}
           {stageView === 'interactive' && <InteractiveLab labId={asset.interactiveLab} />}
+          {stageView === 'video' && <VideoStage key={asset.id} asset={asset} />}
           {stageView === 'split' && (
             <div className="grid gap-4 xl:grid-cols-2">
-              <VideoStage key={asset.id} asset={asset} />
               <InteractiveLab labId={asset.interactiveLab} />
+              <VideoStage key={asset.id} asset={asset} />
             </div>
           )}
 
-          {/* Pre-Lecture Conceptual Checkpoint (bridges Visual -> Socratic agent) */}
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
+          {/* Pre-Lecture Conceptual Checkpoint */}
+          <Card className="gap-3 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-indigo-700">
-                Pre-Lecture Sanity Check
-              </span>
+              <p className="font-medium text-muted-foreground text-xs">Pre-lecture sanity check</p>
               {onSwitchToSocratic && (
-                <button
-                  type="button"
-                  onClick={onSwitchToSocratic}
-                  className="text-xs font-semibold text-indigo-700 underline hover:text-indigo-900"
-                >
-                  Continue with Socratic check (Kai) →
-                </button>
+                <Button variant="link" size="xs" onClick={onSwitchToSocratic}>
+                  Continue in Socratic mode
+                  <ArrowRight aria-hidden />
+                </Button>
               )}
             </div>
-            <p className="mt-1.5 text-sm font-medium text-slate-900">{asset.quickCheck.prompt}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setShowHint((v) => !v)}
-                className="rounded-md border border-indigo-200 bg-white px-3 py-1 text-xs font-medium text-indigo-800 hover:bg-indigo-50"
-              >
+            <p className="font-medium text-base text-foreground">{asset.quickCheck.prompt}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" size="sm" aria-expanded={showHint} onClick={() => setShowHint((v) => !v)}>
+                <Lightbulb aria-hidden />
                 {showHint ? 'Hide hint' : 'Need a hint?'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowTakeaway((v) => !v)}
-                className="rounded-md bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700"
-              >
+              </Button>
+              <Button variant="primary" size="sm" aria-expanded={showTakeaway} onClick={() => setShowTakeaway((v) => !v)}>
                 {showTakeaway ? 'Hide intuition' : 'Check intuition'}
-              </button>
+              </Button>
             </div>
             {showHint && (
-              <p className="mt-2.5 rounded-lg bg-white/90 px-3 py-2 text-xs text-slate-700 ring-1 ring-indigo-100">
-                <span className="font-semibold text-indigo-800">Hint:</span> {asset.quickCheck.hint}
+              <p className="rounded-lg bg-card px-3 py-2 text-sm text-text-secondary surface-ring">
+                <span className="font-medium text-foreground">Hint:</span> {asset.quickCheck.hint}
               </p>
             )}
             {showTakeaway && (
-              <p className="mt-2.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-950 ring-1 ring-emerald-200">
-                <span className="font-semibold text-emerald-800">Key takeaway:</span> {asset.quickCheck.takeaway}
+              <p className="flex gap-2 rounded-lg bg-card px-3 py-2 text-sm text-text-secondary surface-ring">
+                <StatusIcon state="consolidated" className="mt-[3px]" />
+                <span>
+                  <span className="font-medium text-success-foreground">Key takeaway:</span> {asset.quickCheck.takeaway}
+                </span>
               </p>
             )}
-          </div>
+          </Card>
         </section>
       )}
     </div>

@@ -1,6 +1,8 @@
 /** Interactive Lab: Average Rate of Change & Secant Line on [a, b] (Pre-Calc Lec 1 & Exam Q1). */
 import { useState } from 'react'
 import type { SecantIntervalLabParams } from '../labParams'
+import { AnimateButton, LabControls, LabGroup, LabSlider, LabToggle, LabToolbar, PresetButton } from './LabControls'
+import { useLabSweep } from './useLabSweep'
 
 type FnId = 'x2' | 'cubic' | 'sin' | 'sqrt'
 
@@ -52,6 +54,19 @@ export function SecantIntervalLab({ initialParams }: { initialParams?: SecantInt
   const [a, setA] = useState(() => clamp(initialParams?.a ?? spec.defaultA, spec.xRange[0] + 0.2, spec.xRange[1] - 0.2))
   const [b, setB] = useState(() => clamp(initialParams?.b ?? spec.defaultB, spec.xRange[0] + 0.2, spec.xRange[1] - 0.2))
   const [showChordGap, setShowChordGap] = useState(initialParams?.showChordGap ?? true)
+  const sweep = useLabSweep()
+
+  function toggleAnimate() {
+    if (sweep.animating) {
+      sweep.stop()
+      return
+    }
+    const maxB = spec.xRange[1] - 0.2
+    const minB = spec.xRange[0] + 0.2
+    const startB = Math.abs(b - a) < 0.35 ? clamp(a + 2.0, minB, maxB) : b
+    const targetB = clamp(a + (startB >= a ? 0.12 : -0.12), minB, maxB)
+    sweep.start(2800, (t) => setB(startB + (targetB - startB) * t))
+  }
 
   const fa = spec.f(a)
   const fb = spec.f(b)
@@ -203,98 +218,102 @@ export function SecantIntervalLab({ initialParams }: { initialParams?: SecantInt
         </div>
       </div>
 
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
+      <LabControls>
+        <LabToolbar>
+          <LabGroup label="Function presets">
             {(Object.keys(FUNCTIONS) as FnId[]).map((id) => (
-              <button
+              <PresetButton
                 key={id}
-                type="button"
-                onClick={() => switchFn(id)}
-                className={`rounded-md border px-2.5 py-1 font-mono text-xs transition ${
-                  fnId === id
-                    ? 'border-[#5E6AD2] bg-[#5E6AD2]/10 font-semibold text-[#5E6AD2]'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
-                }`}
+                selected={fnId === id}
+                onClick={() => {
+                  sweep.stop()
+                  switchFn(id)
+                }}
               >
                 {FUNCTIONS[id].label}
-              </button>
+              </PresetButton>
             ))}
-          </div>
+          </LabGroup>
 
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <button
-              type="button"
-              onClick={() => {
-                setFnId('x2')
-                setA(1)
-                setB(3)
-              }}
-              className="rounded border border-slate-200 bg-slate-50 px-2 py-1 font-medium text-slate-700 hover:border-[#5E6AD2]"
-            >
-              Exam Q1: [1, 3]
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setFnId('x2')
-                setA(-2)
-                setB(2)
-              }}
-              className="rounded border border-slate-200 bg-slate-50 px-2 py-1 font-medium text-slate-700 hover:border-[#5E6AD2]"
-            >
-              Zero avg: [−2, 2]
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setA(b)
-                setB(a)
-              }}
-              className="rounded border border-slate-200 bg-slate-50 px-2 py-1 font-medium text-slate-700 hover:border-[#5E6AD2]"
-            >
-              Swap a ↔ b
-            </button>
-            <label className="ml-1 flex items-center gap-1 text-slate-600">
-              <input type="checkbox" checked={showChordGap} onChange={(e) => setShowChordGap(e.target.checked)} className="accent-[#5E6AD2]" />
+          <LabGroup label="Animation and overlays">
+            <AnimateButton
+              animating={sweep.animating}
+              onToggle={toggleAnimate}
+              labId="secant-interval"
+              label="Animate b → a"
+            />
+            <LabToggle pressed={showChordGap} onPressedChange={setShowChordGap}>
               Gap
-            </label>
-          </div>
-        </div>
+            </LabToggle>
+          </LabGroup>
+        </LabToolbar>
+
+        <LabGroup label="Interval shortcuts">
+          <PresetButton
+            mono={false}
+            selected={fnId === 'x2' && a === 1 && b === 3}
+            onClick={() => {
+              sweep.stop()
+              setFnId('x2')
+              setA(1)
+              setB(3)
+            }}
+          >
+            Exam Q1: [1, 3]
+          </PresetButton>
+          <PresetButton
+            mono={false}
+            selected={fnId === 'x2' && a === -2 && b === 2}
+            onClick={() => {
+              sweep.stop()
+              setFnId('x2')
+              setA(-2)
+              setB(2)
+            }}
+          >
+            Zero avg: [−2, 2]
+          </PresetButton>
+          <PresetButton
+            mono={false}
+            onClick={() => {
+              sweep.stop()
+              setA(b)
+              setB(a)
+            }}
+          >
+            Swap a ↔ b
+          </PresetButton>
+        </LabGroup>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-xs">
-            <div className="flex justify-between font-medium text-slate-700">
-              <span>First input a</span>
-              <span className="font-mono text-slate-500">{a.toFixed(2)}</span>
-            </div>
-            <input
-              type="range"
-              min={spec.xRange[0] + 0.2}
-              max={spec.xRange[1] - 0.2}
-              step={0.1}
-              value={a}
-              onChange={(e) => setA(Number(e.target.value))}
-              className="mt-1 w-full accent-amber-500"
-            />
-          </label>
-          <label className="block text-xs">
-            <div className="flex justify-between font-medium text-slate-700">
-              <span>Second input b</span>
-              <span className="font-mono text-slate-500">{b.toFixed(2)}</span>
-            </div>
-            <input
-              type="range"
-              min={spec.xRange[0] + 0.2}
-              max={spec.xRange[1] - 0.2}
-              step={0.1}
-              value={b}
-              onChange={(e) => setB(Number(e.target.value))}
-              className="mt-1 w-full accent-rose-500"
-            />
-          </label>
+          <LabSlider
+            label="First input a"
+            value={a}
+            display={a.toFixed(2)}
+            min={spec.xRange[0] + 0.2}
+            max={spec.xRange[1] - 0.2}
+            step={0.1}
+            accent="yellow"
+            onChange={(v) => {
+              sweep.stop()
+              setA(v)
+            }}
+          />
+          <LabSlider
+            label="Second input b"
+            value={b}
+            display={b.toFixed(2)}
+            min={spec.xRange[0] + 0.2}
+            max={spec.xRange[1] - 0.2}
+            step={0.1}
+            accent="red"
+            onChange={(v) => {
+              sweep.stop()
+              setB(v)
+            }}
+          />
         </div>
-      </div>
+      </LabControls>
     </div>
   )
 }

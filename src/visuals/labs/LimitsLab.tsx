@@ -1,6 +1,8 @@
 /** Interactive Lab: Limits — Removable Holes, Two-Sided Approach & Jump Discontinuities (Pre-Calc Lec 1). */
 import { useState } from 'react'
 import type { LimitsLabParams } from '../labParams'
+import { AnimateButton, LabControls, LabGroup, LabSlider, LabToggle, LabToolbar, PresetButton } from './LabControls'
+import { useLabSweep } from './useLabSweep'
 
 type PresetId = 'hole' | 'secant-quotient' | 'sinc' | 'jump'
 
@@ -89,6 +91,17 @@ export function LimitsLab({ initialParams }: { initialParams?: LimitsLabParams }
   const [delta, setDelta] = useState(() => clamp(initialParams?.delta ?? 0.5, 0.001, 1.2))
   const [showBothSides, setShowBothSides] = useState(initialParams?.showBothSides ?? true)
   const [redefineAtC, setRedefineAtC] = useState(initialParams?.overrideValue !== undefined && initialParams.overrideValue !== null)
+  const sweep = useLabSweep()
+
+  function toggleAnimate() {
+    if (sweep.animating) {
+      sweep.stop()
+      return
+    }
+    const startDelta = delta <= 0.02 ? 0.7 : delta
+    const endDelta = 0.001
+    sweep.start(2800, (t) => setDelta(startDelta * (endDelta / startDelta) ** t))
+  }
 
   const spec = PRESETS[preset]
   const overrideY =
@@ -248,73 +261,73 @@ export function LimitsLab({ initialParams }: { initialParams?: LimitsLabParams }
         </div>
       </div>
 
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
+      <LabControls>
+        <LabToolbar>
+          <LabGroup label="Function presets">
             {(Object.keys(PRESETS) as PresetId[]).map((id) => (
-              <button
+              <PresetButton
                 key={id}
-                type="button"
+                selected={preset === id}
                 onClick={() => {
+                  sweep.stop()
                   setPreset(id)
                   setRedefineAtC(false)
                 }}
-                className={`rounded-md border px-2.5 py-1 font-mono text-xs transition ${
-                  preset === id
-                    ? 'border-[#5E6AD2] bg-[#5E6AD2]/10 font-semibold text-[#5E6AD2]'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
-                }`}
               >
                 {PRESETS[id].label}
-              </button>
+              </PresetButton>
             ))}
-          </div>
+          </LabGroup>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-            <label className="flex items-center gap-1.5">
-              <input type="checkbox" checked={showBothSides} onChange={(e) => setShowBothSides(e.target.checked)} className="accent-[#5E6AD2]" />
+          <LabGroup label="Animation and overlays">
+            <AnimateButton
+              animating={sweep.animating}
+              onToggle={toggleAnimate}
+              labId="limits-approach"
+              label="Animate δ → 0"
+            />
+            <LabToggle pressed={showBothSides} onPressedChange={setShowBothSides}>
               Both sides
-            </label>
+            </LabToggle>
             {spec.hasLimit && (
-              <label className="flex items-center gap-1.5">
-                <input type="checkbox" checked={redefineAtC} onChange={(e) => setRedefineAtC(e.target.checked)} className="accent-[#5E6AD2]" />
+              <LabToggle pressed={redefineAtC} onPressedChange={setRedefineAtC}>
                 Redefine g({spec.c})
-              </label>
+              </LabToggle>
             )}
-          </div>
-        </div>
+          </LabGroup>
+        </LabToolbar>
 
         <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-medium text-slate-700">Distance from c (δ → 0)</span>
-            <div className="flex flex-wrap items-center gap-1">
-              {DELTA_PRESETS.map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => setDelta(d)}
-                  className={`rounded border px-2 py-0.5 font-mono text-[11px] transition ${
-                    Math.abs(delta - d) < 1e-4
-                      ? 'border-[#5E6AD2] bg-[#5E6AD2] text-white'
-                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300'
-                  }`}
-                >
-                  δ={d}
-                </button>
-              ))}
-            </div>
-          </div>
-          <input
-            type="range"
+          <LabSlider
+            label="Distance from c (δ → 0)"
+            value={delta}
+            display={`δ = ${delta.toFixed(3)}`}
             min={0.001}
             max={1.1}
             step={0.001}
-            value={delta}
-            onChange={(e) => setDelta(Number(e.target.value))}
-            className="w-full accent-[#5E6AD2]"
+            accent="teal"
+            onChange={(v) => {
+              sweep.stop()
+              setDelta(v)
+            }}
           />
+          <LabGroup label="Distance presets">
+            {DELTA_PRESETS.map((d) => (
+              <PresetButton
+                key={d}
+                selected={Math.abs(delta - d) < 1e-4}
+                className="tabular-nums"
+                onClick={() => {
+                  sweep.stop()
+                  setDelta(d)
+                }}
+              >
+                δ={d}
+              </PresetButton>
+            ))}
+          </LabGroup>
         </div>
-      </div>
+      </LabControls>
     </div>
   )
 }

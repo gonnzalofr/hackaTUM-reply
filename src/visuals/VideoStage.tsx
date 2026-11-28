@@ -1,5 +1,8 @@
 /** Synchronized Manim Community video player with clickable chapter steps. */
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import { Tag } from '../components/ui/chip'
+import { Segmented } from '../components/ui/segmented'
+import { cn } from '../lib/utils'
 import { formatSec, type VisualAsset } from './types'
 
 const SPEEDS = [0.75, 1, 1.25] as const
@@ -16,6 +19,7 @@ export function VideoStage({
   compact?: boolean
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const speedLayoutId = useId()
   const [currentTime, setCurrentTime] = useState(initialStartSec)
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1)
   const [videoError, setVideoError] = useState(false)
@@ -42,8 +46,9 @@ export function VideoStage({
   }
 
   return (
-    <div className="space-y-2.5" data-viz-stage={asset.id}>
-      <div className="relative overflow-hidden rounded-xl border border-[#1C1D21] bg-[#08090A] shadow-sm">
+    <div className="space-y-2" data-viz-stage={asset.id}>
+      {/* Obsidian stage: scoped `dark` so the primitives inside keep dark tokens in both themes (E24). */}
+      <div className="dark overflow-hidden rounded-xl border border-[#1C1D21] bg-[#08090A] text-foreground">
         {!videoError && asset.ready ? (
           <video
             ref={videoRef}
@@ -68,45 +73,38 @@ export function VideoStage({
             className="aspect-video w-full bg-[#08090A] object-contain"
           />
         ) : (
-          <div className="flex aspect-video flex-col items-center justify-center gap-2 p-6 text-center text-[#F7F8F8]">
-            <p className="text-sm font-medium text-[#F7F8F8]">Manim clip not rendered yet</p>
-            <p className="max-w-md text-xs text-[#8A8F98]">
-              Run <code className="rounded bg-[#1C1D21] px-1.5 py-0.5 text-[#828FFF]">./visuals/render.sh {asset.id}</code> to generate the MP4 and poster frame.
+          <div className="flex aspect-video flex-col items-center justify-center gap-1.5 p-6 text-center">
+            <p className="font-medium text-foreground text-sm">Manim clip not rendered yet</p>
+            <p className="max-w-md text-muted-foreground text-xs">
+              Run <code className="rounded-sm bg-surface-3 px-1.5 py-0.5 font-mono text-text-secondary">./visuals/render.sh {asset.id}</code> to
+              generate the MP4 and poster frame.
             </p>
           </div>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1C1D21] bg-[#0E1015] px-3 py-1.5 text-xs text-[#8A8F98]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-[#1C1D21] border-t px-2.5 py-1.5 text-muted-foreground text-xs">
           <div className="flex items-center gap-2">
-            <span className="rounded bg-[#5E6AD2]/15 px-2 py-0.5 font-medium text-[#828FFF] ring-1 ring-[#828FFF]/30">
-              {asset.renderType}
-            </span>
-            <span className="font-mono text-[#8A8F98]">
+            <Tag>{asset.renderType}</Tag>
+            <span className="font-mono tabular-nums">
               {formatSec(currentTime)} / {formatSec(asset.durationSec)}
             </span>
-            {!compact && asset.sizeKb > 0 && <span className="text-[#62666D]">· {asset.sizeKb} KB</span>}
+            {!compact && asset.sizeKb > 0 && <span className="text-text-quaternary">· {asset.sizeKb} KB</span>}
           </div>
-          <div className="flex items-center gap-1">
-            <span className="mr-1 text-[#62666D]">Speed</span>
-            {SPEEDS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => changeSpeed(s)}
-                className={`rounded px-1.5 py-0.5 font-mono transition ${
-                  speed === s
-                    ? 'bg-[#5E6AD2]/25 text-[#F7F8F8] ring-1 ring-[#828FFF]/45'
-                    : 'text-[#8A8F98] hover:bg-[#1C1D21] hover:text-[#F7F8F8]'
-                }`}
-              >
-                {s}×
-              </button>
-            ))}
-          </div>
+          <Segmented
+            aria-label="Playback speed"
+            layoutId={`speed-${speedLayoutId}`}
+            size="xs"
+            value={String(speed)}
+            onValueChange={(v) => {
+              const next = SPEEDS.find((s) => String(s) === v)
+              if (next) changeSpeed(next)
+            }}
+            items={SPEEDS.map((s) => ({ value: String(s), label: <span className="font-mono">{s}×</span> }))}
+          />
         </div>
       </div>
 
       {/* Synchronized chapter step navigation */}
-      <div className={`grid gap-2 ${compact ? 'grid-cols-1 sm:grid-cols-3' : 'sm:grid-cols-3'}`}>
+      <div className={cn('grid gap-1.5', compact ? 'grid-cols-1 sm:grid-cols-3' : 'sm:grid-cols-3')}>
         {asset.chapters.map((ch, idx) => {
           const active = idx === activeChapterIdx
           return (
@@ -115,29 +113,30 @@ export function VideoStage({
               type="button"
               onClick={() => jumpTo(ch.startSec)}
               data-viz-chapter={ch.id}
-              className={`group rounded-lg border text-left transition ${compact ? 'p-2' : 'p-3'} ${
+              aria-current={active ? 'step' : undefined}
+              className={cn(
+                'rounded-lg text-left outline-none transition-colors duration-100 focus-visible:ring-2 focus-visible:ring-ring',
+                compact ? 'px-2.5 py-2' : 'px-3 py-2.5',
                 active
-                  ? 'border-primary bg-primary/10 ring-1 ring-primary/25'
-                  : 'border-border bg-background hover:border-line-strong hover:bg-accent'
-              }`}
+                  ? 'bg-selected shadow-[inset_0_0_0_1px_var(--hairline-strong)]'
+                  : 'bg-surface-2 surface-ring hover:bg-surface-3 hover:duration-0',
+              )}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className={`text-[10px] font-semibold uppercase tracking-wide ${active ? 'text-link' : 'text-muted-foreground'}`}>
-                  Step {idx + 1}
-                </span>
-                <span className="font-mono text-[10px] text-muted-foreground">{formatSec(ch.startSec)}</span>
-              </div>
-              <p className="mt-0.5 text-xs font-semibold text-foreground">{ch.title}</p>
-              {!compact && <p className="mt-1 font-mono text-[11px] text-link">{ch.formula}</p>}
+              <span className="flex items-center justify-between gap-2 font-mono text-xs">
+                <span className={active ? 'text-text-secondary' : 'text-muted-foreground'}>{String(idx + 1).padStart(2, '0')}</span>
+                <span className="text-muted-foreground tabular-nums">{formatSec(ch.startSec)}</span>
+              </span>
+              <span className="mt-1 block font-medium text-foreground text-sm">{ch.title}</span>
+              {!compact && <span className="mt-0.5 block truncate font-mono text-muted-foreground text-xs">{ch.formula}</span>}
             </button>
           )
         })}
       </div>
 
       {activeChapter && (
-        <div className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-muted-foreground">
-          <span className="font-semibold text-foreground">Step insight:</span> {activeChapter.note}
-        </div>
+        <p className="rounded-lg bg-surface-2 px-3 py-2 text-sm text-text-secondary surface-ring">
+          <span className="font-medium text-foreground">Step insight:</span> {activeChapter.note}
+        </p>
       )}
     </div>
   )
