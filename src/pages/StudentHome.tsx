@@ -1,6 +1,13 @@
+/** /student : the student's lectures, one card each with its deadline and readiness. */
+import { Clock } from 'lucide-react'
 import { Link } from 'react-router'
-import { getLectureRoadmap, listCoursesWithLectures, type ApiLecture } from '../lib/api'
+import { Card } from '@/components/ui/card'
+import { Chip } from '@/components/ui/chip'
+import { ProgressPie } from '@/components/ui/status-icon'
+import { getLectureRoadmap, type ApiLecture } from '../lib/api'
 import { badgeKey } from '../lib/badge-key'
+import { readyCount } from '../features/student/roadmap-utils'
+import { useShell } from '../features/student/shell-context'
 import { useAsync } from '../lib/use-async'
 import { useUser } from '../lib/user-state'
 
@@ -10,46 +17,48 @@ function hoursUntil(iso: string | null): number | null {
   return Number.isNaN(t) ? null : Math.max(0, Math.ceil((t - Date.now()) / 3_600_000))
 }
 
-/** "Lecture in N h · x/y ready": N from the schedule, x/y = nodes consolidated (best effort; hidden when the roadmap is unavailable). */
-function LectureBadge({ lecture }: { lecture: ApiLecture }) {
+/** "Lecture in N h" and "x/y ready" (best effort; hidden when the roadmap is unavailable). */
+function LectureChips({ lecture }: { lecture: ApiLecture }) {
   const { user } = useUser()
   // The readiness is per student: the key includes the user, or a persona switch would show the previous student's badge.
   const { data } = useAsync((signal) => getLectureRoadmap(lecture.id, signal), badgeKey(user?.id, lecture.id))
   const h = hoursUntil(lecture.scheduledAt)
-  const ready = data ? `${data.nodes.filter((n) => n.state === 'consolidated').length}/${data.nodes.length} ready` : null
-  const parts = [h === null ? null : `Lecture in ${h} h`, ready].filter(Boolean)
-  if (parts.length === 0) return null
-  return <span className="rounded-full bg-yellow/15 px-2.5 py-1 text-xs font-medium text-warning-foreground">{parts.join(' · ')}</span>
+  const { done, total } = readyCount(data)
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {h !== null && <Chip icon={<Clock className="text-yellow" />}>Lecture in {h} h</Chip>}
+      {data && <Chip icon={<ProgressPie value={total ? done / total : 0} className="text-state-introduced" />}>{done}/{total} ready</Chip>}
+    </div>
+  )
 }
 
 export function StudentHome() {
   const { user } = useUser()
-  const { data, error, loading } = useAsync(() => listCoursesWithLectures(), user?.id)
+  const { lectures, lecturesLoading, lecturesError } = useShell()
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="text-2xl font-bold tracking-tight">{user ? `Hi ${user.name.split(' ')[0]}` : 'Your lectures'}</h1>
-      {loading && <p className="mt-4 text-sm text-muted-foreground">Loading…</p>}
-      {error && (
-        <p role="alert" className="mt-4 rounded-md border border-red/30 bg-red/10 p-3 text-sm text-destructive-foreground">
-          Could not load your courses: {error}
-        </p>
-      )}
-      {data?.length === 0 && <p className="mt-4 text-sm text-muted-foreground">No courses yet.</p>}
-      {data?.map((c) => (
-        <section key={c.id} className="mt-6">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{c.title}</h2>
-          <ul className="mt-2 space-y-2">
-            {(c.lectures ?? []).map((l) => (
-              <li key={l.id}>
-                <Link to={`/student/lecture/${encodeURIComponent(l.id)}`} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-4 hover:border-foreground">
-                  <span className="font-medium">{l.title}</span>
-                  <LectureBadge lecture={l} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </main>
+    <div className="h-full overflow-y-auto">
+      <div className="mx-auto max-w-3xl px-8 py-14">
+        <h1 className="pl-8 text-3xl font-semibold text-foreground md:pl-0">{user ? `Hi ${user.name.split(' ')[0]}` : 'Your lectures'}</h1>
+        <p className="mt-1 text-base text-muted-foreground">Pick a lecture to prepare for it, then practise on past exams.</p>
+        {lecturesError ? (
+          <p role="alert" className="mt-6 text-sm text-destructive-foreground">Could not load your lectures: {lecturesError}</p>
+        ) : lecturesLoading && lectures.length === 0 ? (
+          <p role="status" className="mt-6 text-sm text-muted-foreground">Loading your lectures…</p>
+        ) : (
+          lectures.length === 0 && <p className="mt-6 text-sm text-muted-foreground">No lectures yet.</p>
+        )}
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          {lectures.map((l) => (
+            <Card key={l.id} interactive className="p-3 pl-3.5" render={<Link to={`/student/lecture/${encodeURIComponent(l.id)}`} />}>
+              <p className="text-xs text-muted-foreground">Lecture {l.orderIndex}</p>
+              <p className="mt-1.5 text-sm font-medium text-foreground">{l.title}</p>
+              <div className="mt-3">
+                <LectureChips lecture={l} />
+              </div>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </div>
   )
 }
