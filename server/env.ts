@@ -19,7 +19,7 @@ export const env = {
   port: Number(process.env.PORT ?? 8797),
   /** Deterministic offline grading, no AWS calls. Default ON so a fresh clone always works. */
   demoMode: flag('DEMO_MODE', true),
-  awsRegion: process.env.AWS_REGION ?? process.env.AWS_DEFAULT_REGION ?? 'eu-central-1',
+  awsRegion: process.env.AWS_REGION ?? process.env.AWS_DEFAULT_REGION ?? 'eu-west-1',
   /** Bedrock model id (Claude via the Bedrock Mantle endpoint). */
   model: process.env.BEDROCK_MODEL ?? 'anthropic.claude-opus-5-5',
   /** low | medium | high. Assessment is a bounded classification task; medium keeps latency demo-friendly. */
