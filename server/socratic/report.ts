@@ -112,17 +112,23 @@ export function buildSocraticReport(input: {
   const total = questions.length
   const completed = [...perStudent.values()].filter((m) => m.size >= total).length
   const started = perStudent.size - completed
-  const smallRealCohort = (input.cohort ?? 'students') === 'students' && input.roster < MIN_GROUP
+  // Counted on who actually answered, not on class size: in a class of 10 with one participant, "1 finished" still
+  // says who took part. The simulated class (30) is above the threshold.
+  const smallRealCohort = (input.cohort ?? 'students') === 'students' && perStudent.size < MIN_GROUP
   const participation = { completed: smallRealCohort ? null : completed, started: smallRealCohort ? null : started, notStarted: smallRealCohort ? null : Math.max(0, input.roster - perStudent.size), foundationalQuestions: total }
 
   // Class first-try accuracy
   const rates = [...perStudent.keys()].map((sid) => studentRate(sid)!).filter((r) => r !== null)
   const band = (r: number) => (r < 0.5 ? 'below 50%' : r < 0.8 ? '50–79%' : '80% and above') as SocraticReport['firstTry']['distribution'][number]['band']
   const distribution = (['below 50%', '50–79%', '80% and above'] as const).map((b) => ({ band: b, students: rates.filter((r) => band(r) === b).length }))
+  // A band of 1 or 2 students singles them out. Then the WHOLE spread is withheld (one hidden band could be worked out
+  // from the total). Only for real students: the simulated class is not real people.
+  const noSmallBand = distribution.every((d) => d.students === 0 || d.students >= MIN_GROUP)
+  const showSpread = rates.length >= MIN_GROUP && (noSmallBand || input.cohort === 'simulated')
   const firstTrySummary = {
     classAverage: rates.length >= MIN_GROUP ? rates.reduce((s, r) => s + r, 0) / rates.length : null,
-    students: rates.length,
-    distribution: rates.length >= MIN_GROUP ? distribution : [],
+    students: smallRealCohort ? null : rates.length,
+    distribution: showSpread ? distribution : [],
   }
 
   // Follow-ups a student did after a given foundational answer, until their next foundational answer on the node.
@@ -196,7 +202,7 @@ export function buildSocraticReport(input: {
     const onNode = all.filter((a) => a.row.nodeId === node.id)
     const students = [...new Set(onNode.map((a) => a.row.studentId))]
     const hidden = students.length < MIN_GROUP
-    const base = { nodeId: node.id, title: node.title, questions: lesson.pool.length, students: smallRealCohort ? null : students.length, hidden: hidden || smallRealCohort }
+    const base = { nodeId: node.id, title: node.title, questions: lesson.pool.length, students: hidden || smallRealCohort ? null : students.length, hidden: hidden || smallRealCohort }
     if (base.hidden) return { ...base, firstTryCorrectRate: null, struggled: null, foundEasy: null, dontKnowRate: null, medianMinutes: null }
 
     const firsts = lesson.pool.flatMap((q) => [...(firstTry.get(q.id)?.values() ?? [])])
@@ -236,7 +242,7 @@ export function buildSocraticReport(input: {
     lectureId: input.lectureId,
     cohort: input.cohort ?? 'students',
     demoClassAvailable: input.demoClassAvailable ?? false,
-    roster: input.roster,
+    roster: smallRealCohort ? null : input.roster,
     simulatedStudents: input.simulatedStudents ?? 0,
     participation,
     firstTry: firstTrySummary,
