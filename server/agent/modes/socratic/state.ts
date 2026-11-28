@@ -1,7 +1,8 @@
 /**
  * The student's Socratic state on one roadmap node, derived from stored answers only (never set by the model):
  * which foundational questions are done, the follow-up budget, engagement and the 1-10 difficulty target.
- * Used by the `ask_socratic` tool, the `<socratic_node>` context block and the pressure policy, so all three agree.
+ * Used by the `ask_socratic` tool and the `<socratic_node>` context block (target and directive), both reading every
+ * Socratic answer of the student on the node, so they agree. (The pressure policy gets only a session slice: see pressure.ts.)
  * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md).
  */
 import type { AnswerRow } from '../../../db/ports'

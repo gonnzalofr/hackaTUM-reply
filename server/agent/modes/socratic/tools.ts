@@ -40,14 +40,26 @@ function fail(model: string): ToolRunResult {
   return { model, isError: true }
 }
 
-/** A follow-up's input as an Mcq: option ids are their input positions ("0", "1", …). */
+/** Short stable hash (FNV-1a) of a string, for follow-up ids. */
+function hash(s: string): string {
+  let h = 0x811c9dc5
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193)
+  return (h >>> 0).toString(36)
+}
+
+/**
+ * A follow-up's input as an Mcq. Option ids are each option's position after sorting the LABELS, not the order the
+ * model wrote them in: the model writes the correct option first, so input positions would give the answer away in
+ * the card's option values. onAnswer recomputes the same ids from the same input.
+ */
 export function followupMcq(input: AskSocraticInput): { mcq: Mcq | null; problem: string | null } {
   const missing = (['targetMisconceptionId', 'intendedDifficulty', 'question', 'options', 'explanation', 'correctOption'] as const).filter(
     (k) => input[k] === undefined,
   )
   if (missing.length) return { mcq: null, problem: `A follow-up needs ${missing.join(', ')}.` }
   const correct = input.correctOption!.trim()
-  const options = input.options!.map((o, i) => ({
+  const byLabel = [...input.options!].sort((a, b) => (a.label.trim() < b.label.trim() ? -1 : a.label.trim() > b.label.trim() ? 1 : 0))
+  const options = byLabel.map((o, i) => ({
     id: String(i),
     text: o.label.trim(),
     correct: o.label.trim() === correct,
@@ -55,7 +67,7 @@ export function followupMcq(input: AskSocraticInput): { mcq: Mcq | null; problem
     ...(o.whyWrong ? { whyWrong: o.whyWrong } : {}),
   }))
   const mcq: Mcq = {
-    id: `followup-${input.nodeId}`,
+    id: `followup-${input.nodeId}-${hash(input.question!.trim())}`,
     conceptId: input.nodeId,
     stem: input.question!.trim(),
     options,
@@ -166,6 +178,7 @@ export const askSocraticTool = defineTool({
     const q = input.source === 'foundational' ? lesson?.pool.find((p) => p.id === input.questionId) : followupMcq(input).mcq
     if (!q || !lesson) throw new TurnError('invalid_input', `ask_socratic: unknown question on "${input.nodeId}"`)
 
+    if (!a.dontKnow && a.values.length !== 1) throw new TurnError('invalid_input', 'ask_socratic takes exactly one option value')
     const value = a.dontKnow ? null : a.values[0]!
     const picked = value === null ? undefined : q.options.find((o) => o.id === value)
     if (value !== null && !picked) throw new TurnError('invalid_input', `ask_socratic: "${value}" is not an option of this question`)

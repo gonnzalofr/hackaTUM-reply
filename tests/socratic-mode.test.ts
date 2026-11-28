@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { AskSocraticInput } from '../shared/modes/socratic'
+import { AskSocraticInputSchema, type AskSocraticInput } from '../shared/modes/socratic'
 import { buildEffectiveRoadmap } from '../shared/roadmap'
 import type { ToolRunResult, TurnCtx } from '../server/agent/core/contracts'
-import { socraticNodeContext } from '../server/agent/modes/socratic/context'
+import { socraticDirective, socraticNodeContext } from '../server/agent/modes/socratic/context'
 import { socraticPressure } from '../server/agent/modes/socratic/pressure'
 import { socraticNodeState, type SocraticAnswerMeta } from '../server/agent/modes/socratic/state'
-import { askSocraticTool, setFollowUpReviewer } from '../server/agent/modes/socratic/tools'
+import { askSocraticTool, followupMcq, setFollowUpReviewer } from '../server/agent/modes/socratic/tools'
 import type { AnswerRow, DataStore } from '../server/db/ports'
 import { precalcDemoLessons } from '../server/socratic/examples/precalc-demo'
 import { checkStructure } from '../server/socratic/followup'
@@ -210,9 +210,31 @@ describe('ask_socratic: follow-ups', () => {
   })
 
   it('grades a follow-up from its own input', () => {
-    const input = askSocraticTool.input.parse({ nodeId: NODE, ...FOLLOWUP })
-    expect(askSocraticTool.onAnswer!(input, { dontKnow: false, values: ['0'], confidence: 60 }, ctxWith([])).correct).toBe(true)
-    expect(askSocraticTool.onAnswer!(input, { dontKnow: false, values: ['1'], confidence: 60 }, ctxWith([])).meta).toMatchObject({ source: 'followup', misconceptionId: 'fx-plus-h-adds' })
+    const input = AskSocraticInputSchema.parse({ nodeId: NODE, ...FOLLOWUP })
+    const valueOf = (label: string) => followupMcq(input).mcq!.options.find((o) => o.text === label)!.id
+    expect(askSocraticTool.onAnswer!(input, { dontKnow: false, values: [valueOf('$5$')], confidence: 60 }, ctxWith([])).correct).toBe(true)
+    expect(askSocraticTool.onAnswer!(input, { dontKnow: false, values: [valueOf('$3.5$')], confidence: 60 }, ctxWith([])).meta).toMatchObject({
+      source: 'followup',
+      misconceptionId: 'fx-plus-h-adds',
+    })
+    expect(() => askSocraticTool.onAnswer!(input, { dontKnow: false, values: ['0', '1'], confidence: 60 }, ctxWith([]))).toThrow(/exactly one/)
+  })
+
+  it('option values do not depend on the order the model wrote the options in (the correct one is written first)', () => {
+    const opts = FOLLOWUP.options!
+    const orders = [opts, [opts[1], opts[0], opts[2]], [opts[2], opts[1], opts[0]]]
+    const correctValues = orders.map((o) => {
+      const mcq = followupMcq(AskSocraticInputSchema.parse({ nodeId: NODE, ...FOLLOWUP, options: o })).mcq!
+      return mcq.options.find((x) => x.correct)!.id
+    })
+    expect(new Set(correctValues).size).toBe(1) // same value whatever the authoring order
+    expect(correctValues[0]).not.toBe('0') // and not "first written = 0"
+  })
+
+  it('gives every follow-up its own id', () => {
+    const a = followupMcq(AskSocraticInputSchema.parse({ nodeId: NODE, ...FOLLOWUP })).mcq!
+    const b = followupMcq(AskSocraticInputSchema.parse({ nodeId: NODE, ...FOLLOWUP, question: 'Let $f(x) = 2x$. What is $f(3)$?' })).mcq!
+    expect(a.id).not.toBe(b.id)
   })
 
   it('rejects a wrong target, then after 2 rejections sends the model back to the foundational questions', async () => {
@@ -243,16 +265,21 @@ describe('state, pressure and context', () => {
     expect(socraticNodeState(lesson, [wrongOnFg1()]).student.pickedMisconception?.id).toBe('fx-plus-h-adds')
   })
 
-  const pressure = (answers: AnswerRow[]) =>
-    socraticPressure({ sessionId: 's1', studentId: 'student-alex', lectureId: DEMO_LECTURE_ID, mode: 'socratic', currentNodeId: NODE, recentAnswers: answers, turnsOnCurrentNode: 1, roadmap })
-
-  it('eases off when the student struggles, advances when the node is done', () => {
-    expect(pressure([])).toBeNull()
-    expect(pressure([wrongOnFg1(), row({ source: 'followup' }, false)])?.level).toBe('ease_off')
+  it('the pressure policy stays silent: its input is a session slice, so the directive lives in <socratic_node>', () => {
     const allRight = [rightOnFg1(), row({ source: 'foundational', questionId: 'fg-2' }, true), row({ source: 'foundational', questionId: 'fg-3' }, true)]
-    expect(pressure(allRight)?.level).toBe('ready_to_advance')
-    expect(pressure(allRight.slice(0, 2))?.level).not.toBe('ready_to_advance')
-    expect(socraticPressure({} as never)).toBeNull()
+    expect(socraticPressure({ sessionId: 's1', studentId: 'student-alex', lectureId: DEMO_LECTURE_ID, mode: 'socratic', currentNodeId: NODE, recentAnswers: allRight, turnsOnCurrentNode: 1, roadmap })).toBeNull()
+  })
+
+  it('the directive eases off when the student struggles and moves on when the node is done', () => {
+    const d = (answers: AnswerRow[]) => socraticDirective(socraticNodeState(lesson, answers))
+    expect(d([])).toMatch(/^Directive: start/)
+    expect(d([wrongOnFg1(), row({ source: 'followup' }, false)])).toMatch(/^Directive: ease off/)
+    const allRight = [rightOnFg1(), row({ source: 'foundational', questionId: 'fg-2' }, true), row({ source: 'foundational', questionId: 'fg-3' }, true)]
+    expect(d(allRight)).toMatch(/^Directive: move on/)
+    expect(d(allRight.slice(0, 2))).not.toMatch(/move on/)
+    // follow-ups spent on the LAST foundational question: move on instead of easing off forever
+    const spent = [rightOnFg1(), row({ source: 'foundational', questionId: 'fg-2' }, true), row({ source: 'foundational', questionId: 'fg-3' }, false), ...[1, 2, 3].map(() => row({ source: 'followup' }, false))]
+    expect(d(spent)).toMatch(/^Directive: move on\. The follow-ups/)
   })
 
   it('<socratic_node> names the next question, the misconceptions and the target', async () => {
@@ -262,5 +289,6 @@ describe('state, pressure and context', () => {
     expect(block.text).toContain('fx-plus-h-adds')
     expect(block.text).toContain('the student holds fx-plus-h-adds')
     expect(block.text).toMatch(/Target difficulty for a follow-up: \d+ of 10/)
+    expect(block.text).toMatch(/Directive: /)
   })
 })
