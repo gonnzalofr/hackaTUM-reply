@@ -1,7 +1,7 @@
 /**
  * Example lesson plan (DRAFT, to tailor): precalculus foundations for the calculus lecture
  * "The definite integral as area under a curve (Riemann sums)".
- * OWNER: Socratic mode (role to be assigned, see PR #27). Server-only: holds answer keys and corrections.
+ * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md). Server-only: holds answer keys and corrections.
  *
  * Three prerequisites, all meeting in the lecture's first formula Σ f(xᵢ)Δx:
  *   1. Area of basic shapes   2. Sigma notation   3. Partitions (Δx and sample points)
@@ -11,9 +11,9 @@
 import type { Mcq } from '../followup'
 import type { LecturePlan, PrerequisiteLesson } from '../lesson'
 
-const mcq = (q: Omit<Mcq, 'targetMisconceptionId' | 'intendedDifficulty'> & Partial<Mcq>): Mcq => ({
+/** Professor questions are neutral (no target misconception); difficulty is on the 1–10 scale. */
+const mcq = (q: Omit<Mcq, 'targetMisconceptionId'> & Partial<Mcq>): Mcq => ({
   targetMisconceptionId: null,
-  intendedDifficulty: 2,
   ...q,
 })
 
@@ -40,6 +40,7 @@ const area: PrerequisiteLesson = {
     mcq({
       id: 'area-1',
       conceptId: 'area-basic-shapes',
+      intendedDifficulty: 4,
       stem: 'What is the area of the region under y = x + 1, above the x-axis, between x = 0 and x = 2?',
       options: [
         { id: 'A', text: '4', correct: true, misconceptionId: null },
@@ -51,6 +52,7 @@ const area: PrerequisiteLesson = {
     mcq({
       id: 'area-2',
       conceptId: 'area-basic-shapes',
+      intendedDifficulty: 4,
       stem: 'What is the area of the region under y = 6 − 2x, above the x-axis, between x = 0 and x = 3?',
       options: [
         { id: 'A', text: '18', correct: false, misconceptionId: 'area-forgets-half', whyWrong: '18 = 3 × 6 is the whole rectangle; the triangle is half of it.' },
@@ -62,6 +64,7 @@ const area: PrerequisiteLesson = {
     mcq({
       id: 'area-3',
       conceptId: 'area-basic-shapes',
+      intendedDifficulty: 4,
       stem: 'What is the area of the region under y = x + 2, above the x-axis, between x = 1 and x = 3?',
       options: [
         { id: 'A', text: '10', correct: false, misconceptionId: 'area-endpoint-height', whyWrong: '10 = 2 × 5 uses only the height at x = 3.' },
@@ -101,6 +104,7 @@ const sigma: PrerequisiteLesson = {
     mcq({
       id: 'sigma-1',
       conceptId: 'sigma-notation',
+      intendedDifficulty: 4,
       stem: 'What is Σ (2i + 1) for i = 1 to 4?',
       options: [
         { id: 'A', text: '21', correct: false, misconceptionId: 'sigma-constant-once', whyWrong: '21 = 2·(1+2+3+4) + 1 adds the +1 only once; it is added in each of the 4 terms.' },
@@ -112,6 +116,7 @@ const sigma: PrerequisiteLesson = {
     mcq({
       id: 'sigma-2',
       conceptId: 'sigma-notation',
+      intendedDifficulty: 3,
       stem: 'What is Σ 5 for i = 3 to 6?',
       options: [
         { id: 'A', text: '20', correct: true, misconceptionId: null },
@@ -123,6 +128,7 @@ const sigma: PrerequisiteLesson = {
     mcq({
       id: 'sigma-3',
       conceptId: 'sigma-notation',
+      intendedDifficulty: 5,
       stem: 'If Σ aᵢ for i = 1 to 3 equals 6, what is Σ (aᵢ + 2) for i = 1 to 3?',
       options: [
         { id: 'A', text: '8', correct: false, misconceptionId: 'sigma-constant-once', whyWrong: 'The +2 appears in each of the 3 terms, so it contributes 3·2, not 2.' },
@@ -162,6 +168,7 @@ const partitions: PrerequisiteLesson = {
     mcq({
       id: 'partition-1',
       conceptId: 'partitions',
+      intendedDifficulty: 4,
       stem: 'Split [2, 10] into 4 equal subintervals. What are their width Δx and the right endpoint x₃ of the third one?',
       options: [
         { id: 'A', text: 'Δx = 8/3, x₃ = 10', correct: false, misconceptionId: 'partition-n-minus-1', whyWrong: '8/3 divides by 3 = n − 1; 4 pieces means dividing the length 8 by 4.' },
@@ -173,6 +180,7 @@ const partitions: PrerequisiteLesson = {
     mcq({
       id: 'partition-2',
       conceptId: 'partitions',
+      intendedDifficulty: 4,
       stem: 'Split [0, 3] into 6 equal subintervals. What is the right endpoint of the 4th subinterval?',
       options: [
         { id: 'A', text: '2.4', correct: false, misconceptionId: 'partition-n-minus-1', whyWrong: '2.4 uses Δx = 3/5; 6 pieces means Δx = 3/6 = 0.5.' },
@@ -184,6 +192,7 @@ const partitions: PrerequisiteLesson = {
     mcq({
       id: 'partition-3',
       conceptId: 'partitions',
+      intendedDifficulty: 4,
       stem: 'Split [1, 5] into 8 equal subintervals. What are Δx and the right endpoint x₁ of the first subinterval?',
       options: [
         { id: 'A', text: 'Δx = 0.5, x₁ = 1.5', correct: true, misconceptionId: null },
