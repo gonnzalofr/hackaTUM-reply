@@ -17,7 +17,7 @@ pnpm install
 cp .env.example .env    # DEMO_MODE=true by default: no AWS needed
 pnpm dev                # http://localhost:5173
 ```
-Live AI: set `DEMO_MODE=false` and provide AWS credentials with Bedrock access. Note: the prototype's live path still calls the denied Mantle endpoint with `anthropic.claude-opus-5-5` (`server/llm.ts:21`, `server/env.ts:24`, `.env.example`), so on Reply's account it always falls back to the offline grader; the switch to `AnthropicBedrock` + Haiku 5.5 happens in the Phase 0 skeleton PR.
+Live AI: set `DEMO_MODE=false` and provide AWS credentials with Bedrock Runtime access. Both Teach Kai grading and Socratic AI use `AnthropicBedrock` with the EU Haiku 5.5 inference profile configured by `BEDROCK_MODEL`.
 
 ## Run Vitruvian locally (after Phase 0)
 ```bash

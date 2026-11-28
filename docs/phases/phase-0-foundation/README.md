@@ -43,4 +43,4 @@ Decisions that shaped this phase (hosting, database, mode folders, persona hooks
 - **Tool round trip with streaming on Haiku 5.5:** the tool call arrives in 2.8 s in total (first event 2.5 s); the answer after the tool result takes 1.6 s. `output_config.effort` is accepted.
 
 ### Decided (18:00): Claude Haiku 5.5
-The model is `eu.anthropic.claude-haiku-5-5` through the `AnthropicBedrock` client on `bedrock-runtime`, for every call: the only Claude model the event account allows ([`../../decisions.md`](../../decisions.md), 18:00). Pin it as `BEDROCK_MODEL` in `.env.example` and switch `server/llm.ts` to `AnthropicBedrock` in the skeleton PR.
+The model is `eu.anthropic.claude-haiku-5-5` through the `AnthropicBedrock` client on `bedrock-runtime`, for every call: the only Claude model the event account allows ([`../../decisions.md`](../../decisions.md), 18:00). `.env.example` and `server/llm.ts` now use `BEDROCK_MODEL` and `AnthropicBedrock` on `main`.
