@@ -2,7 +2,7 @@
 
 This cookbook defines **when**, **how**, and **in what order** a student (or the Vitruvian Agent Harness) should use the pre-rendered animations (made with Manim Community, in a 3Blue1Brown-inspired style) and interactive browser labs across TU/e Year 1 Q1 (**`2WBB0` Calculus Variant 2**) and Year 1 Q2 (**`5EZA0` Math 1 · Linear Algebra**).
 
-All IDs, chapter timestamps, and interactive lab keys below match [`public/visuals/manifest.json`](../public/visuals/manifest.json) and are mirrored programmatically in [`src/visuals/cookbook.ts`](../src/visuals/cookbook.ts) (verified by `tests/visuals.test.ts`).
+All IDs, chapter timestamps, and interactive lab keys below match [`public/visuals/manifest.json`](../../../public/visuals/manifest.json) and are mirrored programmatically in [`src/visuals/cookbook.ts`](../../../src/visuals/cookbook.ts) (verified by `tests/visuals.test.ts`).
 
 ---
 
@@ -34,7 +34,7 @@ Whether driven by a student manually or orchestrated by the **Agent Harness** (`
 
 ### Recipe A — Before `2WBB0` Lecture 1: Functions, Trig & Complex Numbers (C1 / C14)
 - **Prerequisite chain:** None (entry point).
-- **Resource:** `precalc-unit-circle-euler` ([Manim clip](../public/visuals/clips/precalc-unit-circle-euler.mp4) · `unit-circle` lab)
+- **Resource:** `precalc-unit-circle-euler` ([Manim clip](../../../public/visuals/clips/precalc-unit-circle-euler.mp4) · `unit-circle` lab)
 - **Session flow (~4 min):**
   1. **Watch (`0:00` → `0:18`):** Full clip from circular projections to Euler's rotation.
   2. **Experiment (`interactive`):** Click preset **`π/2 (×i)`**, then **`π (e^{iπ}=-1)`**, then sweep modulus $r$. Verify that changing $\theta$ rotates while changing $r$ only scales.
@@ -42,7 +42,7 @@ Whether driven by a student manually or orchestrated by the **Agent Harness** (`
 
 ### Recipe B — Before `2WBB0` Lecture 3: Limits & Differentiation (C2 / C3)
 - **Prerequisite chain:** `precalc-unit-circle-euler` → `calc-derivative-tangent`.
-- **Resource:** `calc-derivative-tangent` ([Manim clip](../public/visuals/clips/calc-derivative-tangent.mp4) · `derivative` lab)
+- **Resource:** `calc-derivative-tangent` ([Manim clip](../../../public/visuals/clips/calc-derivative-tangent.mp4) · `derivative` lab)
 - **Session flow (~5 min):**
   1. **Watch (`0:00` → `0:10`):** Secant slope collapsing into tangent as $h \to 0$.
   2. **Experiment (`interactive`):** Keep $x_0 = 0.75$ and drag $h$ from `1.2` down to `0.002` watching `|error|` vanish. Then enable **Show $f'(x)$** and slide $x_0$ to a peak/valley where the tangent goes flat ($f'(x_0) = 0$).
@@ -51,7 +51,7 @@ Whether driven by a student manually or orchestrated by the **Agent Harness** (`
 
 ### Recipe C — Before `2WBB0` Lecture 6: Integration & Fundamental Theorem (C5)
 - **Prerequisite chain:** `calc-derivative-tangent` → `calc-riemann-ftc`.
-- **Resource:** `calc-riemann-ftc` ([Manim clip](../public/visuals/clips/calc-riemann-ftc.mp4) · `riemann` lab)
+- **Resource:** `calc-riemann-ftc` ([Manim clip](../../../public/visuals/clips/calc-riemann-ftc.mp4) · `riemann` lab)
 - **Session flow (~5 min):**
   1. **Watch (`0:00` → `0:09`):** Midpoint rectangles refining $n = 4 \to 8 \to 16 \to 40 \to \int_a^b f(t)\,dt$.
   2. **Experiment (`interactive`):** Compare **Left**, **Mid**, and **Right** rules at $n = 6$, then drag $n \to 60$. Next, slowly drag the upper bound **$b$** while watching the bottom violet curve $F(x)$ climb steepest where $f(t)$ is tallest.
@@ -60,7 +60,7 @@ Whether driven by a student manually or orchestrated by the **Agent Harness** (`
 
 ### Recipe D — Multivariable & Vector Geometry Bridge (`2WBB0 → 5EZA0 / 5EZB0`)
 - **Prerequisite chain:** `calc-derivative-tangent` → `calc-3d-gradient-surface`.
-- **Resource:** `calc-3d-gradient-surface` ([3D Manim clip](../public/visuals/clips/calc-3d-gradient-surface.mp4) · `surface-3d` lab)
+- **Resource:** `calc-3d-gradient-surface` ([3D Manim clip](../../../public/visuals/clips/calc-3d-gradient-surface.mp4) · `surface-3d` lab)
 - **Session flow (~5 min):**
   1. **Watch (`0:00` → `0:16`):** Full 3D orbit showing slice curves, tangent plane, and floor gradient $\nabla f$.
   2. **Experiment (`interactive`):** Drag to orbit and scroll to zoom the 3D surface (or toggle **Auto-orbit**). Switch to **Hyperbolic saddle** or **Custom $f(x, y)$** to enter any safe 2-variable expression, move $(x_0, y_0)$ near $(0, 0)$, and watch $\partial f/\partial x$ and $\partial f/\partial y$ change while $\nabla f$ flips direction.
@@ -68,7 +68,7 @@ Whether driven by a student manually or orchestrated by the **Agent Harness** (`
 
 ### Recipe E0 — Before `5EZA0` Lecture 1: 3D Linear Systems & Intersecting Planes (Math 1)
 - **Prerequisite chain:** `linalg-matrix-transform` → `linalg-3d-planes`.
-- **Resource:** `linalg-3d-planes` ([3D Manim clip](../public/visuals/clips/linalg-3d-planes.mp4) · `planes-3d` lab)
+- **Resource:** `linalg-3d-planes` ([3D Manim clip](../../../public/visuals/clips/linalg-3d-planes.mp4) · `planes-3d` lab)
 - **Session flow (~5 min):**
   1. **Watch (`0:00` → `0:13`):** Two planes intersect in a 1D line, a third independent plane locks down unique $\mathbf{x}^*$, then a parallel plane destroys the intersection.
   2. **Experiment (`interactive`):** Drag to orbit and scroll to zoom the 3 translucent planes. Toggle **Unique point**, **Line ($\infty$ solutions)**, **Parallel (no solution)**, and **Triangular prism**, and slide $b_1, b_2, b_3$ while watching $\det(A)$, $\operatorname{rank}(A)$, and $\operatorname{rank}([A\mid b])$ update live.
@@ -76,7 +76,7 @@ Whether driven by a student manually or orchestrated by the **Agent Harness** (`
 
 ### Recipe E — Before `5EZA0` Lecture 2: Matrix Algebra & Determinants (Math 1)
 - **Prerequisite chain:** `precalc-unit-circle-euler` → `linalg-matrix-transform`.
-- **Resource:** `linalg-matrix-transform` ([Manim clip](../public/visuals/clips/linalg-matrix-transform.mp4) · `matrix-2d` lab)
+- **Resource:** `linalg-matrix-transform` ([Manim clip](../../../public/visuals/clips/linalg-matrix-transform.mp4) · `matrix-2d` lab)
 - **Session flow (~5 min):**
   1. **Watch (`0:00` → `0:08`):** See columns of $A$ as landing spots of $\hat{\imath}, \hat{\jmath}$ and area scaling by $|\det(A)|$.
   2. **Experiment (`interactive`):** Click **Reflect (`det=-1`)** to see orientation flip, then **Singular (`det=0`)**, and scrub the morph slider $t$ from `0% → 100%` to watch 2D space crush into a 1D line.
@@ -85,7 +85,7 @@ Whether driven by a student manually or orchestrated by the **Agent Harness** (`
 
 ### Recipe F — Before `5EZA0` Lecture 5: Eigenvalues & Orthogonality (Math 1)
 - **Prerequisite chain:** `linalg-matrix-transform` → `linalg-eigen-and-projection`.
-- **Resource:** `linalg-eigen-and-projection` ([Manim clip](../public/visuals/clips/linalg-eigen-and-projection.mp4) · `eigen-proj` lab)
+- **Resource:** `linalg-eigen-and-projection` ([Manim clip](../../../public/visuals/clips/linalg-eigen-and-projection.mp4) · `eigen-proj` lab)
 - **Session flow (~6 min):**
   1. **Watch (`0:00` → `0:11`):** Contrast an off-axis vector with the two invariant eigenvector spans.
   2. **Experiment — Part 1 (`interactive`, Eigenvector Sweep):** Sweep $\theta$ until $\angle(\mathbf{v}, A\mathbf{v}) = 0^\circ$ lights up emerald at $45^\circ$ ($\lambda = 2.5$) and $135^\circ$ ($\lambda = 1.0$). Then switch to **Rotation $60^\circ$** and discover why no real angle ever aligns!
@@ -119,9 +119,9 @@ Use this table whenever a student gets stuck mid-session or reveals a misconcept
 
 Instead of asking the LLM to write raw Manim Python (slow, fragile LaTeX crashes, security risk), the agent picks **1 of 14 pre-tested parameterized templates** and swaps in only the student's numbers.
 
-- **Prototype Renderer CLI:** [`visuals/render_template.py`](../visuals/render_template.py) (standalone prototype CLI — **not yet wired to a `server/` route**; writes SHA-256 cached dev previews to git-ignored `public/visuals/generated/` and prints structured JSON + `computedMath` on stdout. Serving dynamic renders in production requires a follow-up `server/` route or S3 upload.)
-- **Strict Zod schemas (Bedrock `zodOutputFormat` ready):** [`src/visuals/templates.ts`](../src/visuals/templates.ts) (`VisualTemplateCallSchema`)
-- **Ready-to-use JSON examples:** [`visuals/examples/`](../visuals/examples/)
+- **Prototype Renderer CLI:** [`visuals/render_template.py`](../../../visuals/render_template.py) (standalone prototype CLI — **not yet wired to a `server/` route**; writes SHA-256 cached dev previews to git-ignored `public/visuals/generated/` and prints structured JSON + `computedMath` on stdout. Serving dynamic renders in production requires a follow-up `server/` route or S3 upload.)
+- **Strict Zod schemas (Bedrock `zodOutputFormat` ready):** [`src/visuals/templates.ts`](../../../src/visuals/templates.ts) (`VisualTemplateCallSchema`)
+- **Ready-to-use JSON examples:** [`visuals/examples/`](../../../visuals/examples/)
 
 ### Available Parameterized Templates (14 Templates)
 
@@ -146,23 +146,23 @@ Instead of asking the LLM to write raw Manim Python (slow, fragile LaTeX crashes
 
 | File | Scenario | Just swap… |
 |---|---|---|
-| [`2wbb0_c1_phasor_90deg.json`](../visuals/examples/2wbb0_c1_phasor_90deg.json) | Why multiplying by $i$ rotates $90^\circ$ | `thetaDeg`, `radius` |
-| [`2wbb0_c3_poly_tangent.json`](../visuals/examples/2wbb0_c3_poly_tangent.json) | Tangent to $0.5x^2 - x + 1$ at $x_0 = 2$ | `fn.coeffs` (or `kind:"expr"`), `x0` |
-| [`2wbb0_c3_taylor_sin.json`](../visuals/examples/2wbb0_c3_taylor_sin.json) | Taylor polynomials $T_1 \to T_7$ of $\sin(x)$ at $x_0=0$ | `targetFn`, `x0`, `orders` |
-| [`2wbb0_c5_riemann_parabola.json`](../visuals/examples/2wbb0_c5_riemann_parabola.json) | Left Riemann sum of $0.45x^2 + 0.5$ on $[0, 2.4]$ | `rule`, `a`, `b`, `nSteps` |
-| [`2wbb0_c6a_rc_circuit_ode.json`](../visuals/examples/2wbb0_c6a_rc_circuit_ode.json) | EE RC charging $y' = 0.85(3 - y)$, $y(0) = 0.2$ | `odeKind`, `k`, `target`, `y0` |
-| [`2wbb0_expr_rational_asymptote.json`](../visuals/examples/2wbb0_expr_rational_asymptote.json) | Arbitrary expr `(x^2 - 1)/(x - 0.5)` with asymptote + tangent + integral | `expr`, `tangentAt`, `shadeRange` |
-| [`2wbb0_3d_saddle_gradient.json`](../visuals/examples/2wbb0_3d_saddle_gradient.json) | 3D hyperbolic saddle tangent plane & $\nabla f$ | `surface`, `x0`, `y0` |
-| [`2wbb0_3d_expr_ripple.json`](../visuals/examples/2wbb0_3d_expr_ripple.json) | Arbitrary 3D surface `sin(1.4*x)*cos(1.4*y) + 1.2` | `expr`, `x0`, `y0` |
-| [`5eza0_linear_system_parallel.json`](../visuals/examples/5eza0_linear_system_parallel.json) | Inconsistent $2\times 2$ system = parallel lines | `matrix`, `rhs` |
-| [`5eza0_linear_system_3d_planes.json`](../visuals/examples/5eza0_linear_system_3d_planes.json) | 3D intersecting planes in $\mathbb{R}^3$ (`ThreeDScene`) | 3×3 `matrix`, `rhs` |
-| [`5eza0_shear_matrix.json`](../visuals/examples/5eza0_shear_matrix.json) | Shear $\begin{bmatrix}1&1.5\\0&1\end{bmatrix}$ preserves area ($\det=1$) | `matrix[0][1]` |
-| [`5eza0_singular_collapse.json`](../visuals/examples/5eza0_singular_collapse.json) | Singular $\begin{bmatrix}2&-1\\-2&1\end{bmatrix}$ collapses to rank 1 | `matrix` |
-| [`5eza0_symmetric_eigen.json`](../visuals/examples/5eza0_symmetric_eigen.json) | Symmetric $\begin{bmatrix}3&1\\1&3\end{bmatrix}$ ($\lambda = 4, 2$) | `matrix` |
-| [`5eza0_rotation_no_real_eigen.json`](../visuals/examples/5eza0_rotation_no_real_eigen.json) | $60^\circ$ rotation has no real eigenvectors | `matrix` |
-| [`5eza0_least_squares_projection.json`](../visuals/examples/5eza0_least_squares_projection.json) | Project $\mathbf{v}=(1,3)$ onto $\mathbf{u}=(2,1)$ | `u`, `v` |
-| [`ee_fourier_square_wave.json`](../visuals/examples/ee_fourier_square_wave.json) | Building a square wave from $N=1,3,7,15$ harmonics | `waveform`, `harmonics` |
-| [`ee_bode_rlc_resonance.json`](../visuals/examples/ee_bode_rlc_resonance.json) | 2nd-order RLC Bode magnitude/phase + $s$-plane poles | `order`, `wn`, `zeta`, `gain` |
+| [`2wbb0_c1_phasor_90deg.json`](../../../visuals/examples/2wbb0_c1_phasor_90deg.json) | Why multiplying by $i$ rotates $90^\circ$ | `thetaDeg`, `radius` |
+| [`2wbb0_c3_poly_tangent.json`](../../../visuals/examples/2wbb0_c3_poly_tangent.json) | Tangent to $0.5x^2 - x + 1$ at $x_0 = 2$ | `fn.coeffs` (or `kind:"expr"`), `x0` |
+| [`2wbb0_c3_taylor_sin.json`](../../../visuals/examples/2wbb0_c3_taylor_sin.json) | Taylor polynomials $T_1 \to T_7$ of $\sin(x)$ at $x_0=0$ | `targetFn`, `x0`, `orders` |
+| [`2wbb0_c5_riemann_parabola.json`](../../../visuals/examples/2wbb0_c5_riemann_parabola.json) | Left Riemann sum of $0.45x^2 + 0.5$ on $[0, 2.4]$ | `rule`, `a`, `b`, `nSteps` |
+| [`2wbb0_c6a_rc_circuit_ode.json`](../../../visuals/examples/2wbb0_c6a_rc_circuit_ode.json) | EE RC charging $y' = 0.85(3 - y)$, $y(0) = 0.2$ | `odeKind`, `k`, `target`, `y0` |
+| [`2wbb0_expr_rational_asymptote.json`](../../../visuals/examples/2wbb0_expr_rational_asymptote.json) | Arbitrary expr `(x^2 - 1)/(x - 0.5)` with asymptote + tangent + integral | `expr`, `tangentAt`, `shadeRange` |
+| [`2wbb0_3d_saddle_gradient.json`](../../../visuals/examples/2wbb0_3d_saddle_gradient.json) | 3D hyperbolic saddle tangent plane & $\nabla f$ | `surface`, `x0`, `y0` |
+| [`2wbb0_3d_expr_ripple.json`](../../../visuals/examples/2wbb0_3d_expr_ripple.json) | Arbitrary 3D surface `sin(1.4*x)*cos(1.4*y) + 1.2` | `expr`, `x0`, `y0` |
+| [`5eza0_linear_system_parallel.json`](../../../visuals/examples/5eza0_linear_system_parallel.json) | Inconsistent $2\times 2$ system = parallel lines | `matrix`, `rhs` |
+| [`5eza0_linear_system_3d_planes.json`](../../../visuals/examples/5eza0_linear_system_3d_planes.json) | 3D intersecting planes in $\mathbb{R}^3$ (`ThreeDScene`) | 3×3 `matrix`, `rhs` |
+| [`5eza0_shear_matrix.json`](../../../visuals/examples/5eza0_shear_matrix.json) | Shear $\begin{bmatrix}1&1.5\\0&1\end{bmatrix}$ preserves area ($\det=1$) | `matrix[0][1]` |
+| [`5eza0_singular_collapse.json`](../../../visuals/examples/5eza0_singular_collapse.json) | Singular $\begin{bmatrix}2&-1\\-2&1\end{bmatrix}$ collapses to rank 1 | `matrix` |
+| [`5eza0_symmetric_eigen.json`](../../../visuals/examples/5eza0_symmetric_eigen.json) | Symmetric $\begin{bmatrix}3&1\\1&3\end{bmatrix}$ ($\lambda = 4, 2$) | `matrix` |
+| [`5eza0_rotation_no_real_eigen.json`](../../../visuals/examples/5eza0_rotation_no_real_eigen.json) | $60^\circ$ rotation has no real eigenvectors | `matrix` |
+| [`5eza0_least_squares_projection.json`](../../../visuals/examples/5eza0_least_squares_projection.json) | Project $\mathbf{v}=(1,3)$ onto $\mathbf{u}=(2,1)$ | `u`, `v` |
+| [`ee_fourier_square_wave.json`](../../../visuals/examples/ee_fourier_square_wave.json) | Building a square wave from $N=1,3,7,15$ harmonics | `waveform`, `harmonics` |
+| [`ee_bode_rlc_resonance.json`](../../../visuals/examples/ee_bode_rlc_resonance.json) | 2nd-order RLC Bode magnitude/phase + $s$-plane poles | `order`, `wn`, `zeta`, `gain` |
 
 ```bash
 # Fast single-frame PNG (~2-3s, great for mid-chat explanations):

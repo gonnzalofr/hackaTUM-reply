@@ -1,8 +1,14 @@
 # Decision log
 
-Newest first. One entry per decision: what, why, and who decided. Open questions are at the bottom until they are decided.
+Append-only, newest first. One line of what, one line of why. A new decision goes at the top; a changed decision gets a new entry, never an edit. Entries that stopped holding after the pivot sit in the "Superseded" section at the end. Ids like (S19) are the item numbers in the Saturday tracker, [`discuss/2026-11-28-direction.md`](discuss/2026-11-28-direction.md), and are only a lookup aid. What is true now, by topic, is in [`product/`](product/).
 
-## 2026-11-28: Socratic mode, multiple-choice follow-ups with guardrails in code (proposed in PR #27)
+## 2026-11-28 18:00
+- **Model: Claude Haiku 5.5 (`eu.anthropic.claude-haiku-5-5`) through `AnthropicBedrock` on `bedrock-runtime`, for every call.** Why: it is the only Claude model the event's Bedrock account allows (no Sonnet option); replaces "Sonnet for every call" (16:10, 16:55).
+- **Practice follows LearnHarness's practice mode** (`pose_exam_problem`, `conclude_problem`, hint ladder, practice doctrine prompts, on the teacher's uploaded past exams and exercises), not the Teach Kai engine. Why: the collaborator's call; it is the mode LearnHarness already does well. Jaime's rewrite of the Practice docs landed in #26 (issue [`gonnzalofr/hackaTUM-reply#23`](https://github.com/gonnzalofr/hackaTUM-reply/issues/23), mirrored from collab issue #12).
+
+## 2026-11-28 17:58 (upstream, #27): Socratic mode, multiple-choice follow-ups with guardrails in code
+
+Proposed in PR #27; not yet adopted as the design of the Socratic mode (open question in [`agent-harness/socratic/`](agent-harness/socratic/README.md)).
 
 - **The Socratic element lives in multiple-choice design.** Every wrong option maps to a known misconception; a generated follow-up attacks the one the student picked. Professor-approved foundational questions (anchor + twins) are the same for every student, which makes a class-level wrong-answer report possible. Module: `server/socratic/`, separate from the Teach Kai engine.
 - **Code decides, AI only scores, judges, solves blind and phrases.** Each generated follow-up passes structure, student-fit, repeat and digression checks in code, then an AI judge (knows the student) and a blind solver (no answer key) in parallel. At most 2 regenerations, then the first unused professor question, then "explain and move on". AI failures fail closed.
@@ -11,13 +17,13 @@ Newest first. One entry per decision: what, why, and who decided. Open questions
 - **Model:** Claude Haiku 5.5 (`eu.anthropic.claude-haiku-5-5`, `AnthropicBedrock`, `SOCRATIC_MODEL`), as for the Practice mode.
 - **Preliminary thresholds and open questions:** `docs/socratic-to-revise.md`. Owner role still to be assigned.
 
-## 2026-11-28: Visual + Interactive pre-lecture studio (Gonzalo)
+## 2026-11-28 17:41 (upstream, Gonzalo): Visual + Interactive pre-lecture studio
 
-- **Added the Visual + Interactive track** (`visuals/`, `public/visuals/`, `src/visuals/`, `docs/visual-cookbook.md`): 7 pre-rendered Manim Community clips (3Blue1Brown-inspired style, Computer Modern typography) paired with 7 interactive 2D/3D browser labs (including step-by-step component isolation and 3D rotation) and a headless prototype CLI (`visuals/render_template.py`) for 14 parameterized templates.
+- **Added the Visual + Interactive track** (`visuals/`, `public/visuals/`, `src/visuals/`, `docs/agent-harness/visual/cookbook.md`): 7 pre-rendered Manim Community clips (3Blue1Brown-inspired style, Computer Modern typography) paired with 7 interactive 2D/3D browser labs (including step-by-step component isolation and 3D rotation) and a headless prototype CLI (`visuals/render_template.py`) for 14 parameterized templates.
 - **Default `/` tab stays `Teach Kai (Socratic)`** so the pinned demo journey remains the landing view; `#visuals` (or the header tab toggle) switches to the Pre-Lecture Visual Studio with browser back/forward support.
 - **Dynamic template rendering stays CLI-only for now:** `visuals/render_template.py` writes to `public/visuals/generated/` for local preview and is not yet wired to `server/`; serving dynamic renders in production is a follow-up once hosting/S3 lands.
 
-## 2026-11-28: Practice follows LearnHarness (decided by a collaborator)
+## 2026-11-28 17:36 (upstream, a collaborator): Practice follows LearnHarness
 
 - **Practice is the `practice` mode of the single tutor agent** (`server/agent/modes/practice/`), following LearnHarness's practice mode, not the Teach Kai engine (`server/assess.ts` guardrails, keyword grader, `selectNext`). Source: [issue #23](https://github.com/gonnzalofr/hackaTUM-reply/issues/23). Spec: [`docs/agent-harness/practice/README.md`](agent-harness/practice/README.md).
 - **Content:** the teacher's uploaded past exams and exercises; questions are taken from the PDF, never generated. **Method:** `pose_exam_problem` / `conclude_problem`, one active problem, the hint ladder, the LearnHarness practice doctrine adapted.
@@ -25,45 +31,123 @@ Newest first. One entry per decision: what, why, and who decided. Open questions
 - **Demo:** one real pre-calculus past exam, pre-seeded.
 - **Clarified by the Practice owner:** photo of handwritten work is in scope as an optional input; the model always commits its own solution, and an uploaded teacher solution wins; the hand-over to the visual and Socratic modes belongs to those modes. Still open: six hint rungs or three; Practice raising `flag_struggle` as its hand-over signal is **proposed**, pending the core loop's choice (it is still an open question there).
 
-## 2026-11-28: name is Vitruvian (decided by Gonzalo)
+## 2026-11-28 17:30
+- **Bedrock probe: Mantle is denied for the team, and on `bedrock-runtime` only `eu.anthropic.claude-haiku-5-5` works** (Sonnet 5.5, Opus 5.5, Sonnet 4.6/4.5 and Haiku 4.5 are explicitly denied by the event policy). Why it matters: "Sonnet for every call" cannot be met on Reply's account. **Model and client: OPEN, the collaborator to decide**; interim: `AnthropicBedrock` + Haiku 5.5. Detail: [phase 0](phases/phase-0-foundation/README.md).
+- **Gonzalo owns visual** (S51, 16:10: "Gonzalo on visuals"). Why: confirms the 15:50 "to confirm".
 
-- **The app is called "Vitruvian"**, matching the project registered on the hackathon platform. This reverts the Socrates rename from PR #10 (and covers what collab PR #6 tried to do). The learner progress key is `vitruvian:learner:v2`; `load()` falls back to `socrates:learner:v2` so progress saved under the Socrates name isn't lost. Teach Kai stays the concept; Kai stays the classmate's name.
+## 2026-11-28 17:20 (upstream, Gonzalo)
+- **The app is called Vitruvian, matching the project registered on the hackathon platform** (Gonzalo; hackaTUM-reply #21). The prototype's progress key is `vitruvian:learner:v2`, falling back to `socrates:learner:v2`.
 
-## 2026-11-28: student knowledge graph (groundwork)
+## 2026-11-28 17:05
+- **The knowledge base is owned by the collaborator, with Claude** (S54; not Gonzalo or Jaime). Why: the collaborator's call.
+- **The app's name stays Vitruvian** (Bart's rename to Socrates reverted). Why: owner's decision.
 
-- **Model the learner as a two-layer Student Knowledge Graph (`PublicKnowledgeGraph` + derived `StudentKnowledgeGraph`) backed by `GET /api/graph`.** Why: flat topic averages and last-round-only `misconceptionIds` lose per-claim reasoning granularity, forget unresolved misconceptions across rounds, and cannot diagnose missing prerequisites. Deriving the student overlay purely from `LearnerState.attempts` keeps `localStorage` small and avoids sync drift.
-- **Structure:** 4 node kinds (`concept` with 2-level `topic` → `subconcept`, `claim`, `misconception`, `question`) and 7 typed edges (`part_of`, `prerequisite_of`, `contradicts`, `assesses`, `plants`, `detects`, `targets`). Question-binding edges and primary contradictions are auto-derived from `src/mocks/questions.ts`. `AttemptRecord` gains optional `claimOutcomes`, `plantedBelief.finalStatus`, and `finalMisconceptionIds` (preserving backward compatibility with existing attempts and `POST /api/assess`).
-- **Leak boundary:** `src/mocks/graph.ts` is server-only like `src/mocks/questions.ts`. `PublicKnowledgeGraph` omits all `KeyClaim.text`, `Misconception.text`, `Misconception.correction`, probes, and keywords so hidden ("detects") misconception traps are never exposed in the network tab.
-- **Scope:** Proposed in PR #18 (`knowledge-graph`) as groundwork; `App.tsx` still uses `selectNext` until wired in via the follow-up task in `TASKS.md`.
+## 2026-11-28 17:02 (upstream, Gonzalo)
+- **Student knowledge graph groundwork on the Teach Kai prototype** (hackaTUM-reply #18): a two-layer graph (`PublicKnowledgeGraph` + derived `StudentKnowledgeGraph`) behind `GET /api/graph`, 4 node kinds and 7 typed edges, GAD domain graph in `src/mocks/graph.ts` (server-only). Why: per-claim granularity, remembered misconceptions, prerequisite diagnosis. How it carries into Vitruvian's knowledge base (owned by the collaborator since 17:05; pre-calculus, concept notes in Postgres) is open.
 
-## 2026-11-28: renamed to Socrates (superseded)
+## 2026-11-28 16:55
+- **Hosting: one EC2 t3.medium, Docker Compose (Caddy, app, Postgres 16), HTTPS on sslip.io** (S53). Why: valid TLS without buying a domain, dev and prod identical, no RDS or VPC time sink.
+- **Postgres on the same EC2 through Drizzle** (S53). Why: multi-user app plus a concurrent persona swarm; relational domain; row locks enforce one running turn per session.
+- **Concept notes live as markdown in Postgres, with `.md` export** (S53; replaces files as the store from S14/S15). Why: one source of truth, unique slugs enforced by the database, notes stay markdown for the model.
+- **The session stores its mode; a marker message is added on a switch** (S53). Why: students switch modes both ways, so the mode cannot be inferred from the transcript as LearnHarness does.
+- **Mode folders, contracts split per mode, `pnpm mode:repl`** (S53). Why: four people work in parallel without editing each other's files; a single contracts file is the main merge-conflict source.
+- **Live Bedrock in the app; a scripted fake model only in unit tests; `pnpm test:live` for a live smoke check** (S53; refines the no-canned-replies rule). Why: CI must be fast and deterministic and must be able to test guards that a live model will not trigger on demand.
+- **Four persona-test hooks are built now** (S53). Why: the simulated-student sweep then takes under an hour on Sunday.
+- **Scope cuts:** one-click role switch instead of login; no knowledge-graph dedup or deep zoom; no Manim, no animated mascot, no label-overlap checker; 6 core visual components; seed one pre-calculus course (S53, consultation §8). Why: the full list is a three-week build for 17 hours.
+- **Sonnet for every call; Haiku only for a chore proven slow** (S53). Why: the collaborator's rule (S46); Gemini's wish for Haiku on side calls stays conditional on measurement.
+- **Deadline pings are a static "lecture in N h" badge: assumed, the collaborator to confirm** (S53; the collaborator asked for pings in S34). Why: pings add infrastructure for no demo value.
+- **AWS: team account, region `eu-west-1`** (S53). Why: the event's accounts only work there. Programmatic keys are still needed; the console password does not work for the SDK.
+
+## 2026-11-28 16:10
+- **Plan before building: no skeleton until structure, hosting and agents are planned** (S43). Why: the skeleton had started before those were discussed.
+- **One server, everything hosted by us** (S44). Why: it is a web app and a hackathon requirement.
+- **One cloud agent, steered by prompts per mode, LearnHarness's way** (S45); a phase "core agent loop and tools" sets it up and mode owners add tools with SOPs. Why: separate specialised agents would multiply what can break.
+- **Sonnet by default for every call** (S46). Why: no reason recorded beyond the collaborator's call.
+- **Roadmap in two steps:** a simple roadmap the AI and the lecturer agree, then a student-dependent one (S47). Why: keep it simple and close to LearnHarness.
+- **No canned AI replies during development; real Bedrock** (S48; replaces the old `DEMO_MODE`). Why: real behaviour is what we ship.
+- **A test framework of many Haiku agents with different student profiles runs after development** (S49). Why: finds errors, visuals included, that four people will not find by hand.
+- **Modular design so parts are built and tested without breaking others** (S50). Why: parallel and sequential work, speed and simplicity.
+- **Docs: few general docs; one folder per part and one subfolder per item** (S52). Why: every decision must reach the agents that read the repo.
+
+## 2026-11-28 15:50
+- **Owners:** the collaborator: design system, AWS hosting and deploy, core loop, pre-lecture roadmap; Gonzalo visual and interactive (to confirm); Bart Socratic, marketing lead, app structure, decision making, problem and pain; Jaime practice and demo video; knowledge base was Gonzalo (to confirm, Jaime also working on it; moved to the collaborator later, see the top entry). Unassigned: teacher platform, student app, roadmap co-design UI, mascot. Why: the collaborator's call on the whiteboard split.
+
+## 2026-11-28 15:40
+- **Bart and Tomé are the same person; the team is four** (S41). Why: hack.tum.de allows 2 to 4 members.
+- **Two synced repos:** the collaborator works in `hackaTUM-reply-collab`, Bart and Jaime in `gonnzalofr/hackaTUM-reply` (S42). Why: an outside collaborator must not appear as a contributor, so a bot opens the PRs.
+
+## 2026-11-28 15:30
+- **Web app hosted on AWS; Vite + React + TypeScript with Hono, Zod, pnpm** (S32; replaces Electron-only). Why: hosting on AWS is a hackathon requirement.
+- **PR-only workflow with CI rules; teammates new to GitHub are guided** (S33). Why: clean merges across four people.
+- **Teacher platform:** create course, upload per lecture, set dates, AI-drafted roadmap the teacher edits and approves, readiness overview; several courses per teacher; the teacher must fully agree the roadmap every student gets (S34). Why: the teacher owns what students prepare.
+- **Pre-lecture roadmaps are per lecture and independent, no chain** (S35). Why: each covers its lecture's concepts plus the intuition a student may lack.
+- **Concept links to sources stay minimal and non-intrusive** (S36). Why: exactness across input types is hard to control.
+- **The student chooses the explanation mode;** visual introduces, Socratic fills the gaps (S37). Why: the collaborator's model of the learning flow.
+
+## 2026-11-28 14:55 (pivot)
+- **Product for universities, used by individual teachers; focus on pre-lecture preparation and practice towards exams** (S21). Why: Reply's table liked it; it stays close to what LearnHarness already does.
+- **Teacher portal: the teacher uploads all content and sets lecture deadlines; students no longer upload** (S22; supersedes S7). Why: the teacher defines what the lecture needs.
+- **The student starts from the teacher's high-level roadmap; it adapts to neighbouring concepts when the tutor sees the student cannot follow** (S23). Why: students skip the obvious and finish in a few steps.
+- **Goal: be prepared for the lecture and understand it intuitively; understanding is the core** (S24).
+- **Visuals are core: Manim-style simulation and video structure inspired by 3Blue1Brown, built from base components, with a library per course** (S25). Why: speed, and control of look and quality through a standard agents follow.
+- **Demo course: pre-calculus introduction before a first calculus lecture** (S26). Why: easy for judges to follow and graphical.
+- **The agent harness is the hardest part; models come through Reply's credentials** (S27).
+- **The collaborator and Claude build the skeleton before the teammates start** (S28). Why: the parts are then built in parallel and in sequence on one base.
+- **Docs per part, work in phases and lanes, a roles file to tag owners on issues** (S29).
+- **Later, not MVP:** a free mode where students upload their own content and connect subjects (S31).
+
+## 2026-11-28 14:31 (meeting notes, Spanish; the collaborator's chat statements win on conflict)
+- **Socratic sessions have no time limit;** the only limit is not re-reviewing what a student already masters. A student who knows answers about 3 questions and is done; the student can ask for a higher or lower level.
+- **Design: Linear.app reference, futuristic, minimal, spacious, dark and light; the generic cream colour is rejected.** Why: models without a reference produce generic designs. Mascot later; three dots while thinking.
+- **Demo entry: one start page with a Teacher and a Student button, no credentials.**
+- **Teacher marks key concepts to prioritise;** the AI suggests a structure that is later expanded into smaller concepts per student.
+- **Demo and video use precomputed, practised examples in a folder.** Marketing follows the product: design and development first, then demo and video, then pitch.
+
+## 2026-11-28 13:05
+- **Fully open source, AGPL-3.0** (S13). Why: copying LearnHarness prompts makes our app a derivative of AGPL code.
+- **Notes are concept-based, one concept per note, linked to container objects (lecture, chapter, course); no content repeated across notes** (S15). Why: richness comes from connections, not from big notes.
+- **The user chooses the mode; three modes: explain, Socratic, practice** (S16).
+- **The Prove It / Teach Kai build in the repo is replaced** (S18). Why: it was a proof of idea.
+- **Exams: only past exams the teacher provides; no generated exam-style questions; exam questions are not graph objects** (S19). Why: generated questions are not controllable in the time we have.
+- **No managing agent: the AI does not track exams or pressure** (S20). Superseded in part by the pivot (teachers now set deadlines).
+
+## 2026-11-28 morning
+- **Do not fork LearnHarness: distil its principles, rebuild from scratch, copy its tutoring prompts verbatim** (S11; the Electron part was replaced at 15:30). Why: fix and simplify what it does badly.
+- **Socratic is not for shaky concepts; it comes once concepts are understood separately** (S5). Why: Socratic builds connected knowledge; it cannot teach what was never understood.
+- **UI/UX and graphical representation are where we score** (S10). Why: more intuitive than LearnHarness.
+
+## Open
+
+- **Who takes which role** ([`roles.md`](roles.md)): assigned since 15:50 except the teacher platform, the student app, the mascot, persona testing and playtests.
+- **Rules to confirm with the organisers:** AI-assistance policy, whether code written before the event is allowed, repo visibility, and the exact submission format and deadline.
+
+## Superseded (entries of the Teach Kai builds and the pre-pivot plans)
+
+The pivot replaced these. They stay as history, copied from `main` as they stood. Only the kickoff rules at the end still hold: win the Reply prize, simulated testers are always labelled and kept apart from real ones, all text in English.
+
+### 2026-11-28: renamed to Socrates (superseded)
 
 - *Superseded by "name is Vitruvian (decided by Gonzalo)" above.*
 - **The app is called "Socrates"** (replaces "Vitruvian"). Teach Kai stays the concept; Kai stays the classmate's name. The entry below keeps "Vitruvian" as history.
 
-## 2026-11-28: renamed to Vitruvian
+### 2026-11-28: renamed to Vitruvian
 
 - **The app is called "Vitruvian"**, matching the project registered on the hackathon platform. Teach Kai stays the concept; Kai stays the classmate's name. Earlier entries keep the old name "Prove It" as history.
 
-## 2026-11-28: reframe as "Teach Kai"
+### 2026-11-28: reframe as "Teach Kai"
 
 - **The student teaches a confidently wrong AI classmate (Kai) instead of being examined by an AI.** Why: an "AI examiner that asks Socratic questions" is the obvious entry in this track, and creativity is 40% of the score. Learning by teaching (the protégé effect) is better supported as a learning method and fits both Reply taglines word for word: the student has to *show their reasoning*, and the AI *never takes over the thinking* because Kai doesn't know the answer.
 - **The engine stays.** Key claims, guardrails in code, the offline fallback and adaptation are unchanged in spirit. Each question gains Kai's `opening` and a `planted` misconception; the misconception gains a `correction` (revealed only when earned) and a Kai-voice `probe`. Code now also decides Kai's belief status and puts "Kai doubles down" ahead of missing claims.
 - **Product name stays "Prove It"** for now; renaming (e.g. "Teach Kai") is open. (Superseded above: renamed to Vitruvian, then Socrates, then back to Vitruvian.)
 - Proposed in PR `reframe/teach-kai`; the team confirms or reverts before registration closes.
 
-## 2026-11-27: product (team on site)
+### 2026-11-27: product (team on site)
 
 - **We build "Prove It"** as scaffolded in #3: the problem, target learner, demo journey and stack in `README.md` and `CLAUDE.md`. The teammates on site are engineering it and have the most information, so their direction stands; the brainstorm framework from #4 (`docs/path-analysis.md`) was removed.
 
-## 2026-11-27: kickoff alignment (a collaborator)
+### 2026-11-27: kickoff alignment (a collaborator)
 
 - **Goal: win the Reply prize.** A bold, specific idea and one complete, polished flow, with a narrow scope. Creativity carries 40% of the score.
-- **Testing:** anyone we can find at the venue, plus **AI agents simulating different user profiles** for wider coverage. Simulated results are always labelled as simulated and kept apart from observed ones, because the brief asks us to "distinguish benefits you expect from effects you have actually observed" ([`playtests.md`](playtests.md)).
+- **Testing:** anyone we can find at the venue, plus **AI agents simulating different user profiles** for wider coverage. Simulated results are always labelled as simulated and kept apart from observed ones, because the brief asks us to "distinguish benefits you expect from effects you have actually observed" ([`marketing/playtests/README.md`](marketing/playtests/README.md)).
 - **Level 3: one bonus that fits the idea,** started only once the core flow works end to end.
 - **Language:** all docs, code and commits in English.
-
-## Open
-
-- **Who takes which role** ([`roles.md`](roles.md)).
-- **Rules to confirm with organisers:** AI-assistance policy, whether code written before the event is allowed, repo visibility, and the exact submission format and deadline (also in `TASKS.md` → Blockers).

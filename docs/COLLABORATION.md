@@ -23,6 +23,15 @@ Every PR on `main` of hackaTUM-reply is reviewed by the HackaTum bot (acting as 
 5. HackaTum closes your PR in the copy with a link to the import PR.
 6. The sync pushes the new `main` back to the copy, so your change shows up on the copy's `main` too.
 
+## Who works where
+
+| Person | Repo | Opens PRs in | Opens issues in |
+|---|---|---|---|
+| the collaborator | `hackaTUM-reply-collab` (the copy) | the copy; the bot imports them | the copy (mirrored one way into hackaTUM-reply) |
+| Gonzalo, Bart, Jaime | `gonnzalofr/hackaTUM-reply` | hackaTUM-reply directly (ruleset: PRs only, CI green) | hackaTUM-reply |
+
+The sections below describe the copy's flow. Bart and Jaime clone `gonnzalofr/hackaTUM-reply` instead and open their PRs there; everything else (branch names, one topic per PR, `pnpm check`) is the same.
+
 ## Issues
 
 Open issues in the copy. They are mirrored one way into hackaTUM-reply (`.github/workflows/mirror-issues.yml`): new issues, comments, edits, labels and close/reopen all carry over, and each mirrored issue links back to the original. Replies made in hackaTUM-reply are **not** copied back, so discuss in the copy. (The mirror needs the Actions secret `ISSUE_MIRROR_TOKEN` in the copy; without it, it does nothing.)
@@ -35,7 +44,7 @@ cd hackaTUM-reply-collab
 
 # Every new piece of work: branch from an up-to-date main
 git fetch
-git switch -c <type>/<topic> origin/main     # e.g. feat/progress-panel, fix/kai-followup, docs/pitch
+git switch -c <type>/<topic> origin/main     # e.g. feat/concept-map, fix/roadmap-overlay, docs/pitch
 
 # ...work, commit...
 pnpm check                                   # same steps as CI
@@ -55,7 +64,7 @@ git push -u origin HEAD                      # then open a PR into main of the c
 
 The PR template (`.github/pull_request_template.md`) has these as a checklist.
 
-- **Title:** says what changes ("Add calibration chart to progress panel", not "updates").
+- **Title:** says what changes ("Add concept map to the student app", not "updates").
 - **Description:**
   - **What** changes and **why**.
   - **Tested:** the commands you ran (`pnpm check`, `pnpm dev` + what you clicked, ...).
