@@ -24,7 +24,7 @@ The expected flow is introduction first (visual), then the Socratic questions, w
 
 ## Pace and level
 - No time limit on a session. The only limit is not re-reviewing what the student already masters.
-- The goal is to level students before the lecture and teach what the professor wants, not to go further. A student who already knows answers about 3 questions and is done; the student who does not is the main focus.
+- The goal is to level students before the lecture and teach what the professor wants, not to go further. Every student answers every foundational question of the Socratic mode; a right answer moves on at once, so a student who already knows is done quickly, and the student who does not is the main focus.
 - The student can ask for a higher or lower level to stay in the learning sweet spot.
 - Feedback follows LearnHarness: multiple-choice answers reveal the answer; open answers get what was misunderstood, and perhaps a reflective question.
 
@@ -36,7 +36,7 @@ LearnHarness is the open-source tutor (AGPL-3.0) we distil; we rebuild from scra
 
 | Keep | Change |
 |---|---|
-| Probe where understanding ends, starting with a short diagnosis of what the student knows | No question after every reasoning step: the rule is prompt-only in LearnHarness and is softened, so the tutor does not spam |
+| Probe where understanding ends. In the Socratic mode the professor's foundational questions do this, with no separate short diagnosis; LearnHarness's short diagnosis applies to the other modes | No question after every reasoning step: the rule is prompt-only in LearnHarness and is softened, so the tutor does not spam |
 | Segment content into pieces and build a roadmap | The visual mode can introduce material the student has never seen |
 | Feedback style (above), confidence collected with answers | The roadmap can grow during the session instead of being fixed once planned |
 | One agent steered by prompts per mode, stateless turns | Visuals instead of mostly text |
