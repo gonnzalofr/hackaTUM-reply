@@ -4,11 +4,13 @@ import { LearnerStateSchema, type AttemptRecord, type LearnerState } from '../ty
 import { EMPTY_STATE, recordAttempt } from '../lib/learning'
 
 // v2: AttemptRecord gained `spottedMistake` (Teach Kai frame); v1 data is ignored.
-const KEY = 'socrates:learner:v2'
+const KEY = 'vitruvian:learner:v2'
+// The app was briefly called Socrates (#10); fall back to its key until the first save so progress isn't lost.
+const LEGACY_KEY = 'socrates:learner:v2'
 
 function load(): LearnerState {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = localStorage.getItem(KEY) ?? localStorage.getItem(LEGACY_KEY)
     if (!raw) return EMPTY_STATE
     const parsed = LearnerStateSchema.safeParse(JSON.parse(raw))
     return parsed.success ? parsed.data : EMPTY_STATE

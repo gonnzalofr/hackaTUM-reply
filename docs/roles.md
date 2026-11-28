@@ -21,7 +21,6 @@ The four roles are the module areas A–D in [`CLAUDE.md`](../CLAUDE.md) → Mod
 
 | Name | Programme (TU/e) | Role |
 |---|---|---|
-| Daniel Tárraga | Applied Physics + Mathematics | |
 | Jaime Blanchard | Electrical Engineering | |
 | Gonzalo Ferrero | Electrical Engineering | |
 | Bartolomé Lanjarín | Electrical Engineering | |

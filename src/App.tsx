@@ -69,7 +69,7 @@ export default function App() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div>
-            <h1 className="text-lg font-bold tracking-tight">Socrates</h1>
+            <h1 className="text-lg font-bold tracking-tight">Vitruvian</h1>
             <p className="text-xs text-slate-500">
               {tab === 'visuals'
                 ? 'Pre-lecture visual & interactive concepts · 2WBB0 & 5EZA0'
