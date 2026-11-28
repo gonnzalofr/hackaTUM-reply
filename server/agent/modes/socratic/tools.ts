@@ -43,21 +43,6 @@ const rejectionsKey = (nodeId: string) => `socratic:rejections:${nodeId}`
  */
 const MODE_FOLLOWUP_CONFIG = { ...DEFAULT_FOLLOWUP_CONFIG, judgeVetoes: { target: false, difficulty: false } }
 
-/**
- * ask_check inside the socratic mode: refused on a node that has the professor's foundational questions, where the
- * question must be ask_socratic (the model otherwise opened a node with its own check). Unchanged elsewhere.
- */
-const socraticAskCheckTool: ToolDef = {
-  ...askCheckTool,
-  async run(input: unknown, ctx: TurnCtx) {
-    const nodeId = (input as { nodeId?: string }).nodeId
-    if (nodeId && foundationalFor(ctx.session.lectureId, nodeId)) {
-      return fail(`"${nodeId}" has the professor's foundational questions: use ask_socratic (source "foundational") there, not ask_check.`)
-    }
-    return askCheckTool.run(input, ctx)
-  },
-}
-
 function fail(model: string): ToolRunResult {
   return { model, isError: true }
 }
@@ -251,5 +236,5 @@ export const askSocraticTool = defineTool({
 })
 
 export function socraticTools(_ctx: TurnCtx): ToolDef[] {
-  return [askSocraticTool, socraticAskCheckTool, roadmapExtendTool, readMaterialTool]
+  return [askSocraticTool, askCheckTool, roadmapExtendTool, readMaterialTool]
 }

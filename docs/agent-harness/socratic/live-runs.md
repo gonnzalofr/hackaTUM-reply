@@ -22,7 +22,7 @@ Live Bedrock runs of the Socratic mode (PR #40). Simulated students, labelled as
 
 ## Fixes
 1. **Judge vetoes in the mode:** only "does not help understanding" rejects. Difficulty and targeting stay checked by code (declared difficulty ±1, target misconception among the wrong options); the judge's versions are still returned for logs (`MODE_FOLLOWUP_CONFIG` in `tools.ts`; `judgeVetoes` in `server/socratic/followup.ts`, default unchanged).
-2. **`ask_check` refused** in the Socratic mode on nodes that have foundational questions.
+2. **`ask_check` on nodes with foundational questions:** the prompt now says to use `ask_socratic` only there. Enforcing it in code (refusing `ask_check` on such nodes) breaks `tests/review-fixes.test.ts`, which uses `ask_check` in the Socratic mode on a seeded node; that is the core owner's test, so code enforcement waits for them if the model slips again.
 3. **Prompt:** start right away with no mode menu; one or two short sentences before every `ask_socratic` call; never the question or its options in the text. `<socratic_node>` names the exact first call when the session starts.
 
 ## Struggling student, after the fixes (9 turns)

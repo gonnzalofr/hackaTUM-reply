@@ -5,7 +5,7 @@ import type { ToolRunResult, TurnCtx } from '../server/agent/core/contracts'
 import { socraticDirective, socraticNodeContext } from '../server/agent/modes/socratic/context'
 import { socraticPressure } from '../server/agent/modes/socratic/pressure'
 import { socraticNodeState, type SocraticAnswerMeta } from '../server/agent/modes/socratic/state'
-import { askSocraticTool, followupMcq, setFollowUpReviewer, socraticTools } from '../server/agent/modes/socratic/tools'
+import { askSocraticTool, followupMcq, setFollowUpReviewer } from '../server/agent/modes/socratic/tools'
 import type { AnswerRow, DataStore } from '../server/db/ports'
 import { precalcDemoLessons } from '../server/socratic/examples/precalc-demo'
 import { checkStructure } from '../server/socratic/followup'
@@ -264,14 +264,6 @@ describe('ask_socratic: follow-ups', () => {
       solve: async (_stem, options) => ({ chosenOptionId: options.find((o) => o.text === '$5$')!.id, alsoDefensibleOptionIds: [] }),
     }))
     expect((await run(FOLLOWUP, ctxWith([wrongOnFg1()]))).model).toContain('judge_not_helpful')
-  })
-
-  it('ask_check is refused on a node with foundational questions', async () => {
-    const askCheck = socraticTools(ctxWith([])).find((t) => t.name === 'ask_check')!
-    const raw = { type: 'check', nodeId: NODE, question: 'q', options: [{ label: 'a' }, { label: 'b' }], explanation: 'e', correctAnswer: 'a' }
-    const res = await askCheck.run(askCheck.input.parse(raw), ctxWith([]))
-    expect(res.isError).toBe(true)
-    expect(res.model).toContain('use ask_socratic')
   })
 
   it('stops after the follow-up budget', async () => {
