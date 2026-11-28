@@ -98,6 +98,23 @@ describe('the professor report: statistics', () => {
     expect(build([ans('x', fg1, 'C', true), ans('y', fg1, 'B', false)], 2).firstTry.classAverage).toBeNull()
   })
 
+  it('a larger class with a single participant leaks no count either', () => {
+    // 10 students on the roster, only one has answered: no number may say that exactly one did
+    const r1 = build([ans('x', fg1, 'C', true), ans('x', fg2, 'B', true), ans('x', fg3, 'C', true)], 10)
+    expect(r1.participation).toEqual({ completed: null, started: null, notStarted: null, foundationalQuestions: 3 })
+    expect(r1.firstTry.students).toBeNull()
+    expect(r1.roster).toBeNull()
+    expect(r1.topics[0].students).toBeNull()
+  })
+
+  it('a topic with fewer than 3 students shows no count, even when the class has more participants', () => {
+    const other = { ...fg, conceptId: 'other-topic', pool: fg.pool.map((q) => ({ ...q, id: `o-${q.id}`, conceptId: 'other-topic' })) }
+    const answers = [ans('a', fg1, 'C', true), ans('b', fg1, 'C', true), ans('c', fg1, 'B', false), ans('a', other.pool[0], 'C', true, { nodeId: 'other-topic' })]
+    const r = buildSocraticReport({ lectureId: 'L', nodes: [{ id: fg.conceptId, title: fg.name }, { id: 'other-topic', title: 'Other' }], lessons: [fg, other], answers, roster: 10 })
+    expect(r.topics[0].students).toBe(3)
+    expect(r.topics[1]).toMatchObject({ hidden: true, students: null })
+  })
+
   it('suppresses participation and topic counts for a small real cohort, while simulated counts remain', () => {
     const small = build([ans('x', fg1, 'C', true)], 2)
     expect(small.participation).toMatchObject({ completed: null, started: null, notStarted: null })

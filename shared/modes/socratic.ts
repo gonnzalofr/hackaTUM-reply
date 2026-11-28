@@ -116,14 +116,15 @@ export interface SocraticReport {
   cohort: ReportCohort
   /** true when this lecture also has a simulated demo class to switch to. */
   demoClassAvailable: boolean
-  roster: number
+  /** null (like every count here) when fewer than MIN_GROUP students of a real cohort have answered. */
+  roster: number | null
   /** Students in the report that are simulated: all of them in the 'simulated' cohort, 0 otherwise. */
   simulatedStudents: number
   participation: { completed: number | null; started: number | null; notStarted: number | null; foundationalQuestions: number }
   firstTry: {
     /** Mean over students of their own first-try accuracy, 0..1 (null with fewer than MIN_GROUP students). */
     classAverage: number | null
-    students: number
+    students: number | null
     distribution: Array<{ band: 'below 50%' | '50–79%' | '80% and above'; students: number }>
   }
   topics: TopicStats[]
