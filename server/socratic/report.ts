@@ -124,7 +124,12 @@ export function buildSocraticReport(input: {
   const firstTrySummary = {
     classAverage: rates.length >= MIN_GROUP ? rates.reduce((s, r) => s + r, 0) / rates.length : null,
     students: smallRealCohort ? null : rates.length,
-    distribution: rates.length >= MIN_GROUP ? distribution : [],
+    // A band of 1 or 2 students singles them out. The whole spread is withheld then (one hidden band could be worked
+    // out from the total), for a real cohort; the simulated class is not real people.
+    distribution:
+      rates.length >= MIN_GROUP && ((input.cohort ?? 'students') === 'simulated' || distribution.every((d) => d.students === 0 || d.students >= MIN_GROUP))
+        ? distribution
+        : [],
   }
 
   // Follow-ups a student did after a given foundational answer, until their next foundational answer on the node.

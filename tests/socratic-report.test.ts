@@ -115,6 +115,17 @@ describe('the professor report: statistics', () => {
     expect(r.topics[1]).toMatchObject({ hidden: true, students: null })
   })
 
+  it('the first-try spread follows the threshold: empty for a small cohort, and no band of 1 or 2 students', () => {
+    const two = build([ans('x', fg1, 'C', true), ans('y', fg1, 'B', false)], 10)
+    expect(two.firstTry.distribution).toEqual([])
+    // 4 participants, but only one of them is below 50%: a band of 1 would single that student out
+    const lonely = build([ans('a', fg1, 'C', true), ans('b', fg1, 'C', true), ans('c', fg1, 'C', true), ans('d', fg1, 'B', false)], 4)
+    expect(lonely.firstTry.distribution).toEqual([])
+    // every non-empty band has at least 3 students: shown
+    const ok = build(['a', 'b', 'c'].flatMap((s) => [ans(s, fg1, 'C', true)]).concat(['d', 'e', 'f'].map((s) => ans(s, fg1, 'B', false))), 6)
+    expect(ok.firstTry.distribution.map((d) => d.students)).toEqual([3, 0, 3])
+  })
+
   it('suppresses participation and topic counts for a small real cohort, while simulated counts remain', () => {
     const small = build([ans('x', fg1, 'C', true)], 2)
     expect(small.participation).toMatchObject({ completed: null, started: null, notStarted: null })
