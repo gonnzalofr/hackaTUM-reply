@@ -2,7 +2,7 @@
 
 > **Owner:** Jaime · **Status:** spec, ready to build once the Phase 0 skeleton lands · **Last updated:** 2026-11-28
 > **Decided by the collaborator** in [issue #23](https://github.com/gonnzalofr/hackaTUM-reply/issues/23), recorded on `main` in `docs/decisions.md` ("Practice follows LearnHarness"): Practice follows **LearnHarness's practice mode**, not the Teach Kai engine.
-> **Scope:** this describes the new tutor agent. `CLAUDE.md` still describes the current Teach Kai app (Opus on Mantle, `DEMO_MODE` offline grading, `localStorage`); the decision entry explains why Practice differs, and `CLAUDE.md` changes when the new agent replaces the app.
+> **Scope:** this describes the new tutor agent. `CLAUDE.md` describes the current Teach Kai app (`DEMO_MODE` offline grading, `localStorage`); the decision entry explains why Practice differs, and `CLAUDE.md` changes when the new agent replaces the app.
 > **Core loop:** section 3 follows `docs/agent-harness/core-loop/README.md` in the collab copy's open PR #10 at `6044dfa` (not yet on `main`). References like "core :62" are that file's line numbers at that commit.
 > **Replaces** `docs/practice-agent-knowledge-base.md` (the Teach Kai version). Section 15 lists what was kept from it and what was dropped.
 

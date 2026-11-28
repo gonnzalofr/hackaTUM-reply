@@ -3,6 +3,7 @@
 Append-only, newest first. One line of what, one line of why. A new decision goes at the top; a changed decision gets a new entry, never an edit. Entries that stopped holding after the pivot sit in the "Superseded" section at the end. Ids like (S19) are the item numbers in the Saturday tracker, [`discuss/2026-11-28-direction.md`](discuss/2026-11-28-direction.md), and are only a lookup aid. What is true now, by topic, is in [`product/`](product/).
 
 ## 2026-11-28 19:45
+- **Every AI path uses `BEDROCK_MODEL` with EU Haiku 5.5 (`eu.anthropic.claude-haiku-5-5`) through `AnthropicBedrock`.** Why: the event account denies Mantle and only allows Haiku 5.5; remove the separate `SOCRATIC_MODEL` setting and all Mantle/Opus usage.
 - **UI primitives come from coss (coss.com/ui: Base UI primitives installed with the shadcn CLI), not shadcn's Radix set.** Why: the collaborator's call; no primitive was installed yet, so nothing is rewritten, and coss installs through the same CLI and variable names. Replaces "Library: shadcn" (S39). How to use it: the `coss` skill in `.claude/skills/coss/`.
 - **The theme is Linear's own tokens, read off linear.app's stylesheets** (dark default and light, Inter Variable with Linear's 510/590 weights and type ramp, its easings), with four changes for contrast and licensing listed in the `vitruvian-design` skill. Why: "replicate Linear's identity"; models without a reference produce generic designs. Settles the design-system's open question on palette and type scale.
 
