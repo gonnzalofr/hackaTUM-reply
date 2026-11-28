@@ -517,6 +517,17 @@ describe('teacher routes', () => {
     expect(text).not.toContain('secret/key')
   })
 
+  it('lists in readiness only students who worked on this lecture', async () => {
+    const { json, store } = setup()
+    await store.saveStudentOverlay(alex.id, 'lec-1', { addedNodes: [], nodeStates: { limits: 'introduced' } })
+    const r = (await (await json(teacher, 'GET', '/api/lectures/lec-1/readiness')).json()) as {
+      summary: { students: number }
+      students: Array<{ studentId: string }>
+    }
+    expect(r.students.map((s) => s.studentId)).toEqual(['student-alex'])
+    expect(r.summary.students).toBe(1)
+  })
+
   it('aggregates readiness per concept and per student', async () => {
     const { json, store, newSession } = setup()
     const { session } = await newSession(alex)

@@ -96,7 +96,9 @@ export const teacherRoutes: RouteFactory = ({ store, ingestDocument }) => {
   })
 
   // Per key concept and per student: how many are consolidated, struggling, ... A student is ready when every key
-  // concept is consolidated. Students without activity count as `upcoming` (the whole demo class is the roster).
+  // concept is consolidated. The roster is the students who worked on this lecture (a saved progress overlay or an
+  // answer): there is no enrollment table, and every student can open every course, so activity on the teacher's own
+  // lecture is the course boundary. A teacher never sees a student who has not worked in their course.
   app.get('/lectures/:id/readiness', async (c) => {
     const access = await lectureAccess(store, c.get('user'), c.req.param('id'))
     if (!access.ok) return c.json({ error: access.error }, access.status)
@@ -110,7 +112,8 @@ export const teacherRoutes: RouteFactory = ({ store, ingestDocument }) => {
     if (!roadmap) return c.json({ error: 'not_found', message: 'no published roadmap yet' }, 404)
 
     const overlayOf = new Map(overlays.map((o) => [o.studentId, o.overlay]))
-    const roster = users.filter((u) => u.role === 'student')
+    const active = new Set([...overlays.map((o) => o.studentId), ...answers.map((a) => a.studentId)])
+    const roster = users.filter((u) => u.role === 'student' && active.has(u.id))
     const keyNodes = roadmap.nodes.filter((n) => n.isKey)
     const stateOf = (studentId: string, nodeId: string): NodeState => overlayOf.get(studentId)?.nodeStates[nodeId] ?? 'upcoming'
 
