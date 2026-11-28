@@ -1,12 +1,4 @@
-import type { NodeState } from '@shared/core'
 import type { EffectiveNode, EffectiveRoadmap } from '@shared/roadmap'
-
-export const STATE_STYLE: Record<NodeState, { label: string; cls: string }> = {
-  upcoming: { label: 'Upcoming', cls: 'bg-muted text-muted-foreground' },
-  introduced: { label: 'Introduced', cls: 'bg-warning/10 text-warning-foreground' },
-  struggling: { label: 'Struggling', cls: 'bg-destructive/10 text-destructive-foreground' },
-  consolidated: { label: 'Consolidated', cls: 'bg-success/10 text-success-foreground' },
-}
 
 /** Base nodes in given order; student-added nodes follow the base node they attach to; strays go last. */
 export function orderNodes(roadmap: EffectiveRoadmap): EffectiveNode[] {
@@ -24,4 +16,20 @@ export function orderNodes(roadmap: EffectiveRoadmap): EffectiveNode[] {
     }
   }
   return [...out, ...added.filter((a) => !used.has(a.id))]
+}
+
+export function readyCount(rm: EffectiveRoadmap | null): { done: number; total: number } {
+  const base = rm?.nodes.filter((n) => n.origin === 'base') ?? []
+  return { done: base.filter((n) => n.state === 'consolidated').length, total: base.length }
+}
+
+/** The goal in one line, from the concepts the teacher marked as key (or all of them). */
+export function goalOf(roadmap: EffectiveRoadmap | null): string | null {
+  if (!roadmap) return null
+  const base = roadmap.nodes.filter((n) => n.origin === 'base')
+  const key = base.filter((n) => n.isKey)
+  const titles = (key.length > 0 ? key : base).map((n) => n.title.toLowerCase())
+  if (titles.length === 0) return null
+  const list = titles.length === 1 ? titles[0]! : `${titles.slice(0, -1).join(', ')} and ${titles[titles.length - 1]}`
+  return `Arrive at the lecture understanding ${list}.`
 }

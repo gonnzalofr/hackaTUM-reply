@@ -44,7 +44,7 @@ export interface GraphLayout {
 
 /** Box geometry, in px. Text is 13px Inter on a 17px line. */
 export const BOX = {
-  maxLabel: 200, // widest a wrapped label may get
+  maxLabel: 170, // widest a wrapped label may get
   padX: 10,
   padY: 8,
   iconSize: 12,

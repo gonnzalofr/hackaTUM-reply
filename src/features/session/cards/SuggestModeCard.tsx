@@ -1,22 +1,32 @@
-/** The tutor's one-click mode suggestion (`suggest_mode`, decision F2): the student decides. */
+/** The tutor's one-click mode suggestion (`suggest_mode`, decision F2): one line, one click, the student decides. */
+import { ArrowRight } from 'lucide-react'
 import { SuggestedActionSchema } from '@shared/core'
+import { Button } from '@/components/ui/button'
 import type { ToolCardProps } from '../types'
 
-export function SuggestionButton({ ui, onSwitchMode, activeMode, busy }: { ui: unknown; onSwitchMode?: ToolCardProps['onSwitchMode']; activeMode?: ToolCardProps['activeMode']; busy?: boolean }) {
+export function SuggestionButton({
+  ui,
+  onSwitchMode,
+  activeMode,
+  busy,
+  variant = 'secondary',
+}: {
+  ui: unknown
+  onSwitchMode?: ToolCardProps['onSwitchMode']
+  activeMode?: ToolCardProps['activeMode']
+  busy?: boolean
+  variant?: 'secondary' | 'primary'
+}) {
   const parsed = SuggestedActionSchema.safeParse(ui)
   if (!parsed.success) return null
   const s = parsed.data
   const taken = activeMode === s.switchTo
   return (
     <div className="flex justify-start">
-      <button
-        type="button"
-        disabled={!onSwitchMode || taken || busy}
-        onClick={() => onSwitchMode?.(s.switchTo, s.nodeId)}
-        className="rounded-full border border-sky-300 bg-sky-50 px-4 py-1.5 text-sm font-medium text-sky-900 hover:bg-sky-100 disabled:opacity-50"
-      >
+      <Button variant={variant} shape="pill" size="md" disabled={!onSwitchMode || taken || busy} onClick={() => onSwitchMode?.(s.switchTo, s.nodeId)}>
         {s.label}
-      </button>
+        <ArrowRight />
+      </Button>
     </div>
   )
 }

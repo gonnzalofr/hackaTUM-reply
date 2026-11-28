@@ -182,3 +182,10 @@ describe('small UI fixes', () => {
     expect(badgeKey('alex', 'l1')).not.toBe(badgeKey('alex', 'l2'))
   })
 })
+
+describe('a Start that never reached the server', () => {
+  it('is not counted as stored when the transcript is still empty, so the Start screen comes back', () => {
+    expect(inputPersisted({ type: 'start' }, { mode: 'diagnose' }, [])).toBe(false)
+    expect(inputPersisted({ type: 'start' }, { mode: 'diagnose' }, [{ id: 'a', role: 'assistant', blocks: [{ kind: 'text', text: 'Hi' }] } as never])).toBe(true)
+  })
+})

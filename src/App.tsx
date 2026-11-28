@@ -1,11 +1,13 @@
 /**
- * App shell and routes: entry page, student (lectures, lecture session), teacher stub, debug visual, and the
- * Visual Hub at /visuals (the old `#visuals` hash still works). Persona switcher in the top bar.
+ * App shell and routes: the entry page, the student app (sidebar frame: lecture list, lecture session), the teacher stub,
+ * the debug pages, and the Visual Hub at /visuals (the old `#visuals` hash still works).
  */
 import { useEffect } from 'react'
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
+import { Wordmark } from './components/brand/Logo'
 import { TopBar } from './components/TopBar'
 import { personaForRoute } from './lib/demo-access'
+import { StudentShell } from './features/student/StudentShell'
 import { UserProvider } from './lib/user-context'
 import { useUser } from './lib/user-state'
 import { DebugVisualPage } from './pages/DebugVisualPage'
@@ -17,7 +19,11 @@ import { StudentHome } from './pages/StudentHome'
 import { TeacherPage } from './pages/TeacherPage'
 import { VisualHub } from './visuals/VisualHub'
 
-function Shell() {
+/**
+ * The demo-access guard for every routed page: the gate page when the public demo is locked, a loading state until a
+ * persona is chosen (no request may go out without X-User-Id), the persona a deep link asks for, or home.
+ */
+function DemoGuard() {
   const { status, user, users, setUserId, reload } = useUser()
   const { pathname } = useLocation()
   // A deep link (/student/lecture/<id>?demo=<code>) arrives with no persona chosen: take the route's role, or go home.
@@ -57,6 +63,11 @@ function Shell() {
     )
   }
   if (need && 'home' in need) return <Navigate to="/" replace />
+  return <Outlet />
+}
+
+/** Frame for the pages outside the student app: a thin top bar over the ground. */
+function Shell() {
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <TopBar />
@@ -68,13 +79,11 @@ function Shell() {
 function VisualsPage() {
   return (
     <div className="min-h-dvh bg-background text-foreground">
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <Link to="/" className="text-lg font-bold tracking-tight">
-            Vitruvian
-          </Link>
-          <span className="text-xs text-muted-foreground">Pre-lecture visual &amp; interactive concepts</span>
-        </div>
+      <header className="flex h-11 items-center justify-between border-b border-border px-6">
+        <Link to="/">
+          <Wordmark />
+        </Link>
+        <span className="text-xs text-muted-foreground">Pre-lecture visual &amp; interactive concepts</span>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6">
         <VisualHub />
@@ -93,12 +102,16 @@ export default function App() {
     <BrowserRouter>
       <UserProvider>
         <Routes>
-          <Route element={<Shell />}>
-            <Route path="/" element={<HashRedirect />} />
-            <Route path="/student" element={<StudentHome />} />
-            <Route path="/student/lecture/:id" element={<LecturePage />} />
-            <Route path="/teacher" element={<TeacherPage />} />
-            <Route path="/debug/visual/:id" element={<DebugVisualPage />} />
+          <Route element={<DemoGuard />}>
+            <Route element={<StudentShell />}>
+              <Route path="/student" element={<StudentHome />} />
+              <Route path="/student/lecture/:id" element={<LecturePage />} />
+            </Route>
+            <Route element={<Shell />}>
+              <Route path="/" element={<HashRedirect />} />
+              <Route path="/teacher" element={<TeacherPage />} />
+              <Route path="/debug/visual/:id" element={<DebugVisualPage />} />
+            </Route>
           </Route>
           <Route path="/visuals" element={<VisualsPage />} />
           <Route path="/debug/gallery" element={<GalleryPage />} />

@@ -20,6 +20,11 @@ export function fromPublicMessages(messages: readonly PublicMessage[]): Item[] {
     .map((m) => ({ id: m.id, role: m.role, blocks: [...m.blocks] }))
 }
 
+/** The last turn used up its model calls: GET /api/sessions/:id says so, so a reload still offers Continue. */
+export function canContinueOf(payload: { canContinue?: unknown }): boolean {
+  return payload.canContinue === true
+}
+
 let liveCounter = 0
 const liveId = () => `live-${++liveCounter}`
 
@@ -134,7 +139,8 @@ export function inputPersisted(input: TurnInput, session: { mode: ModeId }, item
     case 'next':
       return false
     case 'start':
-      return true // a stored Start row is re-run by retry
+      // a stored Start row leaves a reply or a partial one; an empty transcript means Start never reached the server
+      return items.length > 0
     case 'continue':
       return true // a stored Continue row is re-run by retry; if it was not stored, retry finds nothing and the session reloads
   }

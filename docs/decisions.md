@@ -2,6 +2,13 @@
 
 Append-only, newest first. One line of what, one line of why. A new decision goes at the top; a changed decision gets a new entry, never an edit. Entries that stopped holding after the pivot sit in the "Superseded" section at the end. Ids like (S19) are the item numbers in the Saturday tracker, [`discuss/2026-11-28-direction.md`](discuss/2026-11-28-direction.md), and are only a lookup aid. What is true now, by topic, is in [`product/`](product/).
 
+## 2026-11-29 00:11 (design session, the collaborator)
+- **The roadmap graph is a persistent column beside the conversation, with a control to hide and show it (remembered per browser); the A/B toggle is gone.** Why: the student should always see where they are in the lecture; below the `md` breakpoint the same map opens from the top bar as a popover.
+- **The roadmap looks academic, like the diagrams: labels in Computer Modern (`--pele-font`), measured in that font so boxes fit, square unfilled boxes, ink lines.** Why: one visual language with the diagrams; structure, states and the halo are unchanged.
+- **The roadmap is live and interactive: concepts the tutor adds fade and grow in place, edges re-route, the graph pans so the current concept stays in view, state icons pop when a state changes, and the current concept is marked "you are here" (pointer, halo, heavier outline, a line above the graph).** Why: the roadmap must update as the tutor goes deeper so the student always sees where they are; "intuitive". Clicking a concept focuses it, as before.
+- **No "Ask something instead"; "I don't know" is always an option and requires the student to say where they get stuck (at least 20 characters and 3 words), sent as `thinking` with `dontKnow: true`; beside a real answer the thinking field is visible and optional ("Why this answer?").** Why: the reasoning gives the tutor everything it needs to find what is unclear, and it stops "I don't know" from being an exit.
+- **A reloaded session honours `canContinue` from `GET /api/sessions/:id`, so Continue survives a refresh.** Why: gate-review fix; the client reads the field, the server side is in the core-loop branch.
+
 ## 2026-11-29 00:10
 - **The check-in round stays the opener of every student lecture session and only routes: unseen or shaky concepts -> Visual from the first such concept; everything holding -> Socratic, never Practice. Its verdicts never skip a concept or mark it mastered.** Why: the owner: know where the student comes from to choose the visual path or go straight to Socratic; and every student answers every foundational question (Socratic, 18:30). Supersedes the 22:00 entry (a "holds" answered right was consolidated and skipped).
 

@@ -1,14 +1,15 @@
-/** Placeholder card body: a clean JSON preview until the owner of a card replaces it. */
+/** Placeholder card body for a tool with no renderer: a quiet JSON preview. */
+import { Card } from '@/components/ui/card'
 import type { ToolCardProps } from './types'
 
 export function JsonCard({ name, ui, state }: Pick<ToolCardProps, 'name' | 'ui' | 'state'>) {
   return (
-    <div className="rounded-lg border border-border bg-card p-3 text-sm">
-      <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
-        <span className="font-mono">{name}</span>
+    <Card className="gap-1 p-3">
+      <div className="flex items-center justify-between font-mono text-[11px] text-muted-foreground">
+        <span>{name}</span>
         <span>{state}</span>
       </div>
-      <pre className="overflow-x-auto text-xs text-text-secondary">{JSON.stringify(ui, null, 2)}</pre>
-    </div>
+      <pre className="overflow-x-auto font-mono text-xs text-text-secondary">{JSON.stringify(ui, null, 2)}</pre>
+    </Card>
   )
 }

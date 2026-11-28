@@ -7,6 +7,7 @@
 import type { ModeId, PublicMessage, Session, TurnInput, User } from '@shared/core'
 import type { EffectiveRoadmap } from '@shared/roadmap'
 import type { SSEEvent } from '@shared/core'
+import { readOrStall } from './stream-idle'
 import { createSseParser } from './sse'
 
 export const DEMO_USER_STORAGE_KEY = 'vitruvian:user'
@@ -119,6 +120,8 @@ export interface SessionPayload {
   session: Session
   messages: PublicMessage[]
   roadmap?: EffectiveRoadmap | null
+  /** The last turn used up its model calls: offer Continue again after a reload. */
+  canContinue?: boolean
 }
 
 export const getHealth = () => apiFetch<Health>('/health')
@@ -192,8 +195,9 @@ export async function streamTurn(
   const parser = createSseParser()
   const reader = res.body.getReader()
   for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
+    // A stalled stream ends here without turn_end, so the caller reports the dropped connection and offers Retry.
+    const { done, value } = await readOrStall(reader)
+    if (done || !value) break
     for (const ev of parser.push(value)) onEvent(ev)
   }
   for (const ev of parser.flush()) onEvent(ev)

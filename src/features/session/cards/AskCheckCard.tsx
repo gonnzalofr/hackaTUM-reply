@@ -1,117 +1,81 @@
 /**
- * ask_check: options, "I don't know", confidence, optional reasoning; after the server grades the answer the
- * explanation and the correct option(s) are revealed (`grade`). Before that the card never holds an answer key.
+ * ask_check in the transcript. While it is open the question lives in the bottom dock (QuestionDock), so this renders
+ * nothing; once answered it stays here as a card: badge, options tinted by correctness, the confidence given, the
+ * student's thinking quoted, and the explanation behind "Why". The grade is revealed by the server, never held before.
  */
 import { useState } from 'react'
-import { AskCheckPublicSchema, MAX_INPUT_CHARS, type AskCheckAnswer, type AskCheckPublic } from '@shared/core'
-import { Markdown } from '../../../components/Markdown'
+import { Check, ChevronDown, X } from 'lucide-react'
+import { AskCheckPublicSchema, type AskCheckPublic } from '@shared/core'
+import { Markdown } from '@/components/Markdown'
+import { Card } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
 import { JsonCard } from '../JsonCard'
 import type { ToolCardProps } from '../types'
-import { ConfidencePicker } from './ConfidencePicker'
 
 export function AskCheckCard(props: ToolCardProps) {
   const parsed = AskCheckPublicSchema.safeParse(props.ui)
   if (!parsed.success) return <JsonCard name={props.name} ui={props.ui} state={props.state} />
-  return <AskCheckBody {...props} q={parsed.data} />
+  if (props.state === 'pending') return null
+  return <AnsweredCard {...props} q={parsed.data} />
 }
 
-function AskCheckBody({ q, ...props }: ToolCardProps & { q: AskCheckPublic }) {
-  const { state, grade, answer, onAnswer } = props
+type Outcome = 'correct' | 'wrong' | 'unknown' | 'skipped' | 'checking'
 
-  const [picked, setPicked] = useState<string[]>([])
-  const [confidence, setConfidence] = useState<number | null>(null)
-  const [thinking, setThinking] = useState('')
-
-  const answeredValues = answer && !answer.dontKnow && 'values' in answer ? answer.values : grade?.selected ?? []
-  const dontKnow = answer?.dontKnow === true
-  const pending = state === 'pending'
-
-  function toggle(value: string) {
-    setPicked((p) => (q.multiSelect ? (p.includes(value) ? p.filter((v) => v !== value) : [...p, value]) : [value]))
+export function OutcomeBadge({ outcome }: { outcome: Outcome }) {
+  const map: Record<Outcome, { label: string; cls: string }> = {
+    correct: { label: 'Correct', cls: 'text-success-foreground' },
+    wrong: { label: 'Not quite', cls: 'text-destructive-foreground' },
+    unknown: { label: "Didn't know", cls: 'text-muted-foreground' },
+    skipped: { label: 'Skipped', cls: 'text-muted-foreground' },
+    checking: { label: 'Checking…', cls: 'text-muted-foreground' },
   }
+  const m = map[outcome]
+  return <span className={cn('inline-flex h-5 items-center rounded-full px-2 text-xs font-medium surface-ring', m.cls)}>{m.label}</span>
+}
 
-  const submit = (payload: AskCheckAnswer) => onAnswer(payload)
-
-  const thinkingField = thinking.trim() ? { thinking: thinking.trim() } : {}
+function AnsweredCard({ q, state, answer, grade }: ToolCardProps & { q: AskCheckPublic }) {
+  const [why, setWhy] = useState(false)
+  const dontKnow = answer?.dontKnow === true
+  const picked = answer && !answer.dontKnow && 'values' in answer ? answer.values : (grade?.selected ?? [])
+  const thinking = answer?.thinking?.trim()
+  const outcome: Outcome = state === 'dismissed' ? 'skipped' : dontKnow ? 'unknown' : !grade ? 'checking' : grade.correct ? 'correct' : 'wrong'
+  const confidence = answer && !answer.dontKnow && 'confidence' in answer ? answer.confidence : null
 
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-card p-4 text-sm">
-      <div className="flex items-center justify-between text-[11px] uppercase tracking-wide text-muted-foreground">
-        <span>{q.type === 'predict' ? 'Predict' : 'Check'}</span>
-        {state === 'dismissed' && <span>Skipped</span>}
+    <Card className="gap-3 p-4">
+      <div className="flex items-center justify-between">
+        <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{q.type === 'predict' ? 'Predict' : 'Check'}</span>
+        <OutcomeBadge outcome={outcome} />
       </div>
-      <Markdown className="font-medium text-foreground">{q.question}</Markdown>
-      {q.details && <Markdown className="text-muted-foreground">{q.details}</Markdown>}
-
-      <ul className="space-y-1.5">
+      <Markdown className="text-base font-medium text-foreground">{q.question}</Markdown>
+      {q.details && <Markdown className="text-sm text-muted-foreground">{q.details}</Markdown>}
+      <ul className="flex flex-col gap-1">
         {q.options.map((o) => {
-          const isPicked = pending ? picked.includes(o.value) : answeredValues.includes(o.value)
+          const isPicked = picked.includes(o.value)
           const isCorrect = grade?.correctAnswer.includes(o.value) ?? false
-          let tone = 'border-border bg-card'
-          if (grade) tone = isCorrect ? 'border-green/60 bg-green/10' : isPicked ? 'border-red/60 bg-red/10' : 'border-border bg-card opacity-70'
-          else if (isPicked) tone = 'border-foreground bg-background'
+          const tint = grade ? (isCorrect ? 'bg-green/10 text-foreground' : isPicked ? 'bg-red/10 text-foreground' : 'text-muted-foreground') : isPicked ? 'bg-selected text-foreground' : 'text-muted-foreground'
           return (
-            <li key={o.value}>
-              <button
-                type="button"
-                disabled={!pending}
-                aria-pressed={isPicked}
-                onClick={() => toggle(o.value)}
-                className={`flex w-full items-start gap-2 rounded-md border px-3 py-2 text-left ${tone} ${pending ? 'hover:border-line-strong' : 'cursor-default'}`}
-              >
-                <span className={`mt-1 h-3 w-3 shrink-0 border ${q.multiSelect ? 'rounded-sm' : 'rounded-full'} ${isPicked ? 'border-foreground bg-foreground' : 'border-line-strong'}`} />
-                <Markdown>{o.label}</Markdown>
-              </button>
+            <li key={o.value} className={cn('flex min-h-8 items-start gap-2 rounded-lg px-2 py-1.5 text-sm', tint)}>
+              <span className="mt-0.5 flex size-3.5 shrink-0 items-center justify-center">
+                {grade && isCorrect ? <Check className="size-3.5 text-green" /> : grade && isPicked ? <X className="size-3.5 text-red" /> : isPicked ? <Check className="size-3.5" /> : null}
+              </span>
+              <Markdown className="flex-1 space-y-0">{o.label}</Markdown>
             </li>
           )
         })}
       </ul>
-
-      {pending && (
-        <div className="space-y-2">
-          <ConfidencePicker value={confidence} onChange={setConfidence} />
-          <textarea
-            value={thinking}
-            onChange={(e) => setThinking(e.target.value)}
-            rows={2}
-            maxLength={MAX_INPUT_CHARS}
-            placeholder="Your reasoning (optional)"
-            className="w-full rounded-md border border-line-strong p-2 text-sm"
-          />
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={picked.length === 0 || confidence === null}
-              onClick={() => submit({ dontKnow: false, values: picked, confidence: confidence ?? 0, ...thinkingField })}
-              className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background disabled:opacity-40"
-            >
-              Submit answer
-            </button>
-            <button
-              type="button"
-              onClick={() => submit({ dontKnow: true, ...thinkingField })}
-              className="rounded-md border border-line-strong px-3 py-1.5 text-sm text-text-secondary hover:border-line-strong"
-            >
-              I don't know
-            </button>
-          </div>
+      {(confidence !== null || dontKnow) && (
+        <p className="text-xs text-muted-foreground">{dontKnow ? "You said you didn't know." : <>You were <span className="font-mono tabular-nums text-text-secondary">{confidence}%</span> sure.</>}</p>
+      )}
+      {thinking && <p className="border-l-2 border-border pl-3 text-sm italic text-text-secondary">“{thinking}”</p>}
+      {grade && (
+        <div>
+          <button type="button" onClick={() => setWhy((v) => !v)} aria-expanded={why} className="flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">
+            Why <ChevronDown className={cn('size-3 transition-transform duration-160', why && 'rotate-180')} />
+          </button>
+          {why && <Markdown className="mt-2 text-sm text-text-secondary">{grade.explanation}</Markdown>}
         </div>
       )}
-
-      {state === 'answered' && (
-        <div className="space-y-1 border-t border-border pt-2">
-          {dontKnow && <p className="text-xs text-muted-foreground">You said you don't know.</p>}
-          {answer && !answer.dontKnow && 'confidence' in answer && <p className="text-xs text-muted-foreground">Your confidence: {answer.confidence}%</p>}
-          {grade ? (
-            <>
-              <p className={`font-medium ${grade.correct ? 'text-success-foreground' : 'text-destructive-foreground'}`}>{grade.correct ? 'Correct' : 'Not quite'}</p>
-              <Markdown className="text-text-secondary">{grade.explanation}</Markdown>
-            </>
-          ) : (
-            <p className="text-xs text-muted-foreground">Checking your answer…</p>
-          )}
-        </div>
-      )}
-    </div>
+    </Card>
   )
 }
