@@ -49,8 +49,8 @@ function row(meta: Partial<SocraticAnswerMeta>, correct: boolean, opts: { dontKn
     createdAt: '',
   }
 }
-const wrongOnFg1 = () => row({ source: 'foundational', questionId: 'fg-1', stem: lesson.pool[0].stem, pickedLabel: '$6$', misconceptionId: 'fx-plus-h-adds' }, false)
-const rightOnFg1 = () => row({ source: 'foundational', questionId: 'fg-1', stem: lesson.pool[0].stem, pickedLabel: '$10$' }, true)
+const wrongOnFg1 = () => row({ source: 'foundational', questionId: 'fg-1', stem: lesson.pool[0].stem, pickedLabel: '$a^2 + 1 + h$', misconceptionId: 'fx-plus-h-adds' }, false)
+const rightOnFg1 = () => row({ source: 'foundational', questionId: 'fg-1', stem: lesson.pool[0].stem, pickedLabel: '$a^2 + 2ah + h^2 + 1$' }, true)
 
 function ctxWith(answers: AnswerRow[]): TurnCtx {
   const store = { listAnswers: async () => answers } as unknown as DataStore
@@ -96,25 +96,40 @@ afterEach(() => setFollowUpReviewer(null))
 
 // ── Content ───────────────────────────────────────────────────────────────────
 describe('demo foundational questions', () => {
-  const f = (x: number) => x * x + 1
-  const g = (x: number) => (x * x - 1) / (x - 1)
+  // Polynomials in a and h compared at sample points; numbers recomputed; limits by evaluating close to the point.
+  const near = (g: (x: number) => number, a: number) => Math.round(g(a + 1e-7) * 1e4) / 1e4
   const expected: Record<string, string> = {
-    'fg-1': `$${f(2 + 1)}$`,
-    'fg-2': '$3x + 3h - 2$',
-    'arc-1': `$${(3 ** 2 - 1 ** 2) / (3 - 1)}$`,
-    'arc-2': `$${(3 ** 3 - 1 ** 3) / (3 - 1)}$`,
-    'lim-1': `It gets close to $${Math.round(g(1.000001))}$`,
-    'lim-2': '$5$',
-    'st-1': `$${Math.round(((1 + 1e-7) ** 2 - 1) / 1e-7)}$`,
-    'st-2': `$${Math.round(((3 + 1e-7) ** 2 - 9) / 1e-7)}$`,
+    'fg-1': '$a^2 + 2ah + h^2 + 1$',
+    'fg-2': 'All real $x$ except $x = 1$',
+    'fg-3': '$x$, for $x \\neq 0$',
+    'arc-1': `$${(3 * 3 ** 2 - 3 * 1 ** 2) / (3 - 1)}$`,
+    'arc-2': '$5 + \\Delta t$',
+    'arc-3': '$f(t_1) = f(t_2)$: it ends where it started',
+    'lim-1': `It gets close to $${near((x) => (x * x - 1) / (x - 1), 1)}$`,
+    'lim-2': `$${near((x) => (x === 2 ? 1 : x), 2)}$`,
+    'lim-3': 'It does not exist: from the left it goes to $-\\infty$, from the right to $+\\infty$',
+    'lim-4': `$${2 - 0.1} < x < ${2 + 0.1}$`,
+    'st-1': `$${near((h) => ((1 + h) ** 2 - 1) / h, 0)}$`,
+    'st-2': '$2a$',
+    'st-3': '$y - 1 = 2(x - 1)$',
   }
+
+  it('the symbolic answers agree with the definitions at sample points', () => {
+    for (const [a, h] of [[2, 1], [-1, 0.5], [3, -2]]) {
+      expect((a + h) ** 2 + 1).toBeCloseTo(a * a + 2 * a * h + h * h + 1) // fg-1
+      expect(((a + h) ** 2 - a * a) / h).toBeCloseTo(2 * a + h) // st-2, before h -> 0
+    }
+    const f = (t: number) => t * t + t
+    for (const dt of [0.5, 1, -0.25]) expect((f(2 + dt) - f(2)) / dt).toBeCloseTo(5 + dt) // arc-2
+    expect(near((x) => 1 / x, 0)).toBeGreaterThan(1e6) // lim-3: right side blows up ...
+    expect(near((x) => -1 / x, 0)).toBeLessThan(-1e6) // ... and the left side goes to -infinity
+    expect(2 * 1 - 1).toBe(1) // st-3: y = 2x - 1 passes through (1, 1)
+  })
 
   it('every correct answer matches a value recomputed in code', () => {
     const all = precalcDemoLessons.flatMap((l) => l.pool)
     for (const q of all) expect(q.options.find((o) => o.correct)?.text, q.id).toBe(expected[q.id])
     expect(all.map((q) => q.id).sort()).toEqual(Object.keys(expected).sort())
-    // fg-2 symbolically: 3(x + h) − 2 agrees with 3x + 3h − 2 at sample points
-    for (const [x, h] of [[2, 1], [-1, 0.5]]) expect(3 * (x + h) - 2).toBe(3 * x + 3 * h - 2)
   })
 
   it('every question passes the structure check, explains itself and every wrong option', () => {
@@ -133,17 +148,17 @@ describe('ask_socratic: foundational questions', () => {
   it('serves the professor\'s questions in order, with no answer key in the card', async () => {
     const res = await run({ source: 'foundational', questionId: 'fg-1' }, ctxWith([]))
     expect(res.isError).toBeUndefined()
-    expect(res.ui).toMatchObject({ source: 'foundational', question: lesson.pool[0].stem, progress: { index: 1, total: 2 } })
+    expect(res.ui).toMatchObject({ source: 'foundational', question: lesson.pool[0].stem, progress: { index: 1, total: 3 } })
     const ui = JSON.stringify(res.ui)
     for (const secret of ['correct', 'misconception', 'whyWrong', lesson.pool[0].explanation!]) expect(ui).not.toContain(secret)
   })
 
   it('rejects skipping ahead, and moves on after every question is answered', async () => {
     expect((await run({ source: 'foundational', questionId: 'fg-2' }, ctxWith([]))).model).toContain('"fg-1"')
-    const both = [rightOnFg1(), row({ source: 'foundational', questionId: 'fg-2' }, true)]
-    const done = await run({ source: 'foundational', questionId: 'fg-2' }, ctxWith(both))
+    const all = [rightOnFg1(), row({ source: 'foundational', questionId: 'fg-2' }, true), row({ source: 'foundational', questionId: 'fg-3' }, true)]
+    const done = await run({ source: 'foundational', questionId: 'fg-3' }, ctxWith(all))
     expect(done.isError).toBe(true)
-    expect(done.model).toContain('All 2 foundational questions')
+    expect(done.model).toContain('All 3 foundational questions')
   })
 
   it('refuses nodes without professor questions', async () => {
@@ -167,10 +182,10 @@ describe('ask_socratic: grading in code', () => {
     const out = askSocraticTool.onAnswer!(input, { dontKnow: false, values: ['A'], confidence: 90, thinking: 'I added 1' }, ctxWith([]))
     expect(out.correct).toBe(false)
     expect(out.grade).toEqual({ correct: false, selected: ['A'], correctAnswer: [], explanation: '' })
-    expect(out.meta).toMatchObject({ source: 'foundational', questionId: 'fg-1', misconceptionId: 'fx-plus-h-adds', pickedLabel: '$6$' })
+    expect(out.meta).toMatchObject({ source: 'foundational', questionId: 'fg-1', misconceptionId: 'fx-plus-h-adds', pickedLabel: '$a^2 + 1 + h$' })
     const forModel = JSON.parse(out.resultText)
     expect(forModel).toMatchObject({ verdict: 'wrong', misconception: { id: 'fx-plus-h-adds' }, studentThinking: 'I added 1' })
-    expect(forModel.whyWrong_forYouOnly).toContain('adds $1$')
+    expect(forModel.whyWrong_forYouOnly).toContain('adds $h$')
   })
 
   it('"I don\'t know" counts as not correct, and an unknown option is refused', () => {
@@ -234,7 +249,9 @@ describe('state, pressure and context', () => {
   it('eases off when the student struggles, advances when the node is done', () => {
     expect(pressure([])).toBeNull()
     expect(pressure([wrongOnFg1(), row({ source: 'followup' }, false)])?.level).toBe('ease_off')
-    expect(pressure([rightOnFg1(), row({ source: 'foundational', questionId: 'fg-2' }, true)])?.level).toBe('ready_to_advance')
+    const allRight = [rightOnFg1(), row({ source: 'foundational', questionId: 'fg-2' }, true), row({ source: 'foundational', questionId: 'fg-3' }, true)]
+    expect(pressure(allRight)?.level).toBe('ready_to_advance')
+    expect(pressure(allRight.slice(0, 2))?.level).not.toBe('ready_to_advance')
     expect(socraticPressure({} as never)).toBeNull()
   })
 
