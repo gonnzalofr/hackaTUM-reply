@@ -78,8 +78,7 @@ jobs:
 
           IMPORT_BRANCH="import/$BRANCH-$RUN_NUMBER"
           git checkout -b "$IMPORT_BRANCH" origin/main
-          git read-tree -m -u origin/main "$COLLAB_HEAD"
-          git reset -q
+          git read-tree -u --reset "$MERGE_TREE"
 
           if git diff --cached --quiet; then
             echo "Nothing to import: '$BRANCH' has no changes relative to main."
@@ -100,10 +99,11 @@ jobs:
             exit 1
           fi
 
+          title=$(printf '%s\n' "$msg" | head -n1 | tr -d '\r\n')
           {
             echo "changed=true"
             echo "import_branch=$IMPORT_BRANCH"
-            echo "title=$(printf '%s\n' "$msg" | head -n1)"
+            echo "title=$title"
           } >> "$GITHUB_OUTPUT"
 
       - name: Push and open a pull request

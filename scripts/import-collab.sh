@@ -47,8 +47,7 @@ merge_output=$(git merge-tree --write-tree --name-only origin/main "$collab_head
 }
 merge_tree=${merge_output%%$'\n'*}
 
-git read-tree -m -u origin/main "$collab_head"
-git reset -q
+git read-tree -u --reset "$merge_tree"
 
 if git diff --cached --quiet; then
   echo "Nothing to import: '$branch' has no changes relative to $(git rev-parse --abbrev-ref HEAD)."
