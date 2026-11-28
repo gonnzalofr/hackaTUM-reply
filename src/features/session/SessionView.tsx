@@ -4,10 +4,11 @@
  * automatic), the "Test me in ..." pill from `turn_end.suggestedAction`, and retry on a failed turn.
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import type { AnswerPayload, ModeId, NodeState, SuggestedAction, TurnInput } from '@shared/core'
+import { MAX_INPUT_CHARS, type AnswerPayload, type ModeId, type NodeState, type SuggestedAction, type TurnInput } from '@shared/core'
 import { EffectiveRoadmapSchema, type EffectiveRoadmap } from '@shared/roadmap'
 import { Markdown } from '../../components/Markdown'
 import { ApiError, getSession, streamTurn, type SessionPayload } from '../../lib/api'
+import { limitMessage } from '../../lib/demo-access'
 import { ToolCard } from './ToolCardRegistry'
 import {
   appendUser,
@@ -160,7 +161,14 @@ export function SessionView({ sessionId, focusNodeId, onNodeStates, onRoadmap }:
           await load() // nothing left to retry: the turn finished on the server after the connection dropped
           return
         }
-        const message = e instanceof ApiError && e.status === 409 ? 'Another reply is still running in this session. Try again in a moment.' : e instanceof Error ? e.message : String(e)
+        const message =
+          e instanceof ApiError && e.status === 409
+            ? 'Another reply is still running in this session. Try again in a moment.'
+            : e instanceof ApiError && limitMessage(e) !== null
+              ? limitMessage(e)!
+              : e instanceof Error
+                ? e.message
+                : String(e)
         await recover(input, started, message)
       } finally {
         setBusy(false)
@@ -278,6 +286,7 @@ export function SessionView({ sessionId, focusNodeId, onNodeStates, onRoadmap }:
             }
           }}
           rows={1}
+          maxLength={MAX_INPUT_CHARS}
           disabled={busy || pending}
           placeholder={pending ? 'Answer the question above to continue' : 'Ask or reply…'}
           aria-label="Message"

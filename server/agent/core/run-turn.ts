@@ -12,6 +12,7 @@ import type { AnswerPayload, ModeId, NodeId, NodeState, Session, SuggestedAction
 import { TurnInputSchema } from '../../../shared/core'
 import { buildEffectiveRoadmap, type EffectiveRoadmap } from '../../../shared/roadmap'
 import type { DataStore, MessageStatus, NewMessage, StoredMessage } from '../../db/ports'
+import { ModelQueueFullError } from '../../llm/client'
 import { profileFor } from '../../llm/profiles'
 import { deriveNodeStates } from '../shared/roadmap/status'
 import { composeSystem } from './compose'
@@ -268,6 +269,7 @@ export const runTurn: RunTurn = async (deps, args) => {
         mode: session.mode,
         tail,
         ctx,
+        priority: args.priority,
         proseGuard: input.type === 'text' || input.type === 'answer',
         emit,
         persistAssistant: async (content, uiPayload, status: MessageStatus) => {
@@ -286,7 +288,9 @@ export const runTurn: RunTurn = async (deps, args) => {
         },
       })
     } catch (err) {
-      failure = { code: signal.aborted ? 'aborted' : 'model_error', message: err instanceof Error ? err.message : String(err) }
+      // A full model queue mid-turn (a later iteration of the tool loop) is `busy`, not a model failure: retryable at once.
+      const code = signal.aborted ? 'aborted' : err instanceof ModelQueueFullError ? 'busy' : 'model_error'
+      failure = { code, message: err instanceof Error ? err.message : String(err) }
     }
 
     // --- 4. end of turn: state cache, node_states, turn_end ------------------------------------------------------------

@@ -32,6 +32,8 @@ export interface LoopParams {
   /** Transient `<state_update>`/`<tutor_directive>`/context notes for every call of this turn. */
   tail: string[]
   ctx: TurnCtx
+  /** Queue priority for every model call of the turn. */
+  priority?: boolean
   /** The turn input type: the prose guard only applies when the learner just said or answered something. */
   proseGuard: boolean
   emit: (event: SSEEvent) => void
@@ -80,6 +82,7 @@ export async function runLoop(p: LoopParams): Promise<LoopResult> {
       maxTokens: p.maxTokens,
       tail: p.tail,
       signal: p.ctx.signal,
+      ...(p.priority ? { priority: true } : {}),
       onTextDelta: (text) => p.emit({ type: 'text_delta', text }),
     })
     for (const k of ['inputTokens', 'outputTokens', 'cacheReadTokens', 'cacheWriteTokens'] as const) result.usage[k] += response.usage[k]

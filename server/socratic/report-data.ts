@@ -16,7 +16,11 @@ import { DEMO_LECTURE_ID, foundationalLessons } from './foundational'
 import { buildSocraticReport, type SocraticReport } from './report'
 import { questionSuggestion, type QuestionSuggestion, type SlideExcerpt } from './suggestion'
 
-export async function loadSocraticReport(store: DataStore, lectureId: string, requested?: ReportCohort): Promise<SocraticReport | null> {
+/**
+ * `visible`: in the public demo, the students this visitor may see (their own sandbox); the real-students cohort then
+ * counts only them. Undefined = every student (no demo gate).
+ */
+export async function loadSocraticReport(store: DataStore, lectureId: string, requested?: ReportCohort, visible?: ReadonlySet<string>): Promise<SocraticReport | null> {
   const lessons = foundationalLessons(lectureId)
   if (lessons.length === 0) return null
   const demoClassAvailable = lectureId === DEMO_LECTURE_ID
@@ -31,7 +35,11 @@ export async function loadSocraticReport(store: DataStore, lectureId: string, re
   if (cohort === 'simulated') {
     return buildSocraticReport({ ...shared, answers: simulatedClassAnswers(lectureId, lessons), roster: SIMULATED_STUDENTS, simulatedStudents: SIMULATED_STUDENTS })
   }
-  const [users, answers, overlays] = await Promise.all([store.listUsers(), store.listAnswersForLecture(lectureId), store.listOverlaysForLecture(lectureId)])
+  const [allUsers, allAnswers, allOverlays] = await Promise.all([store.listUsers(), store.listAnswersForLecture(lectureId), store.listOverlaysForLecture(lectureId)])
+  const sees = (id: string) => !visible || visible.has(id)
+  const users = allUsers.filter((u) => sees(u.id))
+  const answers = allAnswers.filter((a) => sees(a.studentId))
+  const overlays = allOverlays.filter((o) => sees(o.studentId))
   // Same roster as the readiness overview: students who worked on this lecture (a progress overlay or an answer).
   // There is no enrollment table, so activity on the teacher's lecture is the course boundary.
   const active = new Set([...overlays.map((o) => o.studentId), ...answers.map((a) => a.studentId)])
@@ -43,8 +51,9 @@ export async function loadQuestionSuggestion(
   lectureId: string,
   questionId: string,
   cohort?: ReportCohort,
+  visible?: ReadonlySet<string>,
 ): Promise<{ suggestion: QuestionSuggestion } | { error: 'not_found' | 'too_few_answers' }> {
-  const report = await loadSocraticReport(store, lectureId, cohort)
+  const report = await loadSocraticReport(store, lectureId, cohort, visible)
   const stats = report?.questions.find((q) => q.questionId === questionId)
   const lesson = stats ? foundationalLessons(lectureId).find((l) => l.conceptId === stats.nodeId) : undefined
   if (!report || !stats || !lesson) return { error: 'not_found' }

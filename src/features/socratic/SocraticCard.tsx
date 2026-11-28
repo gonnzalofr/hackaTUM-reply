@@ -6,6 +6,7 @@
  */
 import { useState } from 'react'
 import type { AskCheckAnswer } from '@shared/core'
+import { MAX_INPUT_CHARS } from '@shared/core'
 import { AskSocraticPublicSchema, type AskSocraticPublic } from '@shared/modes/socratic'
 import { Markdown } from '../../components/Markdown'
 import { ConfidencePicker } from '../session/cards/ConfidencePicker'
@@ -70,6 +71,7 @@ function SocraticBody({ q, state, grade, answer, onAnswer }: ToolCardProps & { q
             value={thinking}
             onChange={(e) => setThinking(e.target.value)}
             rows={2}
+            maxLength={MAX_INPUT_CHARS}
             placeholder="Explain your thinking (optional)"
             className="w-full rounded-md border border-slate-300 p-2 text-sm"
           />
