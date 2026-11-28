@@ -41,6 +41,9 @@ export interface AssessDeps {
 const words = (s: string) =>
   s.toLowerCase().replace(/[^\p{L}\p{N}|]+/gu, ' ').trim()
 
+/** Lower-case, punctuation-free, single-spaced text: the one normaliser for all text comparisons. */
+export const normaliseText = words
+
 /** True if `followUp` gives away the content of `claimText`. */
 export function leaksClaim(followUp: string, claimText: string): boolean {
   const f = words(followUp)
@@ -53,7 +56,8 @@ export function leaksClaim(followUp: string, claimText: string): boolean {
   return overlap >= 0.6
 }
 
-function evidenceInTranscript(evidence: string | null, transcript: string): boolean {
+/** True if `evidence` is a verbatim (normalised) quote from `transcript`. */
+export function evidenceInTranscript(evidence: string | null, transcript: string): boolean {
   if (!evidence) return false
   const e = words(evidence)
   return e.length > 0 && words(transcript).includes(e)

@@ -2,6 +2,15 @@
 
 Newest first. One entry per decision: what, why, and who decided. Open questions are at the bottom until they are decided.
 
+## 2026-11-28: Socratic mode, multiple-choice follow-ups with guardrails in code (proposed in PR #27)
+
+- **The Socratic element lives in multiple-choice design.** Every wrong option maps to a known misconception; a generated follow-up attacks the one the student picked. Professor-approved foundational questions (anchor + twins) are the same for every student, which makes a class-level wrong-answer report possible. Module: `server/socratic/`, separate from the Teach Kai engine.
+- **Code decides, AI only scores, judges, solves blind and phrases.** Each generated follow-up passes structure, student-fit, repeat and digression checks in code, then an AI judge (knows the student) and a blind solver (no answer key) in parallel. At most 2 regenerations, then the first unused professor question, then "explain and move on". AI failures fail closed.
+- **Engagement from accuracy only** (team decision): recency-weighted share of correct answers, 85% sweet spot, frustration below, boredom above. Emotion or microexpression cues were judged unreliable.
+- **"Explain my thinking"** after a wrong answer: optional, nudged after 2 wrong in a row; diagnosis against known misconceptions with verified quotes; leak-checked reply; unknown misconceptions go to the lecturer report.
+- **Model:** Claude Haiku 5.5 (`eu.anthropic.claude-haiku-5-5`, `AnthropicBedrock`, `SOCRATIC_MODEL`), as for the Practice mode.
+- **Preliminary thresholds and open questions:** `docs/socratic-to-revise.md`. Owner role still to be assigned.
+
 ## 2026-11-28: Visual + Interactive pre-lecture studio (Gonzalo)
 
 - **Added the Visual + Interactive track** (`visuals/`, `public/visuals/`, `src/visuals/`, `docs/visual-cookbook.md`): 7 pre-rendered Manim Community clips (3Blue1Brown-inspired style, Computer Modern typography) paired with 7 interactive 2D/3D browser labs (including step-by-step component isolation and 3D rotation) and a headless prototype CLI (`visuals/render_template.py`) for 14 parameterized templates.

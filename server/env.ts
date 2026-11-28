@@ -24,6 +24,11 @@ export const env = {
   model: process.env.BEDROCK_MODEL ?? 'anthropic.claude-opus-5-5',
   /** low | medium | high. Assessment is a bounded classification task; medium keeps latency demo-friendly. */
   effort: (process.env.BEDROCK_EFFORT ?? 'medium') as 'low' | 'medium' | 'high',
+  /**
+   * Socratic mode (server/socratic/): Bedrock model id for the AnthropicBedrock client. Haiku 5.5 is the
+   * only Claude model the event account allows (docs/decisions.md, 2026-11-28).
+   */
+  socraticModel: process.env.SOCRATIC_MODEL ?? 'eu.anthropic.claude-haiku-5-5',
   /** Hard cap per model call before falling back to the offline grader. */
   llmTimeoutMs: Number(process.env.LLM_TIMEOUT_MS ?? 15000),
 } as const
