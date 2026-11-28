@@ -18,6 +18,10 @@ Two consequences:
 - **Merging in the copy does not put your work into hackaTUM-reply.** Only the import does.
 - **Anything on the copy's `main` that hasn't been imported is overwritten by the next sync.** Keep your branch until your work shows up on `main`.
 
+## Issues
+
+Open issues in the copy. They are mirrored one way into hackaTUM-reply (`.github/workflows/mirror-issues.yml`): new issues, comments, edits, labels and close/reopen all carry over, and each mirrored issue links back to the original. Replies made in hackaTUM-reply are **not** copied back, so discuss in the copy. (The mirror needs the Actions secret `ISSUE_MIRROR_TOKEN` in the copy; without it, it does nothing.)
+
 ## How to push
 
 ```sh
