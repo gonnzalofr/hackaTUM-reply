@@ -187,6 +187,22 @@ export type Health = z.infer<typeof HealthSchema>
 
 // ─── Learner state (client-side, localStorage) ─────────────────────────────
 
+export const ClaimOutcomeSchema = z.object({
+  claimId: z.string(),
+  firstStatus: ClaimStatusSchema,
+  finalStatus: ClaimStatusSchema,
+  /** Short quote from the learner's own answer supporting the final verdict. */
+  evidence: z.string().nullable().optional(),
+})
+export type ClaimOutcome = z.infer<typeof ClaimOutcomeSchema>
+
+export const PlantedBeliefOutcomeSchema = z.object({
+  misconceptionId: z.string(),
+  firstStatus: BeliefStatusSchema,
+  finalStatus: BeliefStatusSchema,
+})
+export type PlantedBeliefOutcome = z.infer<typeof PlantedBeliefOutcomeSchema>
+
 export const AttemptRecordSchema = z.object({
   questionId: z.string(),
   conceptId: z.string(),
@@ -199,6 +215,12 @@ export const AttemptRecordSchema = z.object({
   /** The learner's FIRST answer already corrected Kai's planted belief, without any follow-up. */
   spottedMistake: z.boolean(),
   misconceptionIds: z.array(z.string()),
+  /** Per-claim outcomes from first vs final turn, used to build the student knowledge graph. */
+  claimOutcomes: z.array(ClaimOutcomeSchema).optional(),
+  /** First-turn and final-turn status of Kai's planted misconception for this round. */
+  plantedBelief: PlantedBeliefOutcomeSchema.optional(),
+  /** Misconceptions still endorsed on the FINAL turn (subset of misconceptionIds). */
+  finalMisconceptionIds: z.array(z.string()).optional(),
   reflection: z.string().nullable(),
   ts: z.number(),
 })
@@ -210,3 +232,7 @@ export const LearnerStateSchema = z.object({
   mastery: z.record(z.string(), z.number()),
 })
 export type LearnerState = z.infer<typeof LearnerStateSchema>
+
+// ─── Student knowledge graph contracts ─────────────────────────────────────
+
+export * from './knowledgeGraph'

@@ -1,5 +1,5 @@
 /** Typed fetch wrappers for the API. OWNER: Teammate B. */
-import type { ApiError, AssessRequest, Assessment, Health, PublicQuestion } from '../types/contracts'
+import type { ApiError, AssessRequest, Assessment, Health, PublicKnowledgeGraph, PublicQuestion } from '../types/contracts'
 
 export class ApiFailure extends Error {
   readonly code: ApiError['code'] | 'NETWORK'
@@ -27,6 +27,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   health: () => call<Health>('/api/health'),
   questions: () => call<PublicQuestion[]>('/api/questions'),
+  graph: () => call<PublicKnowledgeGraph>('/api/graph'),
   assess: (req: AssessRequest) =>
     call<Assessment>('/api/assess', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(req) }),
 }
