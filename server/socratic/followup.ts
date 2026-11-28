@@ -19,7 +19,8 @@
  *                 and rejects if another option is also defensible.
  *      Both can only veto. Errors fail closed (reject).
  *
- * Fallback when all attempts fail: the first UNUSED professor question of the concept (anchor + twins).
+ * Fallback when all attempts fail: an UNUSED professor question of the concept (anchor + twins): one within the student's difficulty cap if
+ * possible, then the closest to their target difficulty, then the professor's order.
  * Pool empty → 'explain_and_move_on': show the explanation, flag the concept for the lecturer.
  *
  * ⚠ PRELIMINARY thresholds: listed in docs/socratic-to-revise.md.
@@ -325,7 +326,7 @@ export async function nextFollowUp(
     followUpsSoFar: number
     /** Questions already asked in this concept, by id and content. */
     asked: ReadonlyArray<Mcq>
-    /** Professor-approved questions for this concept (anchor + twins), in preferred order. */
+    /** Professor-approved questions for this concept (anchor + twins); their order only breaks ties. */
     pool: ReadonlyArray<Mcq>
     knownMisconceptionIds: ReadonlySet<string>
   },
@@ -336,7 +337,7 @@ export async function nextFollowUp(
   const attempts: CandidateReport[] = []
   const askedIds = new Set(input.asked.map((q) => q.id))
   const fallback = (): FollowUpResult => {
-    // First unused professor question, preferring ones within the student's cap, then closest to their target.
+    // An unused professor question: within the student's cap if possible, then closest to their target, then pool order.
     const want = desiredDifficulty(input.student)
     const cap = input.student.maxDifficulty ?? Number.POSITIVE_INFINITY
     const unused = input.pool
