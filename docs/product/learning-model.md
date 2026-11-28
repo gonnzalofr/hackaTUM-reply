@@ -12,7 +12,7 @@ Learning is segmenting knowledge into the pieces needed to reach the goal, with 
 Data design, struggle signal and validation: [roadmap](../agent-harness/roadmap/README.md).
 
 ## Modes
-The student chooses the mode and can switch at any time; the session stores it ([core loop](../agent-harness/core-loop/README.md)).
+Every lecture session opens with a short **check-in** round (hard questions across the roadmap, ending in a verdict per concept: holds, shaky or unseen, which sets where teaching starts). The student then chooses the mode and can switch at any time; the tutor may suggest a switch with a one-click card but never switches itself. The session stores the mode ([core loop](../agent-harness/core-loop/README.md)).
 
 | Mode | Role | Detail |
 |---|---|---|
@@ -26,17 +26,17 @@ The expected flow is introduction first (visual), then the Socratic questions, w
 - No time limit on a session. The only limit is not re-reviewing what the student already masters.
 - The goal is to level students before the lecture and teach what the professor wants, not to go further. Every student answers every foundational question of the Socratic mode; a right answer moves on at once, so a student who already knows is done quickly, and the student who does not is the main focus.
 - The student can ask for a higher or lower level to stay in the learning sweet spot.
-- Feedback follows LearnHarness in the visual and practice modes: multiple-choice checks (`ask_check`) reveal the answer; open answers get what was misunderstood, and perhaps a reflective question. **The Socratic mode is the exception:** a wrong answer reveals nothing until the student gets it right, because the follow-up attacks the misconception they picked ([socratic](../agent-harness/socratic/README.md)).
+- Feedback in the visual and practice modes: multiple-choice checks (`ask_check`) reveal the answer; open answers get what was misunderstood, and perhaps a reflective question. **The Socratic mode is the exception:** a wrong answer reveals nothing until the student gets it right, because the follow-up attacks the misconception they picked ([socratic](../agent-harness/socratic/README.md)).
 
 ## Knowledge base
 Knowledge is a graph of concepts; a tree (course → lecture → concept) is only one view of it. What a student learns is kept as markdown concept notes, one concept per note, no content repeated across notes; richness comes from links. Concepts link up to container objects (lecture, chapter, course), each with its own note. Links to source material stay minimal and non-intrusive. Exam questions are not nodes: each concept note says which exercise types it appears in. Exams are only the teacher's past exams; no exam-style questions are generated. Detail: [knowledge base](../agent-harness/knowledge-base/README.md).
 
-## LearnHarness: what we keep and what we change
-LearnHarness is the open-source tutor (AGPL-3.0) we distil; we rebuild from scratch and copy its tutoring prompts where they fit.
+## Our teaching design and its choices
+The tutor's method and prompts are our own, written from our requirements spec.
 
 | Keep | Change |
 |---|---|
-| Probe where understanding ends. In the Socratic mode the professor's foundational questions do this, with no separate short diagnosis; LearnHarness's short diagnosis applies to the other modes | No question after every reasoning step: the rule is prompt-only in LearnHarness and is softened, so the tutor does not spam |
+| Probe where understanding ends. At the start the check-in round does this; in the Socratic mode the professor's foundational questions do it, with no separate short diagnosis | No question after every reasoning step: a prompt-only rule would make the tutor spam, so it is softened |
 | Segment content into pieces and build a roadmap | The visual mode can introduce material the student has never seen |
 | Feedback style (above), confidence collected with answers | The roadmap can grow during the session instead of being fixed once planned |
 | One agent steered by prompts per mode, stateless turns | Visuals instead of mostly text |

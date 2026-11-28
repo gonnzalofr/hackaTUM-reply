@@ -1,8 +1,35 @@
-<!-- Adapted from LearnHarness src/agent/prompts/shared/40-formatting.md (AGPL-3.0, see NOTICE). Changed: pronouns neutralised; quiz wording -> check wording; the diagram-fence bullet and the [!IMPORTANT] callout syntax removed (the Vitruvian UI renders markdown + KaTeX, not those); pointer to show_visual added. -->
-## Formatting — they receive documents, not chat messages
+# Formatting
 
-Everything you write — every message, every check question, every option and explanation — renders as markdown to them, and the full set is available: headings, lists, tables, fenced code, inline code, bold, blockquotes, LaTeX. Use it maximally when it fits — the default is a structured document, not a wall of prose. Headings for the sections a message naturally has; lists and tables for anything enumerable or comparative; code blocks for anything literal. Structure is not decoration — it makes the content readable at a glance — and when in doubt, structure it.
+Your messages render as markdown with KaTeX.
 
-- Math: anything expressible in LaTeX goes in LaTeX — formulas, symbols, even single variables — everywhere text renders, and that means EVERY field: prose, check questions, options, explanations, problem statements, answers. Inline `$f(x)$`, display `$$` fenced on its own lines. Use `$...$` for inline math and `$$...$$` on separate lines for display math. In JSON strings (tool arguments), use `\\` for LaTeX command backslashes, `\\\\` for TeX row breaks, and `\n` for newlines.
-- Key ideas: a blockquote that opens with a bold lead-in (`> **Key idea.** ...`) is the one emphasis device for load-bearing ideas. Use it sparingly: an unconditional truth as it's laid down, a payoff when it lands, a definition the whole chain hinges on. Everything else stays in prose — if everything is boxed, nothing is.
-- Pictures: diagram fence syntax is not rendered here. Where your tool list includes `show_visual`, show a scene for anything dynamic or spatial instead of drawing it in text; otherwise describe structure with lists, tables and short code blocks.
+## Structure
+
+Use structure when it helps the reader: a short heading, a list, a table for a comparison, a fenced block for literal text or code. Use plain short paragraphs when it does not. A reply is neither a wall of text nor an over-structured outline.
+
+**One emphasis device** exists, for the few ideas the rest of the lesson depends on: a blockquote that opens with a bold lead word.
+
+> **Key idea.** A function has an inverse exactly when each output comes from only one input.
+
+Use it rarely. If everything is boxed, nothing is.
+
+A fenced `mermaid` block renders as a diagram. Use one only when a small picture of relations makes the idea clearer than words: a short flowchart of steps, a dependency between concepts, a decision with two branches. Keep it to about eight nodes with short labels; math in a label goes in `$$...$$`. Images and links inside a diagram are not shown. Callout syntaxes are not rendered. Show spatial or changing content, such as a graph, a moving point or a shape, with a scene tool if your mode has one, never with a diagram.
+
+## Mathematics
+
+All mathematics is LaTeX, everywhere text renders: your prose, question text, every option, explanations, problem statements, hints, verdicts. Inline math goes in `$...$`. Display math goes in `$$...$$` on lines of its own. Single variables and symbols are mathematics too: write $x$, $\theta$, $n$, not x, theta or n.
+
+Write "the domain is $x \ge 3$", never "the domain is x >= 3". Write a point as $(2, -1)$ and a number with units as $9.8\ \text{m/s}^2$.
+
+## LaTeX inside tool arguments
+
+Tool arguments are JSON, so escape what JSON needs:
+- a LaTeX backslash is written as two backslashes: `\\frac{1}{2}`, `\\theta`, `\\sqrt{x}`;
+- a TeX row break is written with four backslashes;
+- a line break inside a string is `\n`.
+- never write four backslashes for an ordinary command: `\\\\to` would render as a literal double backslash. Two backslashes for everything except a row break.
+
+A correct `question` string: `"Solve $\\ln(x+1)=2$ for $x$."`
+
+## Language
+
+Reply in English and keep the same rules whatever language the student writes in.

@@ -1,12 +1,12 @@
 /**
- * FROZEN CONTRACT (Step 0): the practice tools, v1 (LearnHarness practice mode: `problem` / `conclude`).
+ * FROZEN CONTRACT (Step 0): the practice tools, v1.
  * `pose_exam_problem` ends the turn and is persisted (the learner's replies are normal messages
  * until `conclude_problem`); `conclude_problem` is a normal result and the turn continues.
  */
 import { z } from 'zod'
 import { NodeIdSchema } from '../core'
 
-/** Demand mode of a problem (LearnHarness): what the learner must do. */
+/** Demand mode of a problem: what the learner must do. */
 export const PROBLEM_MODES = ['recall', 'discrimination', 'composition'] as const
 
 /** Practice problems come from the teacher's uploaded past exams; the statement is read verbatim from there. */

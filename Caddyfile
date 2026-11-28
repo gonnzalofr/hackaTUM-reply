@@ -1,14 +1,37 @@
 # {$DOMAIN} comes from the environment (docker-compose passes it through).
 {$DOMAIN} {
-	# SSE: flush every write immediately, never buffer a turn until it ends.
-	handle /api/* {
+	# The demo link carries the access code in the URL: never send it on as a Referer.
+	header Referrer-Policy no-referrer
+
+	# Uploads first (the two /api handles are mutually exclusive: the first match wins). 22MiB = the app's 20 MiB file
+	# limit plus 1 MiB of multipart overhead and margin; "MB" would be SI (22,000,000 bytes), smaller than the app's cap.
+	handle /api/lectures/*/documents {
+		request_body {
+			max_size 22MiB
+		}
 		reverse_proxy app:8797 {
+			# The app trusts X-Real-IP only from this proxy (server/access.ts); it is overwritten, never passed through.
+			header_up X-Real-IP {remote_host}
+			flush_interval -1
+		}
+	}
+
+	# Every other API call is small JSON (a turn is at most a few KB).
+	handle /api/* {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy app:8797 {
+			header_up X-Real-IP {remote_host}
+			# SSE: flush every write immediately, never buffer a turn until it ends.
 			flush_interval -1
 		}
 	}
 
 	handle {
 		encode zstd gzip
-		reverse_proxy app:8797
+		reverse_proxy app:8797 {
+			header_up X-Real-IP {remote_host}
+		}
 	}
 }

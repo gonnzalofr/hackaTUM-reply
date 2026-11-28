@@ -9,7 +9,7 @@
  * - generateMcqLive: writes a new follow-up question attacking the student's misconception.
  * All use structured output and throw on failure; the pipeline fails closed.
  *
- * Model: env.socraticModel (SOCRATIC_MODEL, default eu.anthropic.claude-haiku-5-5), the only Claude
+ * Model: env.llmModel (LLM_MODEL, default eu.anthropic.claude-haiku-5-5), the only Claude
  * model the event account allows (docs/decisions.md). Haiku 5.5 thinks by default and thinking counts
  * toward max_tokens, so every call sets an effort and leaves generous headroom.
  * Every piece of text that can come from the student or from a generated question is escaped
@@ -20,8 +20,9 @@ import { AnthropicBedrock } from '@anthropic-ai/bedrock-sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
 import { env } from '../env'
+import { guardedCall } from '../llm/structured'
 import { escapeTagText as esc } from './text'
-import type { AnchorRef, ConceptGraph, DriftScorer, QuestionRef } from './digression'
+import type { AnchorRef, ConceptGraph, QuestionRef } from './digression'
 import { desiredDifficulty, DIFFICULTY_SCALE } from './difficulty'
 import type { Diagnoser } from './explain'
 import type { GenerationRequest, RawMcqGenerator } from './generator'
@@ -34,21 +35,27 @@ function getClient(): AnthropicBedrock {
   return client
 }
 
-async function structured<S extends z.ZodType>(
+export async function structured<S extends z.ZodType>(
   system: string,
   user: string,
   schema: S,
-  opts: { effort: 'low' | 'medium' | 'high'; maxTokens: number },
+  opts: { effort: 'low' | 'medium' | 'high'; maxTokens: number; timeoutMs?: number },
+  signal?: AbortSignal,
 ): Promise<z.infer<S>> {
-  const res = await getClient().messages.parse(
-    {
-      model: env.socraticModel,
-      max_tokens: opts.maxTokens,
-      system,
-      output_config: { format: zodOutputFormat(schema), effort: opts.effort },
-      messages: [{ role: 'user', content: user }],
-    },
-    { timeout: env.llmTimeoutMs, maxRetries: 0 },
+  // Same guards as the tutor loop (shared semaphore, 429/5xx retry, cost log): server/llm/structured.ts.
+  const res = await guardedCall(
+    (sig) =>
+      getClient().messages.parse(
+        {
+          model: env.llmModel,
+          max_tokens: opts.maxTokens,
+          system,
+          output_config: { format: zodOutputFormat(schema), effort: opts.effort },
+          messages: [{ role: 'user', content: user }],
+        },
+        { timeout: opts.timeoutMs ?? env.llmTimeoutMs, maxRetries: 0, ...(sig ? { signal: sig } : {}) },
+      ),
+    { modelId: env.llmModel, signal },
   )
   if (res.stop_reason === 'refusal') throw new Error('model refused')
   if (!res.parsed_output) throw new Error(`unparseable output (stop_reason=${res.stop_reason})`)
@@ -87,8 +94,8 @@ ${esc(candidate.text)}
 </candidate_question>`
 }
 
-export const scoreDriftLive: DriftScorer = async (anchor, candidate) => {
-  const out = await structured(SCORER_SYSTEM, renderDriftUser(anchor, candidate), DriftSchema, { effort: 'low', maxTokens: 1500 })
+export const scoreDriftLive = async (anchor: AnchorRef, candidate: QuestionRef, signal?: AbortSignal): Promise<number> => {
+  const out = await structured(SCORER_SYSTEM, renderDriftUser(anchor, candidate), DriftSchema, { effort: 'low', maxTokens: 1500 }, signal)
   return out.drift
 }
 
@@ -133,8 +140,8 @@ ${esc(mcqText(candidate))}
 </candidate_question>`
 }
 
-export const judgeLive: FollowUpJudge = (anchor, candidate, student) =>
-  structured(JUDGE_SYSTEM, renderJudgeUser(anchor, candidate, student), JudgeSchema, { effort: 'low', maxTokens: 2000 })
+export const judgeLive = (anchor: AnchorRef, candidate: Mcq, student: StudentContext, signal?: AbortSignal): ReturnType<FollowUpJudge> =>
+  structured(JUDGE_SYSTEM, renderJudgeUser(anchor, candidate, student), JudgeSchema, { effort: 'low', maxTokens: 2000 }, signal)
 
 // ── Blind solver ────────────────────────────────────────────────────────────
 
@@ -149,13 +156,13 @@ ${options.map((o) => `${o.id}) ${esc(o.text)}`).join('\n')}
 </question>`
 }
 
-export const solveLive: McqSolver = async (stem, options) => {
+export const solveLive = async (stem: string, options: ReadonlyArray<{ id: string; text: string }>, signal?: AbortSignal): ReturnType<McqSolver> => {
   const ids = options.map((o) => o.id) as [string, ...string[]]
   const SolverSchema = z.object({
     chosenOptionId: z.enum(ids),
     alsoDefensibleOptionIds: z.array(z.enum(ids)),
   })
-  return structured(SOLVER_SYSTEM, renderSolverUser(stem, options), SolverSchema, { effort: 'medium', maxTokens: 4000 })
+  return structured(SOLVER_SYSTEM, renderSolverUser(stem, options), SolverSchema, { effort: 'medium', maxTokens: 4000 }, signal)
 }
 
 // ── "Explain my thinking" diagnosis ─────────────────────────────────────────
@@ -338,7 +345,12 @@ const SuggestionSchema = z.object({
 export const suggestionLive: SuggestionWriter = (input) =>
   structured(SUGGEST_SYSTEM, renderSuggestUser(input), SuggestionSchema, { effort: 'low', maxTokens: 3000 })
 
-/** Live dependencies for the follow-up pipeline. */
-export function liveFollowUpDeps(graph: ConceptGraph): FollowUpDeps {
-  return { graph, scoreDrift: scoreDriftLive, judge: judgeLive, solve: solveLive }
+/** Live dependencies for the follow-up pipeline. `signal` (the tool's) cancels their queued and in-flight calls. */
+export function liveFollowUpDeps(graph: ConceptGraph, signal?: AbortSignal): FollowUpDeps {
+  return {
+    graph,
+    scoreDrift: (anchor, candidate) => scoreDriftLive(anchor, candidate, signal),
+    judge: (anchor, candidate, student) => judgeLive(anchor, candidate, student, signal),
+    solve: (stem, options) => solveLive(stem, options, signal),
+  }
 }

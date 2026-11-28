@@ -1,6 +1,6 @@
 /**
  * Tools of the socratic mode: `ask_socratic` (multiple choice on the professor's foundational questions, v2),
- * `ask_check`, `roadmap_extend`, `read_material`.
+ * `ask_check`, `read_material`, `read_concept_note`, `suggest_mode` (no `roadmap_extend`: decision C11).
  * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md).
  *
  * `ask_socratic` (contract: shared/modes/socratic.ts):
@@ -23,14 +23,15 @@ import { anchorOf, knownMisconceptionIds } from '../../../socratic/lesson'
 import { liveFollowUpDeps } from '../../../socratic/llm'
 import { defineTool, TurnError, type ToolDef, type ToolRunResult, type TurnCtx } from '../../core/contracts'
 import { askCheckTool, invalidInput, nodeIdProblem } from '../../shared/tools/ask-check'
+import { readConceptNoteTool } from '../../shared/tools/read-concept-note'
 import { readMaterialTool } from '../../shared/tools/read-material'
-import { roadmapExtendTool } from '../../shared/tools/roadmap-extend'
+import { suggestModeTool } from '../../shared/tools/suggest-mode'
 import { askedQuestions, MAX_FOLLOWUPS, MAX_REGENERATIONS, socraticNodeState, type SocraticAnswerMeta } from './state'
 
 // ── Follow-up reviewer (AI checks). Live Bedrock by default; tests inject a fake. ──
-let makeReviewer: (graph: ConceptGraph) => FollowUpDeps = liveFollowUpDeps
+let makeReviewer: (graph: ConceptGraph, signal?: AbortSignal) => FollowUpDeps = liveFollowUpDeps
 /** Replace the AI checks for follow-ups (tests); `null` restores the live ones. */
-export function setFollowUpReviewer(fn: ((graph: ConceptGraph) => FollowUpDeps) | null): void {
+export function setFollowUpReviewer(fn: ((graph: ConceptGraph, signal?: AbortSignal) => FollowUpDeps) | null): void {
   makeReviewer = fn ?? liveFollowUpDeps
 }
 
@@ -147,7 +148,7 @@ async function serveFollowup(input: AskSocraticInput, ctx: TurnCtx): Promise<Too
   const graph = graphFromEdges(ctx.roadmap?.edges ?? [])
   const report = await assessCandidate(
     { anchor: anchorOf(lesson), candidate: mcq, student: state.student, asked: askedQuestions(lesson, state), knownMisconceptionIds: knownMisconceptionIds(lesson) },
-    makeReviewer(graph),
+    makeReviewer(graph, ctx.signal),
     MODE_FOLLOWUP_CONFIG,
   )
   if (report.verdict !== 'approve') return reject(`${report.reason}: ${report.detail}`)
@@ -239,6 +240,19 @@ export const askSocraticTool = defineTool({
   },
 })
 
+/** `ask_check` in this mode: refused on a node the professor wrote foundational questions for (those go through `ask_socratic`). */
+const socraticAskCheckTool: ToolDef = {
+  ...askCheckTool,
+  async run(input, ctx) {
+    const nodeId = (input as { nodeId?: unknown }).nodeId
+    if (typeof nodeId === 'string' && foundationalFor(ctx.session.lectureId, nodeId)) {
+      return fail(`"${nodeId}" has the professor's foundational questions: use ask_socratic here (source "foundational" with the questionId from <socratic_node>), not ask_check.`)
+    }
+    return askCheckTool.run(input, ctx)
+  },
+}
+
 export function socraticTools(_ctx: TurnCtx): ToolDef[] {
-  return [askSocraticTool, askCheckTool, roadmapExtendTool, readMaterialTool]
+  // No roadmap_extend: in Socratic a struggling student gets the mode's own remedial path (decision C11).
+  return [askSocraticTool, socraticAskCheckTool, readMaterialTool, readConceptNoteTool, suggestModeTool]
 }

@@ -71,7 +71,8 @@ export interface ChunkHit extends ChunkRow {
   rank: number
 }
 
-export type MessageRole = 'user' | 'assistant' | 'marker'
+/** `note`: the turn's state notes, stored where first sent and never shown to the student (decision A2). */
+export type MessageRole = 'user' | 'assistant' | 'marker' | 'note'
 export type MessageStatus = 'ok' | 'partial' | 'error'
 
 /** One transcript message. `content` is the exact Anthropic content-block array sent to / received from the model. */
@@ -186,6 +187,8 @@ export interface DataStore {
   // users, courses, lectures
   getUser(id: UserId): Promise<User | null>
   listUsers(): Promise<User[]>
+  /** Insert, or update the row with the same id (demo access: per-visitor sandbox students, provisioned lazily). */
+  upsertUser(user: User): Promise<void>
   listCourses(userId: UserId): Promise<Course[]>
   getCourse(id: CourseId): Promise<Course | null>
   listLectures(courseId: CourseId): Promise<Lecture[]>
@@ -220,7 +223,7 @@ export interface DataStore {
   /**
    * Atomically take the turn lock. False when another turn holds it and it is younger than `ttlMs`.
    * `token` (a per-turn id) is stored with the lock so a turn that outlived the TTL cannot release the lock of the
-   * turn that took over after it.
+   * turn that took over after it. A call with the token that already holds the lock renews it (restarts the TTL).
    */
   tryLockSession(id: SessionId, ttlMs: number, token?: string): Promise<boolean>
   /** Release the lock. With a `token`, only when the stored token matches (no-op otherwise); without one, always. */

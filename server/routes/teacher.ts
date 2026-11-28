@@ -3,11 +3,13 @@ import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 import { NODE_STATES, type NodeState } from '../../shared/core'
 import { RoadmapEdgeSchema, RoadmapNodeSchema, type RoadmapEdge, type RoadmapNode } from '../../shared/roadmap'
+import { readinessRoster, type Visitor } from '../access'
 import { lectureAccess, requireTeacher } from '../auth'
 import type { DocumentKind, DocumentRow } from '../db/ports'
 import { loadQuestionSuggestion, loadSocraticReport } from '../socratic/report-data'
 import { REPORT_COHORTS } from '../../shared/modes/socratic'
 import type { AppEnv, RouteFactory } from './index'
+import { lessonPlanRoutes } from './lesson-plan'
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 const DOCUMENT_KINDS = ['slides', 'textbook', 'exam'] as const satisfies readonly DocumentKind[]
@@ -45,8 +47,10 @@ export function roadmapProblem(nodes: RoadmapNode[], edges: RoadmapEdge[]): stri
   return nodes.some((n) => hasCycle(n.id)) ? 'the prerequisite graph has a cycle' : null
 }
 
-export const teacherRoutes: RouteFactory = ({ store, ingestDocument }) => {
+export const teacherRoutes: RouteFactory = (deps) => {
+  const { store, ingestDocument } = deps
   const app = new Hono<AppEnv>()
+  app.route('/', lessonPlanRoutes(deps))
   app.use('/lectures/:id/documents', requireTeacher)
   app.use('/lectures/:id/roadmap/publish', requireTeacher)
   app.use('/lectures/:id/readiness', requireTeacher)
@@ -109,7 +113,7 @@ export const teacherRoutes: RouteFactory = ({ store, ingestDocument }) => {
     const access = await lectureAccess(store, c.get('user'), c.req.param('id'))
     if (!access.ok) return c.json({ error: access.error }, access.status)
     const lectureId = access.lecture.id
-    const [roadmap, users, overlays, answers] = await Promise.all([
+    const [roadmap, users, allOverlays, allAnswers] = await Promise.all([
       store.getRoadmap(lectureId, 'published'),
       store.listUsers(),
       store.listOverlaysForLecture(lectureId),
@@ -117,9 +121,14 @@ export const teacherRoutes: RouteFactory = ({ store, ingestDocument }) => {
     ])
     if (!roadmap) return c.json({ error: 'not_found', message: 'no published roadmap yet' }, 404)
 
+    const visible = readinessRoster(users, c.get('visitor'))
+    // The store returns every student's rows; only the visible students' count (in the public demo, other visitors' sandboxes are not ours).
+    const visibleIds = new Set(visible.map((u) => u.id))
+    const overlays = allOverlays.filter((o) => visibleIds.has(o.studentId))
+    const answers = allAnswers.filter((a) => visibleIds.has(a.studentId))
     const overlayOf = new Map(overlays.map((o) => [o.studentId, o.overlay]))
     const active = new Set([...overlays.map((o) => o.studentId), ...answers.map((a) => a.studentId)])
-    const roster = users.filter((u) => u.role === 'student' && active.has(u.id))
+    const roster = visible.filter((u) => active.has(u.id))
     const keyNodes = roadmap.nodes.filter((n) => n.isKey)
     const stateOf = (studentId: string, nodeId: string): NodeState => overlayOf.get(studentId)?.nodeStates[nodeId] ?? 'upcoming'
 
@@ -156,13 +165,19 @@ export const teacherRoutes: RouteFactory = ({ store, ingestDocument }) => {
     })
   })
 
+  // In the public demo a teacher sees only the visitor's own students (readinessRoster); without the gate, everyone.
+  const visibleIds = async (c: { get: (k: 'visitor') => Visitor | undefined }): Promise<ReadonlySet<string> | undefined> => {
+    const visitor = c.get('visitor')
+    return visitor ? new Set(readinessRoster(await store.listUsers(), visitor).map((u) => u.id)) : undefined
+  }
+
   // The professor's Socratic report: class-level only (never which student picked what), see server/socratic/report.ts.
   app.get('/lectures/:id/socratic-report', async (c) => {
     const access = await lectureAccess(store, c.get('user'), c.req.param('id'))
     if (!access.ok) return c.json({ error: access.error }, access.status)
     const cohort = CohortSchema.safeParse(c.req.query('cohort'))
     if (!cohort.success) return c.json({ error: 'invalid_input', message: `"cohort" must be one of ${REPORT_COHORTS.join(', ')}` }, 400)
-    const report = await loadSocraticReport(store, access.lecture.id, cohort.data)
+    const report = await loadSocraticReport(store, access.lecture.id, cohort.data, await visibleIds(c))
     if (!report) return c.json({ error: 'not_found', message: 'this lecture has no foundational questions yet' }, 404)
     return c.json(report)
   })
@@ -173,7 +188,7 @@ export const teacherRoutes: RouteFactory = ({ store, ingestDocument }) => {
     if (!access.ok) return c.json({ error: access.error }, access.status)
     const cohort = CohortSchema.safeParse(c.req.query('cohort'))
     if (!cohort.success) return c.json({ error: 'invalid_input', message: `"cohort" must be one of ${REPORT_COHORTS.join(', ')}` }, 400)
-    const out = await loadQuestionSuggestion(store, access.lecture.id, c.req.param('questionId'), cohort.data)
+    const out = await loadQuestionSuggestion(store, access.lecture.id, c.req.param('questionId'), cohort.data, await visibleIds(c))
     if ('error' in out) return c.json({ error: out.error }, out.error === 'not_found' ? 404 : 409)
     return c.json(out.suggestion)
   })

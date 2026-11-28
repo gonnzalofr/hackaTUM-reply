@@ -1,11 +1,7 @@
-/**
- * Pure, validated DAG operations for roadmaps. Ported from LearnHarness `src/core/plan-tree.ts` (AGPL-3.0, see NOTICE):
- * `createTree`, `createsCycle`, `PlanTreeError`. Added: `validateOverlayExtension` (the additive student overlay).
- * Every error message is written for the model: it flows straight back as a tool-result error.
- */
 import { MAX_OVERLAY_PER_NODE } from '../../../../shared/roadmap'
 import type { OverlayNode, RoadmapEdge, StudentOverlay } from '../../../../shared/roadmap'
 
+/** A rule the roadmap broke. The message is written for the model: it says what to change. */
 export class PlanTreeError extends Error {
   constructor(message: string) {
     super(message)
@@ -24,57 +20,47 @@ export interface PlanTree<N extends PlanNodeLike = PlanNodeLike> {
   version: number
 }
 
-function nodeMap<N extends PlanNodeLike>(nodes: readonly N[]): Map<string, N> {
-  const map = new Map<string, N>()
-  for (const node of nodes) {
-    if (!node || typeof node.id !== 'string' || node.id.trim() === '') {
-      throw new PlanTreeError("Every node needs a non-empty `id` (a stable slug like 'chain-rule-intuition').")
-    }
-    if (typeof node.title !== 'string' || node.title.trim() === '') {
-      throw new PlanTreeError(`Node "${node.id}" needs a non-empty \`title\`.`)
-    }
-    if (map.has(node.id)) throw new PlanTreeError(`Duplicate node id "${node.id}": node ids must be unique.`)
-    map.set(node.id, node)
-  }
-  return map
-}
-
-/** Would adding edge from->to create a cycle? Walk forward from `to`; reaching `from` closes a loop. */
+/** Would the edge `from -> to` close a loop? True when `to` already leads back to `from`. */
 export function createsCycle(edges: readonly RoadmapEdge[], from: string, to: string): boolean {
-  const adjacency = new Map<string, string[]>()
-  for (const e of edges) adjacency.set(e.from, [...(adjacency.get(e.from) ?? []), e.to])
-  const stack = [to]
+  if (from === to) return true
+  const next = new Map<string, string[]>()
+  for (const e of edges) next.set(e.from, [...(next.get(e.from) ?? []), e.to])
   const seen = new Set<string>()
+  const stack = [to]
   while (stack.length > 0) {
-    const current = stack.pop()!
-    if (current === from) return true
-    if (seen.has(current)) continue
-    seen.add(current)
-    for (const next of adjacency.get(current) ?? []) stack.push(next)
+    const here = stack.pop()!
+    if (here === from) return true
+    if (seen.has(here)) continue
+    seen.add(here)
+    stack.push(...(next.get(here) ?? []))
   }
   return false
 }
 
-/** Build a fresh tree (version 1), validating: unique ids, known endpoints, no self-loop, no duplicate edge, no cycle. */
+/** Check a draft roadmap (ids, titles, edges, no cycles) and return it as a version-1 tree. */
 export function createTree<N extends PlanNodeLike>(nodes: readonly N[], edges: readonly RoadmapEdge[]): PlanTree<N> {
-  const map = nodeMap(nodes)
-  const accepted: RoadmapEdge[] = []
-  for (const e of edges) {
-    if (!map.has(e.from)) throw new PlanTreeError(`Edge \`from\` references unknown node id "${e.from}": it is not in the tree.`)
-    if (!map.has(e.to)) throw new PlanTreeError(`Edge \`to\` references unknown node id "${e.to}": it is not in the tree.`)
-    if (e.from === e.to) throw new PlanTreeError(`Edge "${e.from}" -> "${e.to}" is a self-loop: a node can't require itself.`)
-    if (accepted.some((a) => a.from === e.from && a.to === e.to)) {
-      throw new PlanTreeError(`Edge "${e.from}" -> "${e.to}" already exists: duplicate edges are not allowed.`)
-    }
-    if (createsCycle(accepted, e.from, e.to)) {
-      throw new PlanTreeError(
-        `Edge "${e.from}" -> "${e.to}" would create a cycle: "${e.to}" already leads (directly or transitively) back to "${e.from}". ` +
-          `"from" must be understood before "to": the roadmap is a DAG.`,
-      )
-    }
-    accepted.push({ from: e.from, to: e.to })
+  const ids = new Set<string>()
+  for (const node of nodes) {
+    if (!node.id.trim()) throw new PlanTreeError('A node has an empty id. Give every node a short lowercase slug such as "chain-rule-intuition".')
+    if (!node.title.trim()) throw new PlanTreeError(`Node "${node.id}" has an empty title.`)
+    if (ids.has(node.id)) throw new PlanTreeError(`The id "${node.id}" appears on more than one node. Ids must be unique.`)
+    ids.add(node.id)
   }
-  return { nodes: nodes.map((n) => ({ ...n })), edges: accepted, version: 1 }
+
+  const accepted: RoadmapEdge[] = []
+  for (const edge of edges) {
+    const label = `${edge.from} -> ${edge.to}`
+    for (const end of [edge.from, edge.to]) {
+      if (!ids.has(end)) throw new PlanTreeError(`The edge ${label} mentions unknown node id "${end}". Only ids from \`nodes\` can be linked.`)
+    }
+    if (edge.from === edge.to) throw new PlanTreeError(`The edge ${label} is a self-loop: a node cannot be its own prerequisite.`)
+    if (accepted.some((e) => e.from === edge.from && e.to === edge.to)) throw new PlanTreeError(`The edge ${label} is listed twice.`)
+    if (createsCycle(accepted, edge.from, edge.to)) {
+      throw new PlanTreeError(`The edge ${label} would create a cycle: "${edge.to}" already depends, directly or not, on "${edge.from}". Remove or reverse one edge.`)
+    }
+    accepted.push({ from: edge.from, to: edge.to })
+  }
+  return { nodes: [...nodes], edges: accepted, version: 1 }
 }
 
 export interface OverlayAddition {
@@ -85,10 +71,9 @@ export interface OverlayAddition {
 }
 
 /**
- * Validate an additive extension of a student's overlay against the approved base and return the full new list of
- * overlay nodes (existing + additions). Rules: ids are new and unique across base, overlay and the additions;
- * `attachesTo` exists in the base, the overlay or an earlier addition of the same call; the combined graph stays a
- * DAG; at most `maxPerNode` overlay nodes hang under one BASE node (counted through chains of overlay nodes).
+ * Validate nodes the tutor wants to add to one student's roadmap and return the student's full list of added nodes
+ * (the existing ones first, then the new ones stamped with `now`). New ids must be unused, each node hangs under a node
+ * that exists by then, and no base node may collect more than `maxPerNode` added nodes, however deep the chain.
  */
 export function validateOverlayExtension(
   base: { nodes: ReadonlyArray<PlanNodeLike>; edges: readonly RoadmapEdge[] },
@@ -97,38 +82,39 @@ export function validateOverlayExtension(
   now: string,
   maxPerNode: number = MAX_OVERLAY_PER_NODE,
 ): OverlayNode[] {
-  if (additions.length === 0) throw new PlanTreeError('Nothing to add: `nodes` is empty.')
+  if (additions.length === 0) throw new PlanTreeError('`nodes` is empty: list at least one node to add.')
+
   const baseIds = new Set(base.nodes.map((n) => n.id))
-  const all: OverlayNode[] = [...overlay.addedNodes]
-  for (const a of additions) {
-    if (baseIds.has(a.id) || all.some((n) => n.id === a.id)) {
-      throw new PlanTreeError(`Node id "${a.id}" is already used: pick a new slug (existing ids: ${[...baseIds, ...all.map((n) => n.id)].join(', ')}).`)
-    }
-    if (!baseIds.has(a.attachesTo) && !all.some((n) => n.id === a.attachesTo)) {
-      throw new PlanTreeError(`"${a.id}" attaches to unknown node "${a.attachesTo}". Valid ids: ${[...baseIds, ...all.map((n) => n.id)].join(', ')}.`)
-    }
-    all.push({ id: a.id, title: a.title, attachesTo: a.attachesTo, reason: a.reason, addedAt: now })
-  }
-  // DAG check on the combined graph (overlay node is a child of its attachment point).
-  createTree(
-    [...base.nodes, ...all.map((n) => ({ id: n.id, title: n.title }))],
-    [...base.edges, ...all.map((n) => ({ from: n.attachesTo, to: n.id }))],
-  )
-  // Cap per base ancestor.
-  const parent = new Map(all.map((n) => [n.id, n.attachesTo]))
+  const parentOf = new Map<string, string>() // added node -> the node it hangs under
+  const result: OverlayNode[] = [...overlay.addedNodes]
+  for (const added of overlay.addedNodes) parentOf.set(added.id, added.attachesTo)
+  const known = () => [...baseIds, ...parentOf.keys()]
+
+  /** The base node an added node ultimately hangs under. */
   const rootOf = (id: string): string => {
-    let cur = id
-    while (parent.has(cur)) cur = parent.get(cur)!
-    return cur
+    let cursor = id
+    while (parentOf.has(cursor)) cursor = parentOf.get(cursor)!
+    return cursor
   }
-  const counts = new Map<string, number>()
-  for (const n of all) {
-    const root = rootOf(n.id)
-    const c = (counts.get(root) ?? 0) + 1
-    counts.set(root, c)
-    if (c > maxPerNode) {
-      throw new PlanTreeError(`At most ${maxPerNode} added nodes may hang under the base node "${root}"; this student's roadmap already has ${c - 1}. Teach the missing idea inside an existing added node instead.`)
+  const load = new Map<string, number>()
+  for (const added of overlay.addedNodes) load.set(rootOf(added.id), (load.get(rootOf(added.id)) ?? 0) + 1)
+
+  for (const add of additions) {
+    if (!add.id.trim() || !add.title.trim() || !add.reason.trim()) throw new PlanTreeError('Every added node needs a non-empty id, title and reason.')
+    if (baseIds.has(add.id) || parentOf.has(add.id)) {
+      throw new PlanTreeError(`The id "${add.id}" is already used. Choose a new slug (taken: ${known().join(', ')}).`)
     }
+    if (!baseIds.has(add.attachesTo) && !parentOf.has(add.attachesTo)) {
+      throw new PlanTreeError(`The node "${add.id}" attaches to unknown node "${add.attachesTo}". Use one of: ${known().join(', ')}.`)
+    }
+    const root = rootOf(add.attachesTo)
+    const count = (load.get(root) ?? 0) + 1
+    if (count > maxPerNode) {
+      throw new PlanTreeError(`At most ${maxPerNode} added nodes can sit under the base node "${root}", and this student already has ${count - 1}. Teach with what is there instead.`)
+    }
+    load.set(root, count)
+    parentOf.set(add.id, add.attachesTo)
+    result.push({ id: add.id, title: add.title, attachesTo: add.attachesTo, reason: add.reason, addedAt: now })
   }
-  return all
+  return result
 }

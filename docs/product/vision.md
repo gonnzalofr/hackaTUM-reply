@@ -16,7 +16,7 @@ The AI does not manage the student's calendar or pressure them. Dates are the te
 
 ## What the student gets
 - A short roadmap per lecture, the same starting point for everyone, growing only for the student who struggles.
-- Three modes the student chooses between: **visual** (interactive, 3Blue1Brown-style scenes), **Socratic** (multiple-choice questions from the professor's foundational questions that find each student's gaps), **practice** (past exams).
+- Three modes the student chooses between: **visual** (interactive, 3Blue1Brown-style scenes), **Socratic** (multiple-choice questions from the professor's foundational questions that find each student's gaps), **practice** (past exams). Every lecture session opens with a short check-in round (hard questions across the roadmap) that sets where teaching starts.
 - Concept notes and a map of them: the second brain and the learning tool are one thing (S2).
 
 ## MVP scope for the event
@@ -29,5 +29,5 @@ A pre-calculus introduction before a first calculus lecture (S26): easy for judg
 
 ## Fixed constraints
 - A web app hosted by us on AWS (event requirement), Claude on Bedrock ([architecture](../foundation/architecture/README.md), [hosting](../foundation/hosting-aws/README.md)).
-- Open source under AGPL-3.0, because LearnHarness prompts are copied (S13).
+- Open source under AGPL-3.0 (S13, S72).
 - Reply's rubric and deliverables, and the taglines for the pitch: [problem and pain](../marketing/problem-pain/README.md).

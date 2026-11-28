@@ -102,10 +102,10 @@ export function InteractiveVisualCard({
         </p>
       </header>
 
-      {/* Focus step selector and "Look for" cue */}
+      {/* Focus step selector (button group with aria-pressed) and "Look for" cue */}
       {asset.chapters.length > 0 && activeStep && (
         <div className="space-y-2 rounded-lg bg-card p-2 surface-ring">
-          <div className="flex flex-wrap items-center gap-0.5" role="tablist" aria-label="Focus steps">
+          <div className="flex flex-wrap items-center gap-0.5" role="group" aria-label="Focus steps">
             {asset.chapters.map((ch, idx) => {
               const selected = ch.id === activeStep.id
               return (
@@ -113,8 +113,7 @@ export function InteractiveVisualCard({
                   key={ch.id}
                   variant="ghost"
                   size="xs"
-                  role="tab"
-                  aria-selected={selected}
+                  aria-pressed={selected}
                   data-viz-focus-step={ch.id}
                   onClick={() => setActiveStepId(ch.id)}
                   className={cn(selected && 'bg-selected text-foreground surface-ring hover:bg-selected')}

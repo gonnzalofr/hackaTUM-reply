@@ -176,8 +176,8 @@ const NOTE_DEFS: Array<Pick<NewConceptNote, 'slug' | 'title' | 'aliases' | 'requ
   },
 ]
 
-function notesFor(studentId: string): NewConceptNote[] {
-  const struggling = studentId === SEED_IDS.sam
+/** Concept notes of one student; `struggling` adds the known slips (Sam's persona), for any student id (demo sandboxes too). */
+export function notesFor(studentId: string, struggling: boolean = studentId === SEED_IDS.sam): NewConceptNote[] {
   return NOTE_DEFS.map(({ body, slip, ...def }) => ({
     ...def,
     courseId: SEED_IDS.course,

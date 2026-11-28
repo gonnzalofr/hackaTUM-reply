@@ -4,10 +4,11 @@
  * automatic), the "Test me in ..." pill from `turn_end.suggestedAction`, and retry on a failed turn.
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import type { AnswerPayload, ModeId, NodeState, SuggestedAction, TurnInput } from '@shared/core'
+import { MAX_INPUT_CHARS, type AnswerPayload, type ModeId, type NodeState, type SuggestedAction, type TurnInput } from '@shared/core'
 import { EffectiveRoadmapSchema, type EffectiveRoadmap } from '@shared/roadmap'
 import { Markdown } from '../../components/Markdown'
 import { ApiError, getSession, streamTurn, type SessionPayload } from '../../lib/api'
+import { limitMessage } from '../../lib/demo-access'
 import { ToolCard } from './ToolCardRegistry'
 import {
   appendUser,
@@ -52,6 +53,8 @@ export function SessionView({ sessionId, focusNodeId, onNodeStates, onRoadmap }:
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<TurnError | null>(null)
   const [suggestion, setSuggestion] = useState<SuggestedAction | null>(null)
+  /** The last turn used up its model calls: offer one more turn (decision A3). */
+  const [canContinue, setCanContinue] = useState(false)
   const [draft, setDraft] = useState('')
   const abortRef = useRef<AbortController | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -89,7 +92,7 @@ export function SessionView({ sessionId, focusNodeId, onNodeStates, onRoadmap }:
   useEffect(() => {
     const el = scrollRef.current
     if (el && stickRef.current) el.scrollTop = el.scrollHeight
-  }, [items, busy, error, suggestion])
+  }, [items, busy, error, suggestion, canContinue])
 
   /**
    * A turn failed or its connection dropped. The server is the truth (it no longer aborts a turn when the client
@@ -118,6 +121,7 @@ export function SessionView({ sessionId, focusNodeId, onNodeStates, onRoadmap }:
       setBusy(true)
       setError(null)
       setSuggestion(null)
+      setCanContinue(false)
       stickRef.current = true
       const ctl = new AbortController()
       abortRef.current = ctl
@@ -144,6 +148,7 @@ export function SessionView({ sessionId, focusNodeId, onNodeStates, onRoadmap }:
             } else if (ev.type === 'turn_end') {
               ended = true
               setSuggestion(ev.suggestedAction ?? null)
+              setCanContinue(ev.canContinue === true)
             } else if (ev.type === 'error') {
               ended = true
               failure = ev.message
@@ -160,7 +165,14 @@ export function SessionView({ sessionId, focusNodeId, onNodeStates, onRoadmap }:
           await load() // nothing left to retry: the turn finished on the server after the connection dropped
           return
         }
-        const message = e instanceof ApiError && e.status === 409 ? 'Another reply is still running in this session. Try again in a moment.' : e instanceof Error ? e.message : String(e)
+        const message =
+          e instanceof ApiError && e.status === 409
+            ? 'Another reply is still running in this session. Try again in a moment.'
+            : e instanceof ApiError && limitMessage(e) !== null
+              ? limitMessage(e)!
+              : e instanceof Error
+                ? e.message
+                : String(e)
         await recover(input, started, message)
       } finally {
         setBusy(false)
@@ -215,6 +227,7 @@ export function SessionView({ sessionId, focusNodeId, onNodeStates, onRoadmap }:
     <div className="flex h-full min-h-0 flex-col">
       {mode && mode !== 'teacher-roadmap' && (
         <div className="flex items-center gap-1 border-b border-border bg-card px-3 py-2" role="tablist" aria-label="Mode">
+          {mode === 'diagnose' && <span className="mr-2 rounded-md bg-accent px-3 py-1 text-sm font-medium text-foreground">{MODE_LABEL.diagnose}</span>}
           {STUDENT_MODES.map((m) => (
             <button
               key={m}
@@ -239,11 +252,26 @@ export function SessionView({ sessionId, focusNodeId, onNodeStates, onRoadmap }:
         }}
         className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-background p-4"
       >
-        {items.length === 0 && !busy && <p className="text-center text-sm text-muted-foreground">Say hello to start.</p>}
+        {items.length === 0 && !busy && (
+          <p className="text-center text-sm text-muted-foreground">
+            {mode === 'diagnose' ? 'A quick check-in first: a few questions to see what you already know. Say hello to start.' : 'Say hello to start.'}
+          </p>
+        )}
         {items.map((it) => (
-          <ItemView key={it.id} item={it} onAnswer={answer} />
+          <ItemView key={it.id} item={it} onAnswer={answer} onSwitchMode={busy ? undefined : switchMode} activeMode={mode ?? undefined} />
         ))}
         {thinking && <ThinkingDots />}
+        {canContinue && !busy && (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => void send({ type: 'continue' })}
+              className="rounded-full border border-border bg-card px-4 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
+            >
+              Continue
+            </button>
+          </div>
+        )}
         {suggestion && !busy && (
           <div className="flex justify-center">
             <button
@@ -278,6 +306,7 @@ export function SessionView({ sessionId, focusNodeId, onNodeStates, onRoadmap }:
             }
           }}
           rows={1}
+          maxLength={MAX_INPUT_CHARS}
           disabled={busy || pending}
           placeholder={pending ? 'Answer the question above to continue' : 'Ask or reply…'}
           aria-label="Message"
@@ -296,7 +325,17 @@ export function SessionView({ sessionId, focusNodeId, onNodeStates, onRoadmap }:
   )
 }
 
-function ItemView({ item, onAnswer }: { item: Item; onAnswer: (toolUseId: string, a: AnswerPayload) => void }) {
+function ItemView({
+  item,
+  onAnswer,
+  onSwitchMode,
+  activeMode,
+}: {
+  item: Item
+  onAnswer: (toolUseId: string, a: AnswerPayload) => void
+  onSwitchMode?: (mode: ModeId, nodeId?: string) => void
+  activeMode?: ModeId
+}) {
   if (item.role === 'marker') {
     return (
       <div className="flex items-center gap-3 text-xs text-muted-foreground">
@@ -330,6 +369,8 @@ function ItemView({ item, onAnswer }: { item: Item; onAnswer: (toolUseId: string
             answer={b.answer}
             grade={b.grade}
             onAnswer={(a) => onAnswer(b.toolUseId, a)}
+            onSwitchMode={onSwitchMode}
+            activeMode={activeMode}
           />
         )
       })}

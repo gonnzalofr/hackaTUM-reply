@@ -1,26 +1,34 @@
-/**
- * Per-session turn lock on top of `DataStore.tryLockSession` (the port takes the lock atomically).
- * Derived from LearnHarness `src/server/chat-handler.ts` (a turn already running for the chat -> 409): the learner
- * cannot answer or send while a turn is in flight. A lock older than the TTL is treated as stale (crashed process);
- * each lock carries a per-turn token so only its holder releases it.
- */
-import type { SessionId } from '../../../shared/core'
+import { randomUUID } from 'node:crypto'
 import type { DataStore } from '../../db/ports'
+import type { SessionId } from '../../../shared/core'
 import { TurnError } from './contracts'
 
+/** A lock not renewed for this long is considered abandoned (a crashed turn) and may be taken over. */
 export const LOCK_TTL_MS = 120_000
+/** While a turn runs its lock is renewed this often, so a long turn (queued behind the model, several calls) keeps it. */
+export const LOCK_RENEW_MS = 30_000
 
-/** Takes the lock or throws `TurnError('locked')`. The caller MUST call the returned release (in `finally`). */
+/**
+ * Take the session's turn lock or fail with a `locked` TurnError. The returned function releases it, but only
+ * while this acquisition still owns it: a turn that outlived the TTL must not free a lock another turn now holds.
+ */
 export async function acquireSessionLock(store: DataStore, sessionId: SessionId): Promise<() => Promise<void>> {
-  const token = crypto.randomUUID()
+  const token = randomUUID()
   if (!(await store.tryLockSession(sessionId, LOCK_TTL_MS, token))) {
-    throw new TurnError('locked', 'A turn is already running for this session')
+    throw new TurnError('locked', 'A turn is already running for this session. Wait for it to finish.')
   }
-  let released = false
-  return async () => {
-    if (released) return
-    released = true
-    // Token-checked: after a stale takeover this turn must not free the lock of the turn that replaced it.
-    await store.unlockSession(sessionId, token)
+  // The holder renews its own lock (`tryLockSession` accepts the same token). A turn that lost the lock stops renewing.
+  const timer = setInterval(() => {
+    store.tryLockSession(sessionId, LOCK_TTL_MS, token).then(
+      (held) => {
+        if (!held) clearInterval(timer)
+      },
+      () => {}, // a failed renewal is retried on the next tick; the TTL is four renewals long
+    )
+  }, LOCK_RENEW_MS)
+  timer.unref()
+  return () => {
+    clearInterval(timer)
+    return store.unlockSession(sessionId, token)
   }
 }

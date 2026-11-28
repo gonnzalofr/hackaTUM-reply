@@ -136,7 +136,7 @@ The seeded demo lecture (*Limits & Derivatives Intuition*) has 4 roadmap nodes. 
    ```bash
    env -u DATABASE_URL pnpm check
    ```
-   `tests/visuals.test.ts` automatically validates the manifest schema, asset integrity, `LAB_PARAM_DOCS` coverage, `10-visual-doctrine.md` synchronization, lab-only `VisualCard` enforcement (no `<video>`), and cookbook references.
+   `tests/visuals.test.ts` automatically validates the manifest schema, asset integrity, `LAB_PARAM_DOCS` coverage, `10-visual-mode.md` synchronization, lab-only `VisualCard` enforcement (no `<video>`), and cookbook references.
 
 ---
 
@@ -145,8 +145,8 @@ The seeded demo lecture (*Limits & Derivatives Intuition*) has 4 roadmap nodes. 
 - **Shared contract (`shared/modes/visual.ts`):** Unchanged (`show_visual({ nodeId, sceneId, params?, focusStep? })`). Resolves `sceneId` against `public/visuals/manifest.json` (`id` or `interactiveLab`) and validates `focusStep` against the asset's chapter IDs.
 - **Mode module (`server/agent/modes/visual/`):**
   - `catalog.ts` loads `public/visuals/manifest.json` and describes each node's interactive labs, focus steps, and `LAB_PARAM_DOCS` inside `<scene_catalog>`.
-  - `prompts/`: `05-method.md`, `10-visual-doctrine.md`, `30-question-principles.md`.
-  - Tools: `show_visual` (non-terminal), `ask_check` (terminal), `read_material`, `roadmap_extend`.
+  - `prompts/`: `10-visual-mode.md`, `20-visual-checks.md`.
+  - Tools: `show_visual` (non-terminal), `ask_check` (terminal), `roadmap_extend`, `suggest_mode`, `read_material`, `read_concept_note`.
 - **Chat card (`src/features/visual/VisualCard.tsx`):** Always renders the interactive lab directly inside Linear-styled app chrome (`bg-surface-2`, `surface-ring`, `rounded-xl`), displays a compact **"Look for:"** banner when `focusStep` is provided, and forwards `ui.params` cleanly for both `kind: 'asset'` and `kind: 'lab'`. Never imports `VideoStage` or renders `<video>`.
 
 ---

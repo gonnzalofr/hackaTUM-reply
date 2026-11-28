@@ -25,8 +25,8 @@ Code folders are the proposed layout from [architecture](foundation/architecture
 | visual | Gonzalo | `gonnzalofr` | `server/agent/modes/visual/`, `shared/modes/visual.ts`, `src/viz/`, `src/features/visual/`; prototype studio until Phase 0: `visuals/`, `public/visuals/`, `src/visuals/`, `tests/visuals.test.ts`, [cookbook](agent-harness/visual/cookbook.md) |
 | socratic | Bart | `Bartolome978` | `server/agent/modes/socratic/`, `shared/modes/socratic.ts`, `src/features/socratic/`; prototype until Phase 0: `server/socratic/`, `tests/socratic-*` |
 | practice | Jaime | `jaimeb7d` | `server/agent/modes/practice/`, `shared/modes/practice.ts`, `src/features/practice/` |
-| teacher-platform | unassigned | | `src/features/teacher/`, `server/routes/teacher/` |
-| student-app | unassigned | | `src/features/student/`, `src/features/session/` (card registry stays with the collaborator) |
+| teacher-platform | Bart (decided 2026-11-28, about 22:40; each page is built by its lane owner) | `Bartolome978` | `src/features/teacher/`, `server/routes/teacher/` |
+| student-app | the collaborator (with Claude) | via the collab copy | `src/features/student/`, `src/features/session/` (card registry stays with the collaborator) |
 | persona-testing | unassigned | | `scripts/persona-eval/` (the four hooks: the collaborator) |
 
 ### Design

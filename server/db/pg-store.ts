@@ -132,6 +132,12 @@ export function createPgStoreFromDb(db: Db): DataStore {
     async listUsers() {
       return db.select().from(t.users).orderBy(sql`${t.users.role} = 'teacher' desc`, asc(t.users.id))
     },
+    async upsertUser(user) {
+      await db
+        .insert(t.users)
+        .values(user)
+        .onConflictDoUpdate({ target: t.users.id, set: { role: user.role, name: user.name, profile: user.profile } })
+    },
     async listCourses(userId) {
       const [user] = await db.select().from(t.users).where(eq(t.users.id, userId))
       // Demo model (same as memory-store): a teacher sees their courses, every student sees all courses.
@@ -268,7 +274,8 @@ export function createPgStoreFromDb(db: Db): DataStore {
         .where(
           and(
             eq(t.sessions.id, id),
-            sql`(${t.sessions.turnLockedAt} is null or ${t.sessions.turnLockedAt} < now() - ${ttlMs}::double precision * interval '1 millisecond')`,
+            // free, stale, or already held by this token (the holder renewing its own lock)
+            sql`(${t.sessions.turnLockedAt} is null or ${t.sessions.turnLockedAt} < now() - ${ttlMs}::double precision * interval '1 millisecond'${token === undefined ? sql`` : sql` or ${t.sessions.turnLockToken} = ${token}`})`,
           ),
         )
         .returning({ id: t.sessions.id })

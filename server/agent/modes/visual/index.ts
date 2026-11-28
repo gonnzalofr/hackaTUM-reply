@@ -19,7 +19,7 @@ export async function visualContext(ctx: TurnCtx): Promise<ContextBlock[]> {
       return true
     })
   const text = own.length
-    ? `Scenes for the current node (${current!.id}):\n${own.map(describeAsset).join('\n')}`
+    ? `Scenes for the current node (${current!.id}), attached to this concept by the teacher. They are the ones to use for it: use ${own.length === 1 ? 'it' : 'one of them'} here, even when its title names a wider topic, and fit it to the concept with \`params\`${own.length === 1 ? '' : ' and `focusStep`'} instead of looking elsewhere or skipping it.\n${own.map(describeAsset).join('\n')}`
     : `${current ? `No scene is attached to the current node (${current.id}); ` : 'No current node yet; '}the whole catalog, pick one only if it truly fits:\n${cat.assets.map(describeAsset).join('\n')}`
   return [...blocks, { id: 'scene_catalog', text }]
 }
@@ -27,7 +27,7 @@ export async function visualContext(ctx: TurnCtx): Promise<ContextBlock[]> {
 export const visualMode: ModeModule = {
   id: 'visual',
   promptDir: fileURLToPath(new URL('./prompts', import.meta.url)),
-  sharedPrompts: ['00-base', '10-voice', '15-accuracy', '16-mental-model', '20-question-tools', '25-confidence', '40-formatting', '45-untrusted-material'],
+  sharedPrompts: ['00-stance', '05-session-blocks', '10-voice', '15-accuracy', '20-teaching-method', '22-concept-opening', '25-reading-answers', '30-question-craft', '35-turn-shape', '36-continuity', '37-roadmap-extend', '40-formatting', '45-untrusted-material'],
   tools: visualTools,
   derive: deriveNodeStates,
   context: visualContext,
