@@ -66,6 +66,99 @@ export interface VisualRecommendation {
 
 export const LECTURE_RECIPES: LectureRecipe[] = [
   {
+    id: 'precalc-lec-1-functions',
+    courseCode: 'Pre-Calc',
+    lectureLabel: 'Demo Lecture 1 · Node 1',
+    title: 'Functions & Graphs: Input Machine to Curve',
+    estTotalMinutes: 4,
+    assetId: 'precalc-functions-and-graphs',
+    steps: [
+      {
+        label: 'Watch input x map to (x, f(x))',
+        mode: 'video',
+        chapterId: 'input-output-machine',
+        instruction: 'Watch concrete inputs flow through f(x) = ½x² − 1 and land as points on the plane.',
+        estMinutes: 1,
+      },
+      {
+        label: 'Slide x & inspect slope regimes',
+        mode: 'interactive',
+        chapterId: 'slope-and-curvature',
+        instruction: 'Switch to the cubic preset, enable Slope regime, and locate where the tangent turns flat (slope ≈ 0).',
+        estMinutes: 2,
+      },
+      {
+        label: 'Check vertical-line intuition',
+        mode: 'split',
+        chapterId: 'reading-the-graph',
+        instruction: 'Explain why one input x can never map to two distinct outputs y on a function graph.',
+        estMinutes: 1,
+      },
+    ],
+  },
+  {
+    id: 'precalc-lec-1-avg-rate',
+    courseCode: 'Pre-Calc',
+    lectureLabel: 'Demo Lecture 1 · Node 2',
+    title: 'Average Rate of Change & Secant Slope',
+    estTotalMinutes: 4,
+    assetId: 'precalc-average-rate-of-change',
+    steps: [
+      {
+        label: 'Watch rise/run on f(x) = x² over [1, 3]',
+        mode: 'video',
+        chapterId: 'two-points-rise-run',
+        instruction: 'Connect (1, 1) and (3, 9) and verify Δy / Δx = (9 − 1)/(3 − 1) = 4.',
+        estMinutes: 1,
+      },
+      {
+        label: 'Compare [1, 3], [−2, 2], and Swap a ↔ b',
+        mode: 'interactive',
+        chapterId: 'changing-interval',
+        instruction: 'Click Zero avg: [−2, 2] to see average rate = 0 on a curving graph, then click Swap a ↔ b to verify the sign stays identical.',
+        estMinutes: 2,
+      },
+      {
+        label: 'Check average vs instantaneous distinction',
+        mode: 'split',
+        chapterId: 'secant-line-slope',
+        instruction: 'Explain why average rate over [−2, 2] being 0 does not mean f(x) stayed constant.',
+        estMinutes: 1,
+      },
+    ],
+  },
+  {
+    id: 'precalc-lec-1-limits',
+    courseCode: 'Pre-Calc',
+    lectureLabel: 'Demo Lecture 1 · Node 3',
+    title: 'Limits: Approaching a Value & Discontinuities',
+    estTotalMinutes: 5,
+    assetId: 'precalc-limits-intuition',
+    steps: [
+      {
+        label: 'Watch the 0/0 hole at x = 1',
+        mode: 'video',
+        chapterId: 'hole-at-c',
+        instruction: 'See why g(x) = (x² − 1)/(x − 1) is undefined at x = 1 yet both sides approach L = 2.',
+        estMinutes: 1,
+      },
+      {
+        label: 'Shrink δ → 0.001 & toggle Redefine g(1)',
+        mode: 'interactive',
+        chapterId: 'two-sided-approach',
+        instruction: 'Step δ from 0.6 down to 0.001, toggle Redefine g(1) to confirm the limit stays 2, then switch to Jump step.',
+        estMinutes: 3,
+      },
+      {
+        label: 'Compare removable hole vs jump DNE',
+        mode: 'video',
+        chapterId: 'jump-discontinuity',
+        instruction: 'State why left ≠ right destroys the two-sided limit while a single hole or moved dot does not.',
+        estMinutes: 1,
+      },
+    ],
+  },
+  {
     id: '2wbb0-lec-1',
     courseCode: '2WBB0',
     lectureLabel: 'Before Lecture 1',
@@ -285,6 +378,36 @@ export const LECTURE_RECIPES: LectureRecipe[] = [
 ]
 
 export const MISCONCEPTION_PRESCRIPTIONS: MisconceptionPrescription[] = [
+  {
+    id: 'function-input-output-mixup',
+    symptomLabel: 'How do I read (x, f(x)) and slope on a graph?',
+    keywords: ['function', 'input', 'output', 'graph', 'vertical line', 'rising', 'falling', 'flat', 'machine', 'domain'],
+    assetId: 'precalc-functions-and-graphs',
+    chapterId: 'reading-the-graph',
+    mode: 'interactive',
+    labTask: 'Slide x across the cubic preset with Slope regime on, reading (x, f(x)) and spotting where slope flips from positive through zero to negative.',
+    reason: 'Separates horizontal input x from vertical output f(x) and links curve shape directly to slope sign.',
+  },
+  {
+    id: 'avg-rate-swap-or-zero',
+    symptomLabel: 'How does average rate of change work on [a, b]?',
+    keywords: ['average rate', 'rise over run', 'difference quotient', 'two points', 'interval', 'secant slope', 'swap'],
+    assetId: 'precalc-average-rate-of-change',
+    chapterId: 'secant-line-slope',
+    mode: 'interactive',
+    labTask: 'Test Exam Q1 [1, 3] on x², click Swap a ↔ b to verify consistent subtraction order, and test [−2, 2] to see why zero average rate can hide motion.',
+    reason: 'Connects (f(b) − f(a))/(b − a) directly to the geometric chord connecting two points on the graph.',
+  },
+  {
+    id: 'limit-plug-in-hole',
+    symptomLabel: 'Why can a limit exist when plugging in gives 0/0?',
+    keywords: ['hole', 'removable', 'undefined', 'plug in', 'two-sided', 'left limit', 'right limit', 'jump', 'discontinuity', 'does not exist'],
+    assetId: 'precalc-limits-intuition',
+    chapterId: 'two-sided-approach',
+    mode: 'interactive',
+    labTask: 'Shrink δ down to 0.001 on (x² − 1)/(x − 1), toggle Redefine g(1) to prove g(1) never affects the limit, then compare with the Jump preset.',
+    reason: 'Separates approaching c from evaluating at c and contrasts removable holes with jump discontinuities.',
+  },
   {
     id: 'complex-exp-mystery',
     symptomLabel: "Why is e^{iθ} a rotation?",

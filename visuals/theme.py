@@ -18,14 +18,18 @@ from manim import *  # noqa: F403
 
 from visuals.templates.validation import escape_tex_text
 
-# Obsidian canvas & subtle plate tones (3Blue1Brown-inspired palette)
-BG_COLOR = "#04060A"
-SURFACE_COLOR = "#070B14"
-GRID_MUTED = "#132033"
-GRID_SUBTLE = "#25364E"
-AXIS_COLOR = "#9AA8B8"
+# Obsidian canvas & subtle plate tones (aligned with branding/#29 dark ground #08090A)
+BG_COLOR = "#08090A"
+SURFACE_COLOR = "#0E1015"
+GRID_MUTED = "#1C1D21"
+GRID_SUBTLE = "#2A2C33"
+AXIS_COLOR = "#8A8F98"
 
-# Signature 3Blue1Brown palette (aligned with ManimGL constants)
+# Vitruvian brand chrome accents (from branding/README.md)
+INDIGO_BRAND = "#5E6AD2"
+LAVENDER_BRAND = "#828FFF"
+
+# Signature 3Blue1Brown semantic math-role palette (aligned with ManimGL constants)
 BLUE_3B1B = "#58C4DD"
 BLUE_LIGHT = "#9CDCEB"
 BLUE_MID = "#29ABCA"
@@ -38,8 +42,8 @@ CORAL_3B1B = "#FC6255"
 PINK_3B1B = "#EC92AB"
 VIOLET_3B1B = "#C78DFF"
 EMERALD_3B1B = "#68E39A"
-TEXT_LIGHT = "#ECECEC"
-TEXT_MUTED = "#94A3B8"
+TEXT_LIGHT = "#F7F8F8"
+TEXT_MUTED = "#8A8F98"
 
 
 def make_tex_label(
@@ -178,10 +182,12 @@ def make_colored_matrix_2x2(
     label: str = "A",
     font_size: int = 34,
 ) -> VGroup:
-    """Iconic 3B1B Essence-of-Linear-Algebra matrix: column 1 in teal (i-hat), column 2 in coral (j-hat)."""
+    """3Blue1Brown-inspired 2x2 matrix: column 1 in teal (i-hat), column 2 in coral (j-hat)."""
+    from visuals.templates.safe_expr import fmt_tex_num
+
     lhs = MathTex(rf"{label} =", font_size=font_size, color=TEXT_LIGHT)
     mat = Matrix(
-        [[f"{a:.2g}", f"{b:.2g}"], [f"{c:.2g}", f"{d:.2g}"]],
+        [[fmt_tex_num(a), fmt_tex_num(b)], [fmt_tex_num(c), fmt_tex_num(d)]],
         h_buff=1.15,
         v_buff=0.72,
         bracket_h_buff=0.16,

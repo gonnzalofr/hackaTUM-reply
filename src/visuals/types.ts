@@ -9,6 +9,9 @@ export const VisualTrackIdSchema = z.enum(['precalc', 'calculus', 'linalg'])
 export type VisualTrackId = z.infer<typeof VisualTrackIdSchema>
 
 export const InteractiveLabIdSchema = z.enum([
+  'function-machine',
+  'secant-interval',
+  'limits-approach',
   'unit-circle',
   'derivative',
   'riemann',

@@ -8,10 +8,12 @@ export function VideoStage({
   asset,
   initialStartSec = 0,
   autoPlay = false,
+  compact = false,
 }: {
   asset: VisualAsset
   initialStartSec?: number
   autoPlay?: boolean
+  compact?: boolean
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const [currentTime, setCurrentTime] = useState(initialStartSec)
@@ -40,8 +42,8 @@ export function VideoStage({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="relative overflow-hidden rounded-xl border border-slate-800 bg-[#04060A] shadow-sm">
+    <div className="space-y-2.5" data-viz-stage={asset.id}>
+      <div className="relative overflow-hidden rounded-xl border border-[#1C1D21] bg-[#08090A] shadow-sm">
         {!videoError && asset.ready ? (
           <video
             ref={videoRef}
@@ -63,37 +65,37 @@ export function VideoStage({
             }}
             onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
             onError={() => setVideoError(true)}
-            className="aspect-video w-full bg-[#04060A] object-contain"
+            className="aspect-video w-full bg-[#08090A] object-contain"
           />
         ) : (
-          <div className="flex aspect-video flex-col items-center justify-center gap-2 p-6 text-center text-slate-300">
-            <p className="text-sm font-medium text-white">Manim clip not rendered yet</p>
-            <p className="max-w-md text-xs text-slate-400">
-              Run <code className="rounded bg-slate-800 px-1.5 py-0.5 text-sky-300">./visuals/render.sh {asset.id}</code> to generate the MP4 and poster frame.
+          <div className="flex aspect-video flex-col items-center justify-center gap-2 p-6 text-center text-[#F7F8F8]">
+            <p className="text-sm font-medium text-[#F7F8F8]">Manim clip not rendered yet</p>
+            <p className="max-w-md text-xs text-[#8A8F98]">
+              Run <code className="rounded bg-[#1C1D21] px-1.5 py-0.5 text-[#828FFF]">./visuals/render.sh {asset.id}</code> to generate the MP4 and poster frame.
             </p>
           </div>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 bg-[#0F172A] px-3.5 py-2 text-xs text-slate-300">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1C1D21] bg-[#0E1015] px-3 py-1.5 text-xs text-[#8A8F98]">
           <div className="flex items-center gap-2">
-            <span className="rounded bg-sky-500/15 px-2 py-0.5 font-medium text-sky-300 ring-1 ring-sky-500/30">
+            <span className="rounded bg-[#5E6AD2]/15 px-2 py-0.5 font-medium text-[#828FFF] ring-1 ring-[#828FFF]/30">
               {asset.renderType}
             </span>
-            <span className="font-mono text-slate-400">
+            <span className="font-mono text-[#8A8F98]">
               {formatSec(currentTime)} / {formatSec(asset.durationSec)}
             </span>
-            {asset.sizeKb > 0 && <span className="text-slate-500">· {asset.sizeKb} KB</span>}
+            {!compact && asset.sizeKb > 0 && <span className="text-[#62666D]">· {asset.sizeKb} KB</span>}
           </div>
           <div className="flex items-center gap-1">
-            <span className="mr-1 text-slate-500">Speed</span>
+            <span className="mr-1 text-[#62666D]">Speed</span>
             {SPEEDS.map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => changeSpeed(s)}
-                className={`rounded px-2 py-0.5 font-mono transition ${
+                className={`rounded px-1.5 py-0.5 font-mono transition ${
                   speed === s
-                    ? 'bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/40'
-                    : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                    ? 'bg-[#5E6AD2]/25 text-[#F7F8F8] ring-1 ring-[#828FFF]/45'
+                    : 'text-[#8A8F98] hover:bg-[#1C1D21] hover:text-[#F7F8F8]'
                 }`}
               >
                 {s}×
@@ -103,8 +105,8 @@ export function VideoStage({
         </div>
       </div>
 
-      {/* Synchronized 3-step chapter timeline */}
-      <div className="grid gap-2 sm:grid-cols-3">
+      {/* Synchronized chapter step navigation */}
+      <div className={`grid gap-2 ${compact ? 'grid-cols-1 sm:grid-cols-3' : 'sm:grid-cols-3'}`}>
         {asset.chapters.map((ch, idx) => {
           const active = idx === activeChapterIdx
           return (
@@ -112,28 +114,29 @@ export function VideoStage({
               key={ch.id}
               type="button"
               onClick={() => jumpTo(ch.startSec)}
-              className={`group rounded-lg border p-3 text-left transition ${
+              data-viz-chapter={ch.id}
+              className={`group rounded-lg border text-left transition ${compact ? 'p-2' : 'p-3'} ${
                 active
-                  ? 'border-sky-500/70 bg-sky-50/70 ring-1 ring-sky-500/30'
-                  : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                  ? 'border-[#5E6AD2] bg-[#5E6AD2]/8 ring-1 ring-[#5E6AD2]/25'
+                  : 'border-[#E6E7EA] bg-white hover:border-[#D3D5DA] hover:bg-[#FBFBFC]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className={`text-[11px] font-semibold uppercase tracking-wide ${active ? 'text-sky-700' : 'text-slate-500'}`}>
+                <span className={`text-[10px] font-semibold uppercase tracking-wide ${active ? 'text-[#5E6AD2]' : 'text-[#62666D]'}`}>
                   Step {idx + 1}
                 </span>
-                <span className="font-mono text-[11px] text-slate-400">{formatSec(ch.startSec)}</span>
+                <span className="font-mono text-[10px] text-[#8A8F98]">{formatSec(ch.startSec)}</span>
               </div>
-              <p className="mt-1 text-xs font-semibold text-slate-900">{ch.title}</p>
-              <p className="mt-1 font-mono text-[11px] text-indigo-700">{ch.formula}</p>
+              <p className="mt-0.5 text-xs font-semibold text-[#0F1011]">{ch.title}</p>
+              {!compact && <p className="mt-1 font-mono text-[11px] text-[#5E6AD2]">{ch.formula}</p>}
             </button>
           )
         })}
       </div>
 
       {activeChapter && (
-        <div className="rounded-lg border border-slate-200 bg-slate-50/90 px-3.5 py-2.5 text-xs text-slate-700">
-          <span className="font-semibold text-slate-900">Step insight:</span> {activeChapter.note}
+        <div className="rounded-lg border border-[#E6E7EA] bg-white px-3 py-2 text-xs text-[#62666D]">
+          <span className="font-semibold text-[#0F1011]">Step insight:</span> {activeChapter.note}
         </div>
       )}
     </div>
