@@ -337,6 +337,60 @@
       "posterUrl": "/visuals/posters/linalg-eigen-and-projection.png",
       "ready": true,
       "sizeKb": 436.9
+    },
+    {
+      "id": "linalg-3d-planes",
+      "sceneFile": "visuals/scenes/linalg_3d_planes.py",
+      "sceneClass": "Linalg3DPlanes",
+      "title": "3D Linear Systems: Intersecting Planes in ℝ³",
+      "shortTitle": "3D Intersecting Planes",
+      "trackId": "linalg",
+      "trackName": "Math 1 · Linear Algebra Prep",
+      "courseCode": "5EZA0",
+      "courseName": "Math 1 (Linear Algebra for EE)",
+      "term": "Yr1 · Q2",
+      "lectureTarget": "Before Lecture 1 (Systems of Linear Equations & Rank)",
+      "renderType": "3D Manim",
+      "interactiveLab": "planes-3d",
+      "prerequisites": [
+        "linalg-matrix-transform"
+      ],
+      "summary": "Visualize a 3×3 linear system Ax = b as three planes in 3D space: two planes meet in a line, a third independent plane pins down a unique point, while parallel planes leave no solution.",
+      "keyFormula": "Ax = b  (rank A = 3 ⇒ unique x* ∈ ℝ³)",
+      "professorGoal": "Give students a concrete 3D mental model of unique, infinitely many, and inconsistent systems before Gaussian elimination and RREF.",
+      "chapters": [
+        {
+          "id": "two-planes-line",
+          "title": "Two planes meet in a line",
+          "startSec": 0.0,
+          "formula": "2 equations in 3 unknowns ⇒ 1D line",
+          "note": "Two non-parallel planes in ℝ³ always cut across each other along a full line (one free variable)."
+        },
+        {
+          "id": "unique-point",
+          "title": "Third plane locks x*",
+          "startSec": 4.87,
+          "formula": "rank(A) = 3 ⇒ unique x*",
+          "note": "A third plane whose normal isn't a combination of the first two slices that line at a single golden point."
+        },
+        {
+          "id": "parallel-inconsistent",
+          "title": "Parallel planes (no solution)",
+          "startSec": 8.67,
+          "formula": "rank(A) < rank([A|b]) ⇒ inconsistent",
+          "note": "Shifting a parallel plane removes any point lying on all three surfaces simultaneously—showing up as [0 0 0 | c] in RREF."
+        }
+      ],
+      "quickCheck": {
+        "prompt": "If a 3×3 system has rank(A) = 2 and rank([A|b]) = 2, what geometric shape is its solution set in ℝ³?",
+        "hint": "Recall the rank-nullity theorem: how many free variables remain out of 3?",
+        "takeaway": "There is 3 - 2 = 1 free variable, so all three planes intersect along a common 1D line in ℝ³ (infinitely many solutions)."
+      },
+      "durationSec": 12.97,
+      "videoUrl": "/visuals/clips/linalg-3d-planes.mp4",
+      "posterUrl": "/visuals/posters/linalg-3d-planes.png",
+      "ready": true,
+      "sizeKb": 1078.3
     }
   ]
 }

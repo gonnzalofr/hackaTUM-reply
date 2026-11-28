@@ -4,6 +4,7 @@ import type {
   DerivativeLabParams,
   EigenProjLabParams,
   Matrix2DLabParams,
+  Planes3DLabParams,
   RiemannLabParams,
   Surface3DLabParams,
   UnitCircleLabParams,
@@ -12,6 +13,7 @@ import type { InteractiveLabId } from '../types'
 import { DerivativeLab } from './DerivativeLab'
 import { EigenProjLab } from './EigenProjLab'
 import { Matrix2DLab } from './Matrix2DLab'
+import { Planes3DLab } from './Planes3DLab'
 import { RiemannLab } from './RiemannLab'
 import { Surface3DLab } from './Surface3DLab'
 import { UnitCircleLab } from './UnitCircleLab'
@@ -32,6 +34,8 @@ export function InteractiveLab({
       return <RiemannLab initialParams={initialParams as RiemannLabParams | undefined} />
     case 'surface-3d':
       return <Surface3DLab initialParams={initialParams as Surface3DLabParams | undefined} />
+    case 'planes-3d':
+      return <Planes3DLab initialParams={initialParams as Planes3DLabParams | undefined} />
     case 'matrix-2d':
       return <Matrix2DLab initialParams={initialParams as Matrix2DLabParams | undefined} />
     case 'eigen-proj':

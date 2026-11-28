@@ -13,6 +13,7 @@ export type InteractiveLabId =
   | 'surface-3d'
   | 'matrix-2d'
   | 'eigen-proj'
+  | 'planes-3d'
 
 export interface VisualChapter {
   id: string

@@ -13,6 +13,7 @@ import {
   toInteractiveLabConfig,
   VisualTemplateCallSchema,
 } from '../src/visuals/templates'
+import { compileSafeExpr, solveLinear3x3 } from '../src/visuals/safeExpr'
 import { formatSec, type VisualManifest } from '../src/visuals/types'
 
 const PUBLIC_ROOT = resolve(process.cwd(), 'public')
@@ -32,7 +33,7 @@ describe('pre-lecture visual manifest & assets', () => {
   it('manifest covers pre-calculus, calculus (2WBB0), and linear algebra (5EZA0) with valid assets', () => {
     expect(existsSync(MANIFEST_PATH)).toBe(true)
     const manifest = loadManifest()
-    expect(manifest.assets.length).toBeGreaterThanOrEqual(6)
+    expect(manifest.assets.length).toBeGreaterThanOrEqual(7)
 
     const tracks = new Set(manifest.assets.map((a) => a.trackId))
     expect(tracks).toEqual(new Set(['precalc', 'calculus', 'linalg']))
@@ -219,5 +220,93 @@ describe('parameterized agent visual templates & ready examples', () => {
     const polyCfg = toInteractiveLabConfig(poly.payload)
     expect(polyCfg?.labId).toBe('derivative')
     expect(polyCfg?.initialParams).toMatchObject({ fnId: 'custom', customCoeffs: [1, -1, 0.5], x0: 2 })
+
+    const ripple = AGENT_EXAMPLES.find((e) => e.id === '2wbb0_3d_expr_ripple')!
+    const rippleCfg = toInteractiveLabConfig(ripple.payload)
+    expect(rippleCfg).toEqual({
+      labId: 'surface-3d',
+      initialParams: {
+        surfaceId: 'expr',
+        expr: 'sin(1.4*x)*cos(1.4*y) + 1.2',
+        x0: 0.6,
+        y0: 0.4,
+      },
+    })
+
+    const planes = AGENT_EXAMPLES.find((e) => e.id === '5eza0_linear_system_3d_planes')!
+    const planesCfg = toInteractiveLabConfig(planes.payload)
+    expect(planesCfg?.labId).toBe('planes-3d')
+    expect(planesCfg?.initialParams).toMatchObject({
+      rhs: [1.2, 0.8, 0.7],
+    })
+  })
+})
+
+describe('browser safe math evaluator & 3x3 planes solver', () => {
+  it('evaluates safe 1D and 2D expressions accurately and handles discontinuities safely', () => {
+    const f = compileSafeExpr('sin(1.4*x)*cos(1.4*y) + 1.2', ['x', 'y'])
+    expect(f.eval2d(0, 0)).toBeCloseTo(1.2, 6)
+    const [gx, gy] = f.grad2d(0, 0)
+    expect(gx).toBeCloseTo(1.4, 4)
+    expect(gy).toBeCloseTo(0, 4)
+
+    const asym = compileSafeExpr('1 / (x - 1)', ['x'])
+    expect(Number.isNaN(asym.eval1d(1))).toBe(true)
+    expect(asym.eval1d(2)).toBeCloseTo(1, 6)
+
+    const dom = compileSafeExpr('sqrt(x)', ['x'])
+    expect(Number.isNaN(dom.eval1d(-2))).toBe(true)
+    expect(dom.eval1d(9)).toBeCloseTo(3, 6)
+  })
+
+  it('rejects injection attempts, unknown identifiers, and nested exponent DoS', () => {
+    expect(() => compileSafeExpr('__proto__', ['x'])).toThrow()
+    expect(() => compileSafeExpr('alert(1)', ['x'])).toThrow()
+    expect(() => compileSafeExpr('9^9^9', ['x'])).toThrow()
+    expect(() => compileSafeExpr('x; process.exit(1)', ['x'])).toThrow()
+    expect(() => compileSafeExpr('sin(z)', ['x', 'y'])).toThrow()
+  })
+
+  it('classifies unique, infinite-line, and inconsistent 3x3 plane systems', () => {
+    const unique = solveLinear3x3(
+      [
+        [1, 0, 0],
+        [0, 2, 0],
+        [0, 0, 4],
+      ],
+      [2, 6, 8],
+    )
+    expect(unique.status).toBe('unique')
+    expect(unique.rankA).toBe(3)
+    expect(unique.rankAug).toBe(3)
+    expect(unique.solution?.[0]).toBeCloseTo(2, 5)
+    expect(unique.solution?.[1]).toBeCloseTo(3, 5)
+    expect(unique.solution?.[2]).toBeCloseTo(2, 5)
+
+    const line = solveLinear3x3(
+      [
+        [1, 0.5, 0.4],
+        [-0.4, 1, 0.3],
+        [0.6, 1.5, 0.7],
+      ],
+      [0.6, 0.4, 1.0],
+    )
+    expect(line.status).toBe('infinite')
+    expect(line.rankA).toBe(2)
+    expect(line.rankAug).toBe(2)
+    expect(line.solution).toBeNull()
+
+    const parallel = solveLinear3x3(
+      [
+        [1, 0.5, 0.4],
+        [-0.4, 1, 0.3],
+        [1, 0.5, 0.4],
+      ],
+      [1.1, 0.5, -1.1],
+    )
+    expect(parallel.status).toBe('inconsistent')
+    expect(parallel.rankA).toBe(2)
+    expect(parallel.rankAug).toBe(3)
+    expect(parallel.solution).toBeNull()
   })
 })

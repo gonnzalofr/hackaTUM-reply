@@ -63,8 +63,16 @@ Whether driven by a student manually or orchestrated by the **Agent Harness** (`
 - **Resource:** `calc-3d-gradient-surface` ([3D Manim clip](../public/visuals/clips/calc-3d-gradient-surface.mp4) · `surface-3d` lab)
 - **Session flow (~5 min):**
   1. **Watch (`0:00` → `0:16`):** Full 3D orbit showing slice curves, tangent plane, and floor gradient $\nabla f$.
-  2. **Experiment (`interactive`):** Drag to orbit the 3D surface. Switch to **Hyperbolic saddle**, move $(x_0, y_0)$ near $(0, 0)$, and watch $\partial f/\partial x$ and $\partial f/\partial y$ take opposite signs while $\nabla f$ flips direction.
+  2. **Experiment (`interactive`):** Drag to orbit and scroll to zoom the 3D surface (or toggle **Auto-orbit**). Switch to **Hyperbolic saddle** or **Custom $f(x, y)$** to enter any safe 2-variable expression, move $(x_0, y_0)$ near $(0, 0)$, and watch $\partial f/\partial x$ and $\partial f/\partial y$ change while $\nabla f$ flips direction.
   3. **Verify:** Explain why $\nabla f$ lives in the 2D input plane rather than 3D space.
+
+### Recipe E0 — Before `5EZA0` Lecture 1: 3D Linear Systems & Intersecting Planes (Math 1)
+- **Prerequisite chain:** `linalg-matrix-transform` → `linalg-3d-planes`.
+- **Resource:** `linalg-3d-planes` ([3D Manim clip](../public/visuals/clips/linalg-3d-planes.mp4) · `planes-3d` lab)
+- **Session flow (~5 min):**
+  1. **Watch (`0:00` → `0:13`):** Two planes intersect in a 1D line, a third independent plane locks down unique $\mathbf{x}^*$, then a parallel plane destroys the intersection.
+  2. **Experiment (`interactive`):** Drag to orbit and scroll to zoom the 3 translucent planes. Toggle **Unique point**, **Line ($\infty$ solutions)**, **Parallel (no solution)**, and **Triangular prism**, and slide $b_1, b_2, b_3$ while watching $\det(A)$, $\operatorname{rank}(A)$, and $\operatorname{rank}([A\mid b])$ update live.
+  3. **Verify:** Predict the geometric solution set when $\operatorname{rank}(A) = \operatorname{rank}([A\mid b]) = 2$.
 
 ### Recipe E — Before `5EZA0` Lecture 2: Matrix Algebra & Determinants (Math 1)
 - **Prerequisite chain:** `precalc-unit-circle-euler` → `linalg-matrix-transform`.
@@ -97,7 +105,8 @@ Use this table whenever a student gets stuck mid-session or reveals a misconcept
 | "At a maximum, $f'(x)$ must be huge." | `calc-derivative-tangent` | `sweep-derivative` | `interactive` | Enable `Show f'(x)` and move $x_0$ to the local peak until tangent turns horizontal ($f'=0$). |
 | "Integrals and derivatives are unrelated formulas." | `calc-riemann-ftc` | `ftc-accumulation` | `split` | Drag upper limit $b$ while comparing height of $f(b)$ to slope of $F(b)$. |
 | "Riemann sums only work with tiny $n$; left/mid/right don't differ." | `calc-riemann-ftc` | `riemann-rectangles` | `interactive` | At $n = 6$, toggle Left / Mid / Right and compare `|error|` against exact $\int$. |
-| "Gradient $\nabla f$ points straight up in 3D." | `calc-3d-gradient-surface` | `tangent-plane-gradient` | `interactive` | Orbit the 3D surface from above and observe $\nabla f$ lying flat on the $(x, y)$ floor pointing toward the peak. |
+| "Gradient $\nabla f$ points straight up in 3D." | `calc-3d-gradient-surface` | `tangent-plane-gradient` | `interactive` | Orbit/zoom the 3D surface from above (or enter a custom `f(x, y)`) and observe $\nabla f$ lying flat on the $(x, y)$ floor pointing toward the peak. |
+| "I can't picture what a $3\times 3$ system or RREF row `[0 0 0 | c]` means in 3D." | `linalg-3d-planes` | `parallel-inconsistent` | `interactive` | Orbit the 3 planes, compare **Line** vs **Parallel** vs **Triangular prism**, and slide $b_3$ while watching $\operatorname{rank}(A)$ vs $\operatorname{rank}([A\mid b])$. |
 | "A matrix is just a table of numbers to multiply row-by-column." | `linalg-matrix-transform` | `basis-vectors` | `interactive` | Adjust $a, c$ (first column) and watch only teal $\hat{\imath}$ move; adjust $b, d$ and watch only coral $\hat{\jmath}$ move. |
 | "$\det(A) = 0$ is just a weird algebraic rule for no inverse." | `linalg-matrix-transform` | `singular-collapse` | `split` | Select **Singular (`det=0`)** and drag morph $t$ from `0% → 100%` to see area flatten to zero. |
 | "Eigenvectors are just roots of $\det(A-\lambda I)=0$ with no meaning." | `linalg-eigen-and-projection` | `eigenvector-spans` | `interactive` | Sweep $\theta$ on the Symmetric preset until `Av` snaps onto the dashed span line at $45^\circ$ and $135^\circ$. |
@@ -268,7 +277,7 @@ When generating or authoring a brand-new complex scene outside the 11 templates:
 | **2. Non-hardcoded math values** | **Resolved** | `safe_expr.py` + `expr_2d_plot` + `surface: "expr"` + asymptote splitting + auto-framed axes handle arbitrary student expressions safely. |
 | **3. Security & sandbox** | **Hardened** | AST parser, LaTeX/slug guards, locked-down Docker flags, timeouts, LRU disk cap, and automated Python + Vitest security suites. |
 | **4. Hosting** | **AWS in progress** | Headless CLI + static assets stay decoupled from infra; ready for EC2/S3 once team hosting lands. |
-| **5. Agent-seeded interactive labs** | **Resolved** | All 6 React labs accept typed `initialParams` (`src/visuals/labParams.ts`) and `toInteractiveLabConfig(call)` bridges Manim JSON → browser lab directly. |
+| **5. Agent-seeded interactive labs** | **Resolved** | All 7 React labs (including both interactive 3D drag/zoom labs `surface-3d` with arbitrary `expr` and `planes-3d`) accept typed `initialParams` (`src/visuals/labParams.ts`), and `toInteractiveLabConfig(call)` bridges Manim JSON → browser lab directly. |
 | **6. Topic coverage (`2WBB0`/`5EZA0`/EE)** | **Expanded (14 templates)** | Added `taylor_approximation`, `linear_system_2d`, `linear_system_3d`, `fourier_synthesis`, `expr_2d_plot`, and `bode_pole_zero`. |
 | **7. Silent clips & cache hygiene** | **Kept** | Every render emits `computedMath` JSON for agent narration; `public/visuals/generated/` stays git-ignored. |
 

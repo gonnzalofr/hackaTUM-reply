@@ -30,6 +30,7 @@ SCENES=(
   "calc-3d-gradient-surface|visuals/scenes/calc_3d_gradient.py|Calc3DGradientSurface|11.5"
   "linalg-matrix-transform|visuals/scenes/linalg_transform.py|LinalgMatrixTransform|7.4"
   "linalg-eigen-and-projection|visuals/scenes/linalg_eigen_proj.py|LinalgEigenAndProjection|16.4"
+  "linalg-3d-planes|visuals/scenes/linalg_3d_planes.py|Linalg3DPlanes|7.5"
 )
 
 run_in_manim() {

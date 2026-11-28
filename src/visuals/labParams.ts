@@ -27,11 +27,22 @@ export interface RiemannLabParams {
 }
 
 export interface Surface3DLabParams {
-  surfaceId?: 'gaussian' | 'bowl' | 'saddle'
+  surfaceId?: 'gaussian' | 'bowl' | 'saddle' | 'expr'
+  /** Arbitrary safe 2-variable math expression z = f(x, y) when surfaceId === 'expr'. */
+  expr?: string
   x0?: number
   y0?: number
   azim?: number
   elev?: number
+  zoom?: number
+}
+
+export interface Planes3DLabParams {
+  matrix?: [[number, number, number], [number, number, number], [number, number, number]]
+  rhs?: [number, number, number]
+  azim?: number
+  elev?: number
+  zoom?: number
 }
 
 export interface Matrix2DLabParams {
@@ -57,6 +68,7 @@ export type AnyLabParams =
   | Surface3DLabParams
   | Matrix2DLabParams
   | EigenProjLabParams
+  | Planes3DLabParams
 
 export interface InteractiveLabConfig {
   labId: InteractiveLabId

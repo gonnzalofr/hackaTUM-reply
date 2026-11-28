@@ -507,9 +507,25 @@ export function toInteractiveLabConfig(call: VisualTemplateCall): InteractiveLab
       return {
         labId: 'surface-3d',
         initialParams: {
-          surfaceId: call.params.surface === 'paraboloid' ? 'bowl' : call.params.surface === 'saddle' ? 'saddle' : 'gaussian',
+          surfaceId:
+            call.params.surface === 'paraboloid'
+              ? 'bowl'
+              : call.params.surface === 'saddle'
+                ? 'saddle'
+                : call.params.surface === 'expr'
+                  ? 'expr'
+                  : 'gaussian',
+          expr: call.params.surface === 'expr' ? call.params.expr : undefined,
           x0: call.params.x0,
           y0: call.params.y0,
+        },
+      }
+    case 'linear_system_3d':
+      return {
+        labId: 'planes-3d',
+        initialParams: {
+          matrix: call.params.matrix,
+          rhs: call.params.rhs,
         },
       }
     case 'matrix_transform_2d': {
