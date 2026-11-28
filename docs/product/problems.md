@@ -27,7 +27,7 @@ Evidence tags: **checked** = DOI verified against Crossref or the publisher by r
 - Evidence: Ainsworth 2006, Learn. Instr. 16(3): DeFT framework for multiple representations, no effect size. doi:10.1016/j.learninstruc.2006.03.001 · Mayer 2009, *Multimedia Learning* ch. 12: words plus pictures, median d=1.39 (depends on the edition). doi:10.1017/CBO9780511811678.017 · Beichner 1994, Am. J. Phys. 62(8): students struggle to read kinematics graphs. doi:10.1119/1.17449
 
 **P5. Procedures without structure or limits.** Templates are memorised without knowing why they work, where their assumptions break, or how to treat a procedure as an object to think with.
-- Addressed: partly, by Socratic multiple-choice questions whose wrong options are known misconceptions, followed by counterexamples where the wrong idea visibly breaks ([socratic](../agent-harness/socratic/README.md)). No feature targets "where the assumptions break" in general.
+- Addressed: partly, by Socratic multiple-choice questions whose wrong options are known misconceptions, followed by follow-ups that attack the chosen misconception, preferably a concrete case where it visibly breaks (a generator preference, #36) ([socratic](../agent-harness/socratic/README.md)). No feature targets "where the assumptions break" in general.
 - Evidence: Chi, Feltovich & Glaser 1981, Cogn. Sci. 5(2): novices sort problems by surface features, experts by principle (small N). doi:10.1207/s15516709cog0502_2 · Sfard 1991 (reification): **unchecked**.
 
 **P6. Hidden misconceptions that depend on context.** Wrong models survive behind correct procedures and resurface when the framing changes.
