@@ -39,11 +39,12 @@
   --success-foreground: #176b2b;
   --warning: #f0bf00;
   --warning-foreground: #7d5b00;
-  --chart-1: #5e6ad2;
-  --chart-2: #00889c;
-  --chart-3: #008a2a;
-  --chart-4: #967000;
-  --chart-5: #cf4608;
+  /* data series, in order: teal, blue, orange, violet, pink. Never indigo; concept states use --state-*, a bad series uses red. */
+  --chart-1: #009488;
+  --chart-2: #2a64e8;
+  --chart-3: #cf4608;
+  --chart-4: #8a4fd6;
+  --chart-5: #c2378a;
   --sidebar: #efeff0;
   --sidebar-foreground: #3c4149;
   --sidebar-primary: #5e6ad2;
@@ -113,11 +114,12 @@
   --success-foreground: #27a644;
   --warning: #f0bf00;
   --warning-foreground: #f0bf00;
-  --chart-1: #828fff;
-  --chart-2: #00b8cc;
-  --chart-3: #27a644;
-  --chart-4: #f0bf00;
-  --chart-5: #fc7840;
+  /* data series, in order: teal, blue, orange, violet, pink. Never indigo; concept states use --state-*, a bad series uses red. */
+  --chart-1: #14b3a0;
+  --chart-2: #4a9dff;
+  --chart-3: #f56f32;
+  --chart-4: #a688f4;
+  --chart-5: #f25c9b;
   --sidebar: #08090a;
   --sidebar-foreground: #d0d6e0;
   --sidebar-primary: #5e6ad2;

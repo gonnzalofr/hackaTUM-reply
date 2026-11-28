@@ -3,7 +3,7 @@
 // Usage: node .claude/skills/vitruvian-design/scripts/contrast.mjs [theme.css]
 //   (default: src/index.css)
 // Exit 0: every pairing passes. Exit 1: a pairing fails (each is printed). Exit 2: unreadable theme.
-// Text needs 4.5:1, the focus ring 3:1 (graphics). Translucent colours (#rrggbbaa) are composited
+// Text needs 4.5:1, the focus ring and the chart series 3:1 (graphics). Translucent colours (#rrggbbaa) are composited
 // on the surface they sit on before measuring.
 import { readFileSync } from "node:fs";
 
@@ -42,6 +42,8 @@ const pairs = [
   ["warning-foreground", "popover", 4.5], ["info-foreground", "popover", 4.5],
   ["invert-foreground", "invert", 4.5], ["sidebar-foreground", "sidebar", 4.5],
   ["ring", "background", 3],
+  // chart series (graphics, 3:1) on the card they are drawn on
+  ...[1, 2, 3, 4, 5].map((n) => [`chart-${n}`, "card", 3]),
 ];
 // Concept-state pills: status text on its own fill at 10% over the surface it sits on.
 const tinted = [];
