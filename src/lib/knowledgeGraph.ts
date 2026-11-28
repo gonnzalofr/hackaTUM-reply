@@ -193,9 +193,7 @@ export function buildStudentGraph(graph: PublicKnowledgeGraph, state: LearnerSta
     if (plantedId && !endorsedAny.has(plantedId)) {
       const cur = misconceptionStates.get(plantedId)
       if (cur) {
-        const spotted = attempt.plantedBelief
-          ? attempt.plantedBelief.firstStatus === 'corrected'
-          : attempt.spottedMistake
+        const spotted = attempt.spottedMistake
         const correctedByEnd = attempt.plantedBelief
           ? attempt.plantedBelief.finalStatus === 'corrected'
           : attempt.spottedMistake
@@ -203,7 +201,11 @@ export function buildStudentGraph(graph: PublicKnowledgeGraph, state: LearnerSta
         if (spotted) {
           cur.timesResisted += 1
           cur.lastResolvedTs = attempt.ts
-          cur.status = cur.status === 'active' || cur.status === 'fragile' ? 'resolved' : 'resisted'
+          // Preserve 'resolved' if the learner previously fell for this misconception and fixed it.
+          cur.status =
+            cur.status === 'active' || cur.status === 'fragile' || cur.status === 'resolved'
+              ? 'resolved'
+              : 'resisted'
         } else if (correctedByEnd) {
           cur.lastResolvedTs = attempt.ts
           if (cur.status === 'unseen') cur.status = 'resolved'
@@ -213,6 +215,9 @@ export function buildStudentGraph(graph: PublicKnowledgeGraph, state: LearnerSta
     }
 
     // 2c. Cross-question transfer resolution via `targets` edges.
+    // Uses question-level firstScore (coarse by design) so transfer works even when the targeting
+    // question probes related claims without a direct primary contradiction edge, and degrades
+    // uniformly for legacy attempts that lack claimOutcomes.
     for (const targetMid of targetsByQuestion.get(attempt.questionId) ?? []) {
       if (endorsedAny.has(targetMid)) continue
       const cur = misconceptionStates.get(targetMid)

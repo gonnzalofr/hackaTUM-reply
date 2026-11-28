@@ -198,7 +198,7 @@ export type ClaimOutcome = z.infer<typeof ClaimOutcomeSchema>
 
 export const PlantedBeliefOutcomeSchema = z.object({
   misconceptionId: z.string(),
-  firstStatus: BeliefStatusSchema,
+  /** Final-turn status of Kai's planted misconception (turn-1 spotting lives on AttemptRecord.spottedMistake). */
   finalStatus: BeliefStatusSchema,
 })
 export type PlantedBeliefOutcome = z.infer<typeof PlantedBeliefOutcomeSchema>
@@ -217,7 +217,7 @@ export const AttemptRecordSchema = z.object({
   misconceptionIds: z.array(z.string()),
   /** Per-claim outcomes from first vs final turn, used to build the student knowledge graph. */
   claimOutcomes: z.array(ClaimOutcomeSchema).optional(),
-  /** First-turn and final-turn status of Kai's planted misconception for this round. */
+  /** Final-turn status of Kai's planted misconception for this round. */
   plantedBelief: PlantedBeliefOutcomeSchema.optional(),
   /** Misconceptions still endorsed on the FINAL turn (subset of misconceptionIds). */
   finalMisconceptionIds: z.array(z.string()).optional(),
@@ -233,6 +233,6 @@ export const LearnerStateSchema = z.object({
 })
 export type LearnerState = z.infer<typeof LearnerStateSchema>
 
-// ─── Student knowledge graph contracts ─────────────────────────────────────
+// ─── Student knowledge graph contracts (types only; keeps Zod graph schemas out of the client bundle) ──
 
-export * from './knowledgeGraph'
+export type * from './knowledgeGraph'

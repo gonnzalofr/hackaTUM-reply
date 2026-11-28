@@ -23,6 +23,7 @@
 - [ ] C: live-path sanity on 2 questions × weak/strong; log latency (target p95 < 8 s; if slower, try `BEDROCK_EFFORT=low`, then a faster model)
 - [ ] C: agent trace panel data: return/log prompt-free step list (grader → guardrails → decision) for the "Technical" slide
 - [ ] B: progress panel polish: per-concept history, first → final score sparkline
+- [ ] A + B: wire student knowledge graph into `App.tsx` and `ProgressPanel` (fetch `api.graph()`, compute `buildStudentGraph`, switch to `selectNextFromGraph`, surface active misconceptions & prerequisite gaps)
 - [ ] B: show *why* the next question was picked (already in `NEXT_REASON_TEXT`; make it prominent)
 - [ ] D: playtest with 3–5 non-team students; record before/after claim coverage + quotes in `docs/playtests.md` (**required Level 2 deliverable**)
 - [ ] A: README sections "functional vs simulated", architecture diagram, prompts overview (Level 2 deliverables)

@@ -51,10 +51,8 @@ export type ClaimNode = z.infer<typeof ClaimNodeSchema>
 export const MisconceptionNodeSchema = z.object({
   id: z.string(),
   kind: z.literal('misconception'),
-  /** Short pill label for compact graph views. */
+  /** Short, non-revealing label for compact graph views (never the wrong-belief text or correction). */
   label: z.string(),
-  /** The wrong belief itself (never its correction). UI keeps unseen misconceptions hidden. */
-  text: z.string(),
   /** Primary concept where this misconception lives. */
   conceptId: z.string(),
   /** Top-level topic id. */

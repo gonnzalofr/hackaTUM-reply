@@ -7,7 +7,8 @@ import { createApp } from '../server/app'
 import { leaksClaim, type Grader } from '../server/assess'
 import { heuristicGrade } from '../server/heuristic'
 import { getQuestion, QUESTIONS } from '../src/mocks/questions'
-import { AssessmentSchema, PublicKnowledgeGraphSchema, type Assessment } from '../src/types/contracts'
+import { AssessmentSchema, type Assessment } from '../src/types/contracts'
+import { PublicKnowledgeGraphSchema } from '../src/types/knowledgeGraph'
 
 const demo = createApp({ demoMode: true, model: 'x', grade: () => Promise.reject(new Error('must not be called')) })
 
@@ -178,7 +179,13 @@ describe('check 4 - demo mode needs no network', () => {
     expect(graphRes.status).toBe(200)
     const graphJson = await graphRes.json()
     expect(PublicKnowledgeGraphSchema.parse(graphJson)).toBeTruthy()
-    expect(JSON.stringify(graphJson)).not.toContain(getQuestion('sp-dijkstra-negative')!.keyClaims[0].text)
-    expect(JSON.stringify(graphJson)).not.toContain(getQuestion('sp-dijkstra-negative')!.misconceptions[0].correction)
+    const serialized = JSON.stringify(graphJson)
+    for (const q of QUESTIONS) {
+      for (const kc of q.keyClaims) expect(serialized).not.toContain(kc.text)
+      for (const m of q.misconceptions) {
+        expect(serialized).not.toContain(m.text)
+        expect(serialized).not.toContain(m.correction)
+      }
+    }
   })
 })

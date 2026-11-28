@@ -24,21 +24,21 @@ Reply's decks for this event live in `docs/reply/` (reference only; never edit t
 
 ## Module ownership
 Stay inside your directories. Ask the owner before touching theirs.
-- **A (Integration, contracts, pitch):** `src/types/contracts.ts`, `src/lib/learning.ts` (scoring, calibration, `selectNext` adaptation), `CLAUDE.md`, `TASKS.md`, `README.md`, `docs/pitch*`
+- **A (Integration, contracts, pitch):** `src/types/contracts.ts`, `src/types/knowledgeGraph.ts`, `src/lib/learning.ts` (scoring, calibration, `selectNext` adaptation), `src/lib/knowledgeGraph.ts` (student graph overlay + graph-aware adaptation), `CLAUDE.md`, `TASKS.md`, `README.md`, `docs/pitch*`
 - **B (UI & flow):** `src/App.tsx`, `src/components/`, `src/hooks/`, `src/lib/api.ts`, `src/index.css`
 - **C (Server, AI, deploy):** `server/` (`env.ts`, `llm.ts` prompt + Bedrock call, `assess.ts` guardrails, `app.ts` routes, `heuristic.ts`), `.env.example`, hosting config
-- **D (Content, tests, QA):** `src/mocks/questions.ts` (question bank, key claims, keywords, examples), `tests/`, `docs/playtests.md`
+- **D (Content, tests, QA):** `src/mocks/questions.ts` (question bank, key claims, keywords, examples), `src/mocks/graph.ts` (domain knowledge graph), `tests/`, `docs/playtests.md`
 
 ## DO NOT EDIT without asking Teammate A
 - `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` (new dependency → ask A)
-- `src/types/contracts.ts` (contract change → ask A; UI + server must change together)
+- `src/types/contracts.ts`, `src/types/knowledgeGraph.ts` (contract change → ask A; UI + server must change together)
 - `vite.config.ts`, `vitest.config.ts`, `tsconfig*.json`, `.oxlintrc.json`, `index.html`, `src/main.tsx`
 - `.github/workflows/*`
 - `docs/reply/**` (reference only)
 
 ## Interface, AI & fallback rules
-- UI and server import shared types and schemas from `src/types/contracts.ts` only.
-- **`src/mocks/questions.ts` is server-only.** It holds the answers. The UI gets `PublicQuestion`s from `GET /api/questions`. Never import it from `src/components` or `src/App.tsx`. (`pnpm build` + a grep of `dist/` for a claim text is the check.)
+- UI and server import shared types and schemas from `src/types/contracts.ts` only (server-side validation of the curriculum graph may also import `PublicKnowledgeGraphSchema` from `src/types/knowledgeGraph.ts` so Zod graph schemas stay out of the browser bundle).
+- **`src/mocks/questions.ts` and `src/mocks/graph.ts` are server-only.** They hold the answers and full question-bank bindings. The UI gets `PublicQuestion`s from `GET /api/questions` and the stripped `PublicKnowledgeGraph` from `GET /api/graph`. Never import either from `src/components` or `src/App.tsx`. Never expose key-claim texts, misconception corrections, probes, or non-planted misconception texts to the client (`pnpm build` + a grep of `dist/` and `tests/knowledgeGraph.test.ts` are the checks).
 - Keep all AWS/Bedrock calls in `server/`. Never put secrets in `VITE_*` vars, and never commit `.env`.
 - The model only classifies against our claims and phrases Kai's follow-up. **Code decides** the score, Kai's belief status, whether there is a follow-up and what it targets, evidence validity, leak replacement (key claims *and* misconception corrections), and what is revealed when (`server/assess.ts`). Kai's in-character reactions are derived from the assessment in the UI, never generated. Keep it that way; it is our "guardrails in code" story.
 - Every model failure must degrade to the offline grader (`source: "fallback"`), never to a blank screen.

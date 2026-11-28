@@ -13,12 +13,8 @@ import {
 import { EMPTY_STATE, recordAttempt } from '../src/lib/learning'
 import { buildPublicKnowledgeGraph } from '../src/mocks/graph'
 import { QUESTIONS } from '../src/mocks/questions'
-import {
-  PublicKnowledgeGraphSchema,
-  QuestionSchema,
-  type AttemptRecord,
-  type LearnerState,
-} from '../src/types/contracts'
+import { QuestionSchema, type AttemptRecord, type LearnerState } from '../src/types/contracts'
+import { PublicKnowledgeGraphSchema } from '../src/types/knowledgeGraph'
 
 const attempt = (over: Partial<AttemptRecord>): AttemptRecord => ({
   questionId: 'sp-dijkstra-pq',
@@ -63,13 +59,13 @@ describe('curriculum graph structure & anti-leak guardrails', () => {
     expect(g.edges.some((e) => e.type === 'targets' && e.from === 'sp-bellman-ford' && e.to === 'mc-ok-without-cycles')).toBe(true)
   })
 
-  it('never leaks key-claim texts, misconception corrections, or probes', () => {
+  it('never leaks key-claim texts, misconception texts/corrections, or probes', () => {
     const serialized = JSON.stringify(PUBLIC_KNOWLEDGE_GRAPH)
     const publicStrings: string[] = []
     for (const n of PUBLIC_KNOWLEDGE_GRAPH.nodes) {
       if (n.kind === 'concept') publicStrings.push(n.name, n.summary)
       if (n.kind === 'claim') publicStrings.push(n.label)
-      if (n.kind === 'misconception') publicStrings.push(n.label, n.text)
+      if (n.kind === 'misconception') publicStrings.push(n.label)
       if (n.kind === 'question') publicStrings.push(n.prompt)
     }
     for (const e of PUBLIC_KNOWLEDGE_GRAPH.edges) {
@@ -85,10 +81,15 @@ describe('curriculum graph structure & anti-leak guardrails', () => {
         }
       }
       for (const m of q.misconceptions) {
+        expect(serialized).not.toContain(m.text)
         expect(serialized).not.toContain(m.correction)
         expect(serialized).not.toContain(m.probe)
+        const isPlanted = m.id === q.planted.misconceptionId
         for (const s of publicStrings) {
           expect(leaksClaim(s, m.correction), `"${s}" leaked correction ${m.id}`).toBe(false)
+          if (!isPlanted) {
+            expect(leaksClaim(s, m.text), `"${s}" leaked non-planted misconception ${m.id}`).toBe(false)
+          }
         }
       }
     }
@@ -154,6 +155,45 @@ describe('curriculum graph structure & anti-leak guardrails', () => {
     expect(g.nodes.some((n) => n.id === 'sorting' && n.kind === 'concept')).toBe(true)
     expect(g.nodes.some((n) => n.id === 'decision-tree' && n.kind === 'claim')).toBe(true)
     expect(g.nodes.some((n) => n.id === 'mc-beat-nlogn' && n.kind === 'misconception')).toBe(true)
+    // Unmapped misconception gets a safe generic label and never echoes its text.
+    const extraMc = g.nodes.find((n) => n.id === 'mc-beat-nlogn')
+    expect(extraMc?.kind === 'misconception' && extraMc.label).toBe('Common misconception')
+  })
+
+  it('fails loudly when the builder encounters duplicate claim ids or cross-kind id collisions', () => {
+    const dupClaim = QuestionSchema.parse({
+      id: 'dup-claim-q',
+      conceptId: 'hashing',
+      conceptName: 'Hashing',
+      difficulty: 2,
+      prompt: 'Duplicate claim test',
+      opening: 'Wrong take',
+      planted: { misconceptionId: 'mc-dup-test', correctedBy: 'load-factor' },
+      keyClaims: [
+        { id: 'load-factor', label: 'Duplicate', text: 'text', probe: 'probe', keywords: ['x'] },
+      ],
+      misconceptions: [
+        { id: 'mc-dup-test', text: 'wrong', correction: 'fix', probe: 'probe', keywords: ['y'] },
+      ],
+    })
+    expect(() => buildPublicKnowledgeGraph([...QUESTIONS, dupClaim])).toThrow(/Duplicate claim node id.*"load-factor"/)
+
+    const crossKind = QuestionSchema.parse({
+      id: 'cross-kind-q',
+      conceptId: 'shortest-paths',
+      conceptName: 'Shortest paths',
+      difficulty: 2,
+      prompt: 'Cross-kind collision test',
+      opening: 'Wrong take',
+      planted: { misconceptionId: 'mc-cross-test', correctedBy: 'bellman-ford' },
+      keyClaims: [
+        { id: 'bellman-ford', label: 'Collides with subconcept', text: 'text', probe: 'probe', keywords: ['x'] },
+      ],
+      misconceptions: [
+        { id: 'mc-cross-test', text: 'wrong', correction: 'fix', probe: 'probe', keywords: ['y'] },
+      ],
+    })
+    expect(() => buildPublicKnowledgeGraph([...QUESTIONS, crossKind])).toThrow(/collision across kinds.*"bellman-ford"/)
   })
 })
 
@@ -184,7 +224,6 @@ describe('student knowledge graph overlay', () => {
         finalMisconceptionIds: [],
         plantedBelief: {
           misconceptionId: 'mc-edge-weight-key',
-          firstStatus: 'reinforced',
           finalStatus: 'corrected',
         },
         claimOutcomes: [
@@ -228,7 +267,6 @@ describe('student knowledge graph overlay', () => {
         finalMisconceptionIds: [],
         plantedBelief: {
           misconceptionId: 'mc-infinite-loop',
-          firstStatus: 'corrected',
           finalStatus: 'corrected',
         },
         claimOutcomes: [
@@ -249,6 +287,30 @@ describe('student knowledge graph overlay', () => {
     expect(sg.edges.find((e) => e.id === 'contradicts:mc-edge-weight-key->pq-key')?.status).toBe('resolved')
     expect(sg.summary.masteredClaimCount).toBe(3)
     expect(sg.summary.assistedClaimCount).toBe(1)
+
+    // Round 3: spotting a previously resolved misconception again keeps it 'resolved' (does not erase prior fall-for history).
+    s = recordAttempt(
+      s,
+      attempt({
+        questionId: 'sp-dijkstra-pq',
+        conceptId: 'shortest-paths',
+        difficulty: 1,
+        confidence: 5,
+        firstScore: 1,
+        finalScore: 1,
+        spottedMistake: true,
+        misconceptionIds: [],
+        finalMisconceptionIds: [],
+        plantedBelief: { misconceptionId: 'mc-edge-weight-key', finalStatus: 'corrected' },
+        ts: 300,
+      }),
+    )
+    sg = buildStudentGraph(PUBLIC_KNOWLEDGE_GRAPH, s)
+    expect(getNodeById(sg, 'mc-edge-weight-key')?.state).toMatchObject({
+      status: 'resolved',
+      timesEndorsed: 1,
+      timesResisted: 1,
+    })
   })
 
   it('marks an uncorrected misconception as active and keeps concept shaky', () => {
@@ -264,7 +326,6 @@ describe('student knowledge graph overlay', () => {
         finalMisconceptionIds: ['mc-collisions-when-full'],
         plantedBelief: {
           misconceptionId: 'mc-collisions-when-full',
-          firstStatus: 'reinforced',
           finalStatus: 'reinforced',
         },
         ts: 10,

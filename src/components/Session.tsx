@@ -85,7 +85,6 @@ export function Session({ question, onDone }: { question: PublicQuestion; onDone
       })),
       plantedBelief: {
         misconceptionId: result.belief.misconceptionId,
-        firstStatus: first.belief.status,
         finalStatus: result.belief.status,
       },
       finalMisconceptionIds: result.misconceptions.map((m) => m.id),

@@ -2,6 +2,13 @@
 
 Newest first. One entry per decision: what, why, and who decided. Open questions are at the bottom until they are decided.
 
+## 2026-11-28: student knowledge graph (groundwork)
+
+- **Model the learner as a two-layer Student Knowledge Graph (`PublicKnowledgeGraph` + derived `StudentKnowledgeGraph`) backed by `GET /api/graph`.** Why: flat topic averages and last-round-only `misconceptionIds` lose per-claim reasoning granularity, forget unresolved misconceptions across rounds, and cannot diagnose missing prerequisites. Deriving the student overlay purely from `LearnerState.attempts` keeps `localStorage` small and avoids sync drift.
+- **Structure:** 4 node kinds (`concept` with 2-level `topic` → `subconcept`, `claim`, `misconception`, `question`) and 7 typed edges (`part_of`, `prerequisite_of`, `contradicts`, `assesses`, `plants`, `detects`, `targets`). Question-binding edges and primary contradictions are auto-derived from `src/mocks/questions.ts`. `AttemptRecord` gains optional `claimOutcomes`, `plantedBelief.finalStatus`, and `finalMisconceptionIds` (preserving backward compatibility with existing attempts and `POST /api/assess`).
+- **Leak boundary:** `src/mocks/graph.ts` is server-only like `src/mocks/questions.ts`. `PublicKnowledgeGraph` omits all `KeyClaim.text`, `Misconception.text`, `Misconception.correction`, probes, and keywords so hidden ("detects") misconception traps are never exposed in the network tab.
+- **Scope:** Proposed in PR #18 (`knowledge-graph`) as groundwork; `App.tsx` still uses `selectNext` until wired in via the follow-up task in `TASKS.md`.
+
 ## 2026-11-28: renamed to Socrates
 
 - **The app is called "Socrates"** (replaces "Vitruvian"). Teach Kai stays the concept; Kai stays the classmate's name. The entry below keeps "Vitruvian" as history.

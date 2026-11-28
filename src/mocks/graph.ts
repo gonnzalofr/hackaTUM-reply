@@ -8,15 +8,15 @@
  * Never import this file from src/components/ or src/App.tsx; the UI fetches the
  * stripped PublicKnowledgeGraph from GET /api/graph.
  */
-import {
-  PublicKnowledgeGraphSchema,
-  type ClaimRole,
-  type ConceptNode,
-  type GraphEdge,
-  type GraphNode,
-  type PublicKnowledgeGraph,
-  type Question,
+import type {
+  ClaimRole,
+  ConceptNode,
+  GraphEdge,
+  GraphNode,
+  PublicKnowledgeGraph,
+  Question,
 } from '../types/contracts'
+import { PublicKnowledgeGraphSchema } from '../types/knowledgeGraph'
 import { QUESTIONS } from './questions'
 
 export interface GraphDefinition {
@@ -145,7 +145,7 @@ export const GAD_GRAPH_DEFINITION: GraphDefinition = {
       conceptId: 'dijkstra-correctness',
     },
     'mc-ok-without-cycles': {
-      label: 'Dijkstra works without negative cycles',
+      label: 'Negative edges vs. negative cycles',
       conceptId: 'dijkstra-correctness',
     },
     'mc-one-node-per-round': {
@@ -257,23 +257,18 @@ export const GAD_GRAPH_DEFINITION: GraphDefinition = {
       misconceptionId: 'mc-ok-without-cycles',
       claimId: 'negative-breaks',
       primary: true,
-      rationale: 'Overlooks what even one negative edge can do to Dijkstra.',
+      rationale: 'Relates to how Dijkstra behaves on negative edge weights.',
     },
     {
       misconceptionId: 'mc-ok-without-cycles',
       claimId: 'nonneg-safe',
       primary: false,
-      rationale: 'Overlooks the weight assumption behind Dijkstra’s guarantee.',
+      rationale: 'Relates to Dijkstra’s edge-weight assumption.',
     },
   ],
 }
 
 const edgeId = (type: GraphEdge['type'], from: string, to: string) => `${type}:${from}->${to}`
-
-function shortLabel(text: string): string {
-  const clean = text.replace(/\.$/, '').trim()
-  return clean.length <= 48 ? clean : `${clean.slice(0, 45).trimEnd()}…`
-}
 
 /**
  * Assemble and validate a leak-free PublicKnowledgeGraph from the question bank
@@ -287,7 +282,21 @@ export function buildPublicKnowledgeGraph(
   const edgesById = new Map<string, GraphEdge>()
 
   const addNode = (node: GraphNode) => {
-    if (!nodesById.has(node.id)) nodesById.set(node.id, node)
+    const existing = nodesById.get(node.id)
+    if (!existing) {
+      nodesById.set(node.id, node)
+      return
+    }
+    if (existing.kind !== node.kind) {
+      throw new Error(
+        `Knowledge graph node id collision across kinds: "${node.id}" is already a ${existing.kind}, cannot also add as ${node.kind}`,
+      )
+    }
+    // Misconceptions (e.g. mc-ok-without-cycles) are intentionally shared across questions;
+    // duplicate concepts, questions, or claims must fail loudly instead of merging silently.
+    if (node.kind !== 'misconception') {
+      throw new Error(`Duplicate ${node.kind} node id in knowledge graph: "${node.id}"`)
+    }
   }
   const addEdge = (edge: GraphEdge) => {
     const existing = edgesById.get(edge.id)
@@ -362,8 +371,8 @@ export function buildPublicKnowledgeGraph(
       addNode({
         id: m.id,
         kind: 'misconception',
-        label: meta?.label ?? shortLabel(m.text),
-        text: m.text,
+        // Never fall back to m.text here: non-planted traps must not leak their wording via /api/graph.
+        label: meta?.label ?? 'Common misconception',
         conceptId: mConceptId,
         topicId: topicOf(mConceptId, topicId),
       })
