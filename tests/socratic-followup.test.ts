@@ -56,6 +56,7 @@ const good: Mcq = {
 const student = (over: Partial<StudentContext> = {}): StudentContext => ({
   pickedMisconception: { id: 'neg-edges-ok', text: 'Dijkstra works fine with negative edges' },
   engagement: { zone: 'sweet_spot', level: 'none' },
+  targetDifficulty: 2,
   recent: [],
   ...over,
 })
@@ -109,10 +110,13 @@ describe('assessCandidate', () => {
   it('rejects in code before any AI call: wrong target, difficulty, repeats', async () => {
     const d = deps()
     expect((await assess({ ...good, targetMisconceptionId: 'visit-order-irrelevant' }, d)).reason).toBe('wrong_target')
+    // Target 2 ± 1: a 4 is too hard for a frustrated student, a 2 too easy for a bored one aiming at 6.
     const frustrated = student({ engagement: { zone: 'frustration', level: 'high' } })
-    expect((await assess({ ...good, intendedDifficulty: 3 }, d, frustrated)).reason).toBe('too_hard_for_frustrated')
-    const bored = student({ engagement: { zone: 'boredom', level: 'moderate' } })
-    expect((await assess({ ...good, intendedDifficulty: 1 }, d, bored)).reason).toBe('too_easy_for_bored')
+    expect((await assess({ ...good, intendedDifficulty: 4 }, d, frustrated)).reason).toBe('too_hard_for_frustrated')
+    const bored = student({ engagement: { zone: 'boredom', level: 'moderate' }, targetDifficulty: 6 })
+    expect((await assess(good, d, bored)).reason).toBe('too_easy_for_bored')
+    expect((await assess({ ...good, intendedDifficulty: 5 }, d)).reason).toBe('difficulty_off_target')
+    expect((await assess({ ...good, intendedDifficulty: 11 }, d)).reason).toBe('bad_structure')
     expect((await assess({ ...good, id: 'gen-2' }, d, student(), [good])).reason).toBe('repeats_previous')
     expect(d.scoreDrift).not.toHaveBeenCalled()
     expect(d.judge).not.toHaveBeenCalled()
@@ -137,11 +141,12 @@ describe('assessCandidate', () => {
     const v = (over: Partial<JudgeVerdict>) => deps({ judge: { ...okJudge, ...over } })
     expect((await assess(good, v({ helpsUnderstanding: false }))).reason).toBe('judge_not_helpful')
     expect((await assess(good, v({ targetsStudentMistake: false }))).reason).toBe('judge_misses_student_mistake')
-    // Difficulty veto only at moderate/high frustration, same as the code check.
-    const slightly = student({ engagement: { zone: 'frustration', level: 'low' } })
-    expect((await assess(good, v({ difficultyFit: 'too_hard' }), slightly)).verdict).toBe('approve')
-    const frustrated = student({ engagement: { zone: 'frustration', level: 'moderate' } })
+    // The judge rates against the same target as the code check, so its veto applies in every state.
+    expect((await assess(good, v({ difficultyFit: 'too_hard' }))).reason).toBe('difficulty_off_target')
+    const frustrated = student({ engagement: { zone: 'frustration', level: 'low' } })
     expect((await assess(good, v({ difficultyFit: 'too_hard' }), frustrated)).reason).toBe('too_hard_for_frustrated')
+    const bored = student({ engagement: { zone: 'boredom', level: 'low' } })
+    expect((await assess(good, v({ difficultyFit: 'too_easy' }), bored)).reason).toBe('too_easy_for_bored')
   })
 
   it('fails closed when the judge or the solver errors', async () => {

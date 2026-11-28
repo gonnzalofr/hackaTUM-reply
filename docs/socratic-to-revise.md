@@ -2,13 +2,44 @@
 
 Preliminary decisions we took to move fast. Each one needs a second look once we have playtest data.
 
+## 5. Difficulty: a 1–10 scale with a moving target (preliminary)
+**Where:** `server/socratic/difficulty.ts`
+
+**Decision (2026-11-28):** three levels were too coarse.
+- **Scale:** 1–10, with anchored descriptions shared by professors, the generator and the judge (`DIFFICULTY_SCALE`). 1–2 = one step with every number given … 9–10 = edge case or transfer.
+- **Target per student:** starts at the concept's foundational question (team choice: **reset per concept**, so every concept is a clean comparison point for the lecturer report). After each answer it moves by the engagement state: high frustration −3, moderate −2, low −1, sweet spot 0, low boredom +1, moderate +2, high +3, clamped to 1–10. Background: adaptive "staircase" procedures from psychophysics.
+- **On target** = within ±1. The code check and the judge both compare against the same target, so the judge's difficulty veto applies in every state. Off target is reported as `too_hard_for_frustrated`, `too_easy_for_bored` or `difficulty_off_target`.
+
+**Revisit:**
+- [ ] Step sizes are guesses. A strong student climbs fast (5 right answers: 4 → 9). Tune on playtests.
+- [ ] Difficulty labels are the author's or the generator's estimate. Once students use it, calibrate each question's real difficulty from answers (Elo or IRT, as in adaptive testing).
+- [ ] A ±1 band needs a dense bank. Today some misconceptions have follow-ups only at 2 and 7, so a student at 4 falls back to the professor twin. Add follow-ups at more levels, or widen the band for bank questions.
+- [ ] Reset per concept wastes a few easy questions for strong students. Revisit after playtests (carrying the target over was the alternative).
+- [ ] Check the background claim (weighted up-down staircase, Kaernbach 1991) before citing it in a doc or the pitch.
+
+## 4. Follow-up generator (preliminary)
+**Where:** `server/socratic/generator.ts`, `generateMcqLive` in `server/socratic/llm.ts`, bank in `server/socratic/examples/integration-followups.ts`
+
+**Decision (2026-11-28):** code decides what to ask, a generator only produces a candidate, and every candidate goes through `nextFollowUp()`'s checks.
+- **Difficulty (code):** the student's target on the 1–10 scale (see section 5), never above their cap (2 after a slip).
+- **Target (code):** the misconception the student picked (or the one their explanation revealed); none after a slip.
+- **Bank generator (offline):** hand-written follow-ups (11 for the integration example, every misconception covered, every answer recomputed in tests). It prefers the student's misconception and the closest difficulty, and skips asked or rejected ones. Offline checks trust the bank for the AI checks and keep every code check; a question not in the bank fails offline.
+- **Live generator:** Haiku writes the question; code shuffles and relabels the options (A, B, C…) so the correct answer isn't always first, assigns the id and concept, and passes the rejection reason on a retry.
+
+**Revisit:**
+- [ ] `docs/decisions.md` says the new tutor agent has no canned or offline replies. The bank is for testing, tailoring and as a demo backup; decide whether the demo uses it at all.
+- [ ] For maths, verify the generated correct answer numerically in code (as the example tests do) instead of relying only on the Haiku solver, which shares the generator's blind spots.
+- [ ] No check yet that the generated stem doesn't give the answer away (e.g. restating a correction).
+- [ ] The bank needs 2+ follow-ups per misconception at different difficulties; today some misconceptions have only one.
+- [ ] Generation runs at effort `medium` with 6000 tokens; measure latency with the checks on top.
+
 ## 3. "Explain my thinking" after a wrong answer (preliminary)
 **Where:** `server/socratic/explain.ts` (logic), `diagnoseLive` in `server/socratic/llm.ts` (AI call)
 
 **Decision (team, 2026-11-28):** after a wrong answer the student may explain their reasoning (max 300 characters). It's optional, and actively suggested after 2 wrong answers in a row on the same concept. One AI call diagnoses it against the concept's known misconceptions and drafts a 1–2 sentence reply. Code decides the rest:
 - **Diagnosis must quote the student.** If the quote isn't really in their text, the explanation is ignored and the next question targets the option's misconception.
 - **Known misconception:** the next question targets it, even if it differs from the option they picked (`redirected`).
-- **Slip** (they actually understand): no target, and the next question is capped at difficulty 1 (quick confirmation). The wrong answer still counts.
+- **Slip** (they actually understand): no target, and the next question is capped at difficulty 2 (`CONFIRMATION_DIFFICULTY`, a quick confirmation). The wrong answer still counts.
 - **Unknown misconception:** reported to the lecturer ("not in your list"); the next question targets the option's misconception.
 - **Reply:** leak-checked against the correct option, the key concept and every correction; max 2 sentences / 300 characters; must not name the right option. Any problem → stored template. "Just tell me" always gets the fixed template.
 
@@ -26,14 +57,14 @@ Preliminary decisions we took to move fast. Each one needs a second look once we
 **Decision (2026-11-28):** every generated multiple-choice follow-up passes these checks, cheapest first. Any failure rejects it.
 1. **Budget (code):** after 3 generated follow-ups → professor question pool.
 2. **Structure (code):** 3–4 options, exactly one correct; each wrong option maps to a known misconception of the concept; no duplicates; the target misconception is among the wrong options.
-3. **Student fit (code):** must target the misconception the student picked; no hard questions (difficulty 3) for moderately/highly frustrated students, no easy ones (difficulty 1) for moderately/highly bored students.
+3. **Student fit (code):** must target the misconception the student picked, and be within ±1 of the student's target difficulty in every state (section 5), never above their cap.
 4. **Repeats (code):** word overlap ≥ 0.8 with any question already asked in this concept → reject.
 5. **Digression:** graph hops from the original concept (2+ → reject) and drift 0–10 from a cheap, low-effort model call. Score = 0.5 × hops/3 + 0.5 × drift/10; above 0.5 → reject.
 6. **Judge + solver, in parallel, both veto-only, both fail closed:**
    - **Judge** knows the student (picked misconception, frustrated/bored state, last exchanges): helps understanding? targets their mistake? difficulty fit?
    - **Solver** answers blind (no key, no misconception labels, options shuffled). Wrong key or a second defensible option → reject.
 
-**After a rejection:** regenerate at most **2 times** (3 attempts in total), with the rejection reason as feedback. Then use the first **unused** professor question for the concept (anchor + twins). Pool used up → **explain and move on**, and flag the concept for the lecturer report.
+**After a rejection:** regenerate at most **2 times** (3 attempts in total), with the rejection reason as feedback. Then use an **unused** professor question for the concept (anchor + twins): one within the student's difficulty cap if possible, then the closest to their target difficulty, then the professor's order. The cap is a preference, not a limit: if every unused question is above the cap, the closest one is still used. Pool used up → **explain and move on**, and flag the concept for the lecturer report.
 
 **Revisit:**
 - [ ] Latency: the worst case is 3 attempts × (generate + drift + judge ∥ solver), each under the shared `LLM_TIMEOUT_MS` (15 s). The solver runs at effort `medium`; if it times out, every follow-up is rejected and the professor pool is used. Measure before the demo; generate the next question in the background while the student answers.
@@ -41,7 +72,8 @@ Preliminary decisions we took to move fast. Each one needs a second look once we
 - [ ] The judge runs on every candidate (team choice). Revisit if cost or latency is too high.
 - [ ] Repeat check uses word overlap, so paraphrases with different words slip through. Consider asking the drift scorer to flag "same as an earlier question" too.
 - [ ] All calls use Haiku 5.5 (the only model the event account allows), so the solver, judge and generator share the same blind spots. Consider a second blind solve with reshuffled options, and for maths, verifying answers numerically in code.
-- [ ] Difficulty is declared by the generator (1–3) and checked by the judge; nothing measures it from real answers yet.
+- [ ] Difficulty is declared by the generator (1–10, see section 5) and checked by the judge. On the live path the code check trusts the model's own estimate, so the judge is the real difficulty check; nothing measures difficulty from real answers yet.
+- [ ] The judge vetoes off-target difficulty in every state. With the ±1 band, expect more live rejections and fallbacks to the professor pool: measure on the first live run.
 - [ ] 1-hop questions (direct prerequisites) are allowed whenever the score is low. Only allow them when the student is frustrated and the prerequisite is blocking?
 - [ ] Small-model drift scores vary between runs. Check how much; consider averaging 2 calls.
 - [ ] Confirm with one live call per function that `eu.anthropic.claude-haiku-5-5` (`SOCRATIC_MODEL`) works with structured output and `effort` on the `AnthropicBedrock` client, and that no call hits `max_tokens` (Haiku thinks by default; budgets are 1500–4000 tokens).
