@@ -137,13 +137,14 @@ function Overview({ report }: { report: Report }) {
   const dist = report.firstTry.distribution
   const total = dist.reduce((s, d) => s + d.students, 0)
   const tone = ['bg-rose-400', 'bg-amber-300', 'bg-emerald-400']
+  const countsHidden = report.cohort === 'students' && report.roster < 3
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Tile label="First-try accuracy" value={pct(report.firstTry.classAverage)} hint="foundational questions, no follow-ups" />
-        <Tile label="Finished" value={`${p.completed}`} hint={`of ${report.roster} students`} />
-        <Tile label="In progress" value={`${p.started}`} />
-        <Tile label="Not started" value={`${p.notStarted}`} />
+        <Tile label="Finished" value={p.completed === null ? 'Hidden' : `${p.completed}`} hint={countsHidden ? 'Below privacy threshold' : `of ${report.roster} students`} />
+        <Tile label="In progress" value={p.started === null ? 'Hidden' : `${p.started}`} />
+        <Tile label="Not started" value={p.notStarted === null ? 'Hidden' : `${p.notStarted}`} />
       </div>
       {total > 0 && (
         <div>

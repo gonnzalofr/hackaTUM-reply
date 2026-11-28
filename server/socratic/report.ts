@@ -113,7 +113,7 @@ export function buildSocraticReport(input: {
   const completed = [...perStudent.values()].filter((m) => m.size >= total).length
   const started = perStudent.size - completed
   const smallRealCohort = (input.cohort ?? 'students') === 'students' && input.roster < MIN_GROUP
-  const participation = { completed: smallRealCohort ? 0 : completed, started: smallRealCohort ? 0 : started, notStarted: smallRealCohort ? 0 : Math.max(0, input.roster - perStudent.size), foundationalQuestions: total }
+  const participation = { completed: smallRealCohort ? null : completed, started: smallRealCohort ? null : started, notStarted: smallRealCohort ? null : Math.max(0, input.roster - perStudent.size), foundationalQuestions: total }
 
   // Class first-try accuracy
   const rates = [...perStudent.keys()].map((sid) => studentRate(sid)!).filter((r) => r !== null)
@@ -196,7 +196,7 @@ export function buildSocraticReport(input: {
     const onNode = all.filter((a) => a.row.nodeId === node.id)
     const students = [...new Set(onNode.map((a) => a.row.studentId))]
     const hidden = students.length < MIN_GROUP
-    const base = { nodeId: node.id, title: node.title, questions: lesson.pool.length, students: smallRealCohort ? 0 : students.length, hidden: hidden || smallRealCohort }
+    const base = { nodeId: node.id, title: node.title, questions: lesson.pool.length, students: smallRealCohort ? null : students.length, hidden: hidden || smallRealCohort }
     if (base.hidden) return { ...base, firstTryCorrectRate: null, struggled: null, foundEasy: null, dontKnowRate: null, medianMinutes: null }
 
     const firsts = lesson.pool.flatMap((q) => [...(firstTry.get(q.id)?.values() ?? [])])

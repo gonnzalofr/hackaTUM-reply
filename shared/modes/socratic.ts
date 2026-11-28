@@ -89,7 +89,7 @@ export interface TopicStats {
   title: string
   questions: number
   /** Students with at least one Socratic answer on this topic. */
-  students: number
+  students: number | null
   hidden: boolean
   firstTryCorrectRate: number | null
   /** Share of those students whose accuracy-based engagement reached moderate/high frustration at some point. */
@@ -119,7 +119,7 @@ export interface SocraticReport {
   roster: number
   /** Students in the report that are simulated: all of them in the 'simulated' cohort, 0 otherwise. */
   simulatedStudents: number
-  participation: { completed: number; started: number; notStarted: number; foundationalQuestions: number }
+  participation: { completed: number | null; started: number | null; notStarted: number | null; foundationalQuestions: number }
   firstTry: {
     /** Mean over students of their own first-try accuracy, 0..1 (null with fewer than MIN_GROUP students). */
     classAverage: number | null

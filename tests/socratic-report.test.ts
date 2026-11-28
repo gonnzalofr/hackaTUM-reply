@@ -97,6 +97,16 @@ describe('the professor report: statistics', () => {
   it('withholds the class average below 3 students', () => {
     expect(build([ans('x', fg1, 'C', true), ans('y', fg1, 'B', false)], 2).firstTry.classAverage).toBeNull()
   })
+
+  it('suppresses participation and topic counts for a small real cohort, while simulated counts remain', () => {
+    const small = build([ans('x', fg1, 'C', true)], 2)
+    expect(small.participation).toMatchObject({ completed: null, started: null, notStarted: null })
+    expect(small.topics[0].students).toBeNull()
+    expect(small.topics[0].hidden).toBe(true)
+    const demo = buildSocraticReport({ lectureId: 'L', nodes: [{ id: fg.conceptId, title: fg.name }], lessons: [fg], answers: simulatedClassAnswers('L', [fg]), roster: SIMULATED_STUDENTS, simulatedStudents: SIMULATED_STUDENTS, cohort: 'simulated' })
+    expect(demo.participation.completed).not.toBeNull()
+    expect(demo.topics[0].students).toBeGreaterThanOrEqual(MIN_GROUP)
+  })
 })
 
 describe('the simulated demo class', () => {
