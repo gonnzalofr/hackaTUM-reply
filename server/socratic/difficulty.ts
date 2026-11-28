@@ -1,7 +1,7 @@
 /**
  * Difficulty for the Socratic mode: a 1–10 scale with anchored descriptions, and a per-student target
  * that moves by a step set by the student's engagement state.
- * OWNER: Socratic mode (role to be assigned).
+ * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md).
  *
  * - Each concept starts at its foundational (anchor) question's difficulty (team decision: reset per
  *   concept, so every concept is a clean comparison point for the lecturer report).

@@ -1,7 +1,7 @@
 /**
  * Follow-up generators for the Socratic mode: produce the next multiple-choice question that attacks the
  * misconception the student just picked. Every candidate still goes through nextFollowUp()'s checks.
- * OWNER: Socratic mode (role to be assigned).
+ * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md).
  *
  * Code decides WHAT to ask (target misconception, difficulty); a generator only produces a candidate:
  *   - bankGenerator: picks from hand-written, pre-checked follow-ups (offline, for testing and as a demo
@@ -13,7 +13,7 @@
  * but keeps every code check (structure, student fit, repeats, graph distance).
  */
 import { randomUUID } from 'node:crypto'
-import { desiredDifficulty, MAX_DIFFICULTY } from './difficulty'
+import { desiredDifficulty, DIFFICULTY_TOLERANCE, MAX_DIFFICULTY } from './difficulty'
 import type { ConceptGraph } from './digression'
 import type { KnownMisconception } from './explain'
 import type { FollowUpDeps, Mcq, McqGenerator, McqOption, RegenerationFeedback, StudentContext } from './followup'
@@ -35,7 +35,8 @@ export interface GeneratorContext {
 
 /**
  * Picks unused bank questions for this concept: only ones that target the student's misconception,
- * closest to desiredDifficulty() first (never above maxDifficulty). Each call returns the
+ * within ±DIFFICULTY_TOLERANCE of desiredDifficulty(), closest first (never above maxDifficulty), so it
+ * never spends an attempt on a candidate the difficulty check would reject. Each call returns the
  * next best one, skipping candidates already rejected. Throws when nothing is left, which uses up an
  * attempt and lets nextFollowUp() fall back to the professor pool.
  */
@@ -49,7 +50,7 @@ export function bankGenerator(bank: readonly Mcq[], ctx: GeneratorContext): McqG
     const cap = ctx.student.maxDifficulty ?? MAX_DIFFICULTY
     const candidates = bank
       .filter((q) => q.conceptId === ctx.lesson.conceptId && !askedIds.has(q.id) && !tried.has(q.id))
-      .filter((q) => q.intendedDifficulty <= cap)
+      .filter((q) => q.intendedDifficulty <= cap && Math.abs(q.intendedDifficulty - want) <= DIFFICULTY_TOLERANCE)
       .filter((q) => target === null || q.targetMisconceptionId === target)
       .sort((a, b) => Math.abs(a.intendedDifficulty - want) - Math.abs(b.intendedDifficulty - want))
     const next = candidates[0]

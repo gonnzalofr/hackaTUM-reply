@@ -39,7 +39,7 @@ Preliminary decisions we took to move fast. Each one needs a second look once we
 **Decision (team, 2026-11-28):** after a wrong answer the student may explain their reasoning (max 300 characters). It's optional, and actively suggested after 2 wrong answers in a row on the same concept. One AI call diagnoses it against the concept's known misconceptions and drafts a 1–2 sentence reply. Code decides the rest:
 - **Diagnosis must quote the student.** If the quote isn't really in their text, the explanation is ignored and the next question targets the option's misconception.
 - **Known misconception:** the next question targets it, even if it differs from the option they picked (`redirected`).
-- **Slip** (they actually understand): no target, and the next question is capped at difficulty 1 (quick confirmation). The wrong answer still counts.
+- **Slip** (they actually understand): no target, and the next question is capped at difficulty 2 (`CONFIRMATION_DIFFICULTY`, a quick confirmation). The wrong answer still counts.
 - **Unknown misconception:** reported to the lecturer ("not in your list"); the next question targets the option's misconception.
 - **Reply:** leak-checked against the correct option, the key concept and every correction; max 2 sentences / 300 characters; must not name the right option. Any problem → stored template. "Just tell me" always gets the fixed template.
 
@@ -57,7 +57,7 @@ Preliminary decisions we took to move fast. Each one needs a second look once we
 **Decision (2026-11-28):** every generated multiple-choice follow-up passes these checks, cheapest first. Any failure rejects it.
 1. **Budget (code):** after 3 generated follow-ups → professor question pool.
 2. **Structure (code):** 3–4 options, exactly one correct; each wrong option maps to a known misconception of the concept; no duplicates; the target misconception is among the wrong options.
-3. **Student fit (code):** must target the misconception the student picked; no hard questions (difficulty 3) for moderately/highly frustrated students, no easy ones (difficulty 1) for moderately/highly bored students.
+3. **Student fit (code):** must target the misconception the student picked, and be within ±1 of the student's target difficulty in every state (section 5), never above their cap.
 4. **Repeats (code):** word overlap ≥ 0.8 with any question already asked in this concept → reject.
 5. **Digression:** graph hops from the original concept (2+ → reject) and drift 0–10 from a cheap, low-effort model call. Score = 0.5 × hops/3 + 0.5 × drift/10; above 0.5 → reject.
 6. **Judge + solver, in parallel, both veto-only, both fail closed:**
@@ -72,7 +72,8 @@ Preliminary decisions we took to move fast. Each one needs a second look once we
 - [ ] The judge runs on every candidate (team choice). Revisit if cost or latency is too high.
 - [ ] Repeat check uses word overlap, so paraphrases with different words slip through. Consider asking the drift scorer to flag "same as an earlier question" too.
 - [ ] All calls use Haiku 5.5 (the only model the event account allows), so the solver, judge and generator share the same blind spots. Consider a second blind solve with reshuffled options, and for maths, verifying answers numerically in code.
-- [ ] Difficulty is declared by the generator (1–3) and checked by the judge; nothing measures it from real answers yet.
+- [ ] Difficulty is declared by the generator (1–10, see section 5) and checked by the judge. On the live path the code check trusts the model's own estimate, so the judge is the real difficulty check; nothing measures difficulty from real answers yet.
+- [ ] The judge vetoes off-target difficulty in every state. With the ±1 band, expect more live rejections and fallbacks to the professor pool: measure on the first live run.
 - [ ] 1-hop questions (direct prerequisites) are allowed whenever the score is low. Only allow them when the student is frustrated and the prerequisite is blocking?
 - [ ] Small-model drift scores vary between runs. Check how much; consider averaging 2 calls.
 - [ ] Confirm with one live call per function that `eu.anthropic.claude-haiku-5-5` (`SOCRATIC_MODEL`) works with structured output and `effort` on the `AnthropicBedrock` client, and that no call hits `max_tokens` (Haiku thinks by default; budgets are 1500–4000 tokens).

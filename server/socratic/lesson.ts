@@ -1,7 +1,7 @@
 /**
  * Shape of a pre-lecture lesson plan: the lecture, its prerequisite concepts, and per prerequisite
  * the key concept, known misconceptions and the professor-approved question pool (anchor + twins).
- * OWNER: Socratic mode (role to be assigned, see PR #27).
+ * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md).
  *
  * Server-only: misconception corrections, answer keys and explanations must never reach the client
  * before the student has answered.

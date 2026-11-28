@@ -1,6 +1,6 @@
 /**
  * Generated Socratic follow-up pipeline: generate → check → regenerate (max 2) → professor pool → explain & move on.
- * OWNER: Socratic mode (role to be assigned, see PR #27).
+ * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md).
  *
  * The Socratic element lives in the multiple-choice design: every wrong option maps to a known
  * misconception, and a follow-up attacks the misconception the student just picked.
@@ -336,7 +336,18 @@ export async function nextFollowUp(
   const attempts: CandidateReport[] = []
   const askedIds = new Set(input.asked.map((q) => q.id))
   const fallback = (): FollowUpResult => {
-    const unused = input.pool.find((q) => !askedIds.has(q.id))
+    // First unused professor question, preferring ones within the student's cap, then closest to their target.
+    const want = desiredDifficulty(input.student)
+    const cap = input.student.maxDifficulty ?? Number.POSITIVE_INFINITY
+    const unused = input.pool
+      .map((q, order) => ({ q, order }))
+      .filter(({ q }) => !askedIds.has(q.id))
+      .sort(
+        (a, b) =>
+          Number(a.q.intendedDifficulty > cap) - Number(b.q.intendedDifficulty > cap) ||
+          Math.abs(a.q.intendedDifficulty - want) - Math.abs(b.q.intendedDifficulty - want) ||
+          a.order - b.order,
+      )[0]?.q
     return unused ? { kind: 'professor', question: unused, attempts } : { kind: 'explain_and_move_on', attempts }
   }
 

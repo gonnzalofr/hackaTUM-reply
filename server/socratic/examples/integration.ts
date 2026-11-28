@@ -1,7 +1,7 @@
 /**
  * Example lesson plan (DRAFT, to tailor): precalculus foundations for the calculus lecture
  * "The definite integral as area under a curve (Riemann sums)".
- * OWNER: Socratic mode (role to be assigned, see PR #27). Server-only: holds answer keys and corrections.
+ * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md). Server-only: holds answer keys and corrections.
  *
  * Three prerequisites, all meeting in the lecture's first formula Σ f(xᵢ)Δx:
  *   1. Area of basic shapes   2. Sigma notation   3. Partitions (Δx and sample points)

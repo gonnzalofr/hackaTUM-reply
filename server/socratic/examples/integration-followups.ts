@@ -1,6 +1,6 @@
 /**
  * Hand-written follow-up bank for the integration example (DRAFT, to tailor).
- * OWNER: Socratic mode (role to be assigned). Server-only: holds answer keys.
+ * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md). Server-only: holds answer keys.
  *
  * Each follow-up attacks one misconception (targetMisconceptionId), often with a concrete case where the
  * wrong idea visibly breaks: the Socratic counterexample. Difficulty is on the shared 1–10 scale

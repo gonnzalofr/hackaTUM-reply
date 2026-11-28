@@ -1,6 +1,6 @@
 /**
  * Engagement estimate for the Socratic agent: is the student frustrated, in the sweet spot, or bored?
- * OWNER: Socratic mode (role to be assigned, see PR #27).
+ * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md).
  *
  * ⚠ PRELIMINARY: a first, basic, non-AI version. Thresholds and the smoothing factor are educated
  * guesses, not tuned on real students. Listed in docs/socratic-to-revise.md, revisit after playtests.

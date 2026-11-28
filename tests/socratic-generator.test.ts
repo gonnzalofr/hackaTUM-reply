@@ -96,12 +96,42 @@ describe('bankGenerator', () => {
   })
 
   it('skips questions already asked or rejected, then runs out', async () => {
-    const gen = bankGenerator(integrationFollowUps, { lesson: area, student: student(), asked: [integrationFollowUps[0]] })
+    const gen = bankGenerator(integrationFollowUps, { lesson: area, student: student({ targetDifficulty: 7 }), asked: [integrationFollowUps[0]] })
     const first = await gen(null)
     expect(first.id).toBe('fu-area-mixed-3')
     await expect(gen({ rejected: first, report: { verdict: 'reject', reason: 'repeats_previous', detail: '', digression: null, judge: null, solver: null } })).rejects.toThrow(
       /no unused bank follow-up/,
     )
+  })
+
+  it('only offers candidates within ±1 of the target, so no attempt is wasted on a sure rejection', async () => {
+    // "forgot the ½" has follow-ups at 2 and 7 only: a student at 4 gets none.
+    await expect(bankGenerator(integrationFollowUps, { lesson: area, student: student({ targetDifficulty: 4 }), asked: [] })(null)).rejects.toThrow(
+      /no unused bank follow-up/,
+    )
+    expect((await bankGenerator(integrationFollowUps, { lesson: area, student: student({ targetDifficulty: 3 }), asked: [] })(null)).id).toBe('fu-area-half-1')
+  })
+})
+
+describe('professor-pool fallback', () => {
+  const pool: Mcq[] = sigma.pool // difficulties 4, 3, 5 in that order
+  const fallbackFor = (s: StudentContext, asked: Mcq[]) =>
+    nextFollowUp(
+      { anchor: anchorOf(sigma), student: s, followUpsSoFar: 3, asked, pool, knownMisconceptionIds: knownMisconceptionIds(sigma) },
+      async () => {
+        throw new Error('not called: budget spent')
+      },
+      offlineFollowUpDeps(conceptGraphOf(integrationPlan), integrationFollowUps),
+    )
+
+  it('picks the unused professor question closest to the target', async () => {
+    expect(await fallbackFor(student({ targetDifficulty: 5 }), [pool[0]])).toMatchObject({ kind: 'professor', question: { id: 'sigma-3' } })
+    expect(await fallbackFor(student({ targetDifficulty: 2 }), [pool[0]])).toMatchObject({ kind: 'professor', question: { id: 'sigma-2' } })
+  })
+
+  it('prefers questions within the cap after a slip', async () => {
+    const r = await fallbackFor(student({ targetDifficulty: 5, maxDifficulty: 3 }), [pool[0]])
+    expect(r).toMatchObject({ kind: 'professor', question: { id: 'sigma-2' } })
   })
 })
 
