@@ -40,6 +40,11 @@ describe('cheering lines on the Socratic card', () => {
     expect(Object.values(CHEERS).flat().some((line) => render('foundational', {}).includes(line))).toBe(false)
   })
 
+  it('claims nothing about the student’s effort or history', () => {
+    const claims = /stick|comeback|paid off|keep at it|got there|worked|again|finally|great thinking/i
+    expect(Object.values(CHEERS).flat().filter((l) => claims.test(l))).toEqual([])
+  })
+
   it('never calls a wrong answer right', () => {
     const lines = [...CHEERS.wrong, ...CHEERS.wrong_followup, ...CHEERS.followup_open]
     expect(lines.filter((l) => /\b(right|correct|yes|got there|that’s it)\b/i.test(l))).toEqual([])

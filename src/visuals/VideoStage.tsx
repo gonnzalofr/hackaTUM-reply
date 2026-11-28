@@ -117,26 +117,26 @@ export function VideoStage({
               data-viz-chapter={ch.id}
               className={`group rounded-lg border text-left transition ${compact ? 'p-2' : 'p-3'} ${
                 active
-                  ? 'border-[#5E6AD2] bg-[#5E6AD2]/8 ring-1 ring-[#5E6AD2]/25'
-                  : 'border-[#E6E7EA] bg-white hover:border-[#D3D5DA] hover:bg-[#FBFBFC]'
+                  ? 'border-primary bg-primary/10 ring-1 ring-primary/25'
+                  : 'border-border bg-background hover:border-line-strong hover:bg-accent'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className={`text-[10px] font-semibold uppercase tracking-wide ${active ? 'text-[#5E6AD2]' : 'text-[#62666D]'}`}>
+                <span className={`text-[10px] font-semibold uppercase tracking-wide ${active ? 'text-link' : 'text-muted-foreground'}`}>
                   Step {idx + 1}
                 </span>
-                <span className="font-mono text-[10px] text-[#8A8F98]">{formatSec(ch.startSec)}</span>
+                <span className="font-mono text-[10px] text-muted-foreground">{formatSec(ch.startSec)}</span>
               </div>
-              <p className="mt-0.5 text-xs font-semibold text-[#0F1011]">{ch.title}</p>
-              {!compact && <p className="mt-1 font-mono text-[11px] text-[#5E6AD2]">{ch.formula}</p>}
+              <p className="mt-0.5 text-xs font-semibold text-foreground">{ch.title}</p>
+              {!compact && <p className="mt-1 font-mono text-[11px] text-link">{ch.formula}</p>}
             </button>
           )
         })}
       </div>
 
       {activeChapter && (
-        <div className="rounded-lg border border-[#E6E7EA] bg-white px-3 py-2 text-xs text-[#62666D]">
-          <span className="font-semibold text-[#0F1011]">Step insight:</span> {activeChapter.note}
+        <div className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-muted-foreground">
+          <span className="font-semibold text-foreground">Step insight:</span> {activeChapter.note}
         </div>
       )}
     </div>

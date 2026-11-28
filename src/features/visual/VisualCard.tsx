@@ -29,7 +29,7 @@ function findAsset(m: VisualManifest, ui: ShowVisualUi): VisualAsset | undefined
 }
 
 const Notice = ({ children }: { children: string }) => (
-  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">{children}</div>
+  <div className="rounded-lg border border-border bg-background p-3 text-sm text-muted-foreground">{children}</div>
 )
 
 export function VisualCard(props: ToolCardProps) {
@@ -61,8 +61,8 @@ export function SceneView({ ui }: { ui: ShowVisualUi }) {
   return (
     <ErrorBoundary fallback={<Notice>{`The visual "${ui.title}" could not be drawn.`}</Notice>}>
       {labParams ? (
-        <div className="space-y-2 rounded-xl border border-sky-200 bg-white p-4">
-          <p className="text-xs font-semibold text-sky-700">{ui.title}</p>
+        <div className="space-y-2 rounded-xl border border-blue/30 bg-card p-4">
+          <p className="text-xs font-semibold text-info-foreground">{ui.title}</p>
           <InteractiveLab labId={asset.interactiveLab} initialParams={labParams} />
         </div>
       ) : (
