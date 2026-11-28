@@ -64,7 +64,7 @@ Preliminary decisions we took to move fast. Each one needs a second look once we
    - **Judge** knows the student (picked misconception, frustrated/bored state, last exchanges): helps understanding? targets their mistake? difficulty fit?
    - **Solver** answers blind (no key, no misconception labels, options shuffled). Wrong key or a second defensible option → reject.
 
-**After a rejection:** regenerate at most **2 times** (3 attempts in total), with the rejection reason as feedback. Then use the first **unused** professor question for the concept (anchor + twins). Pool used up → **explain and move on**, and flag the concept for the lecturer report.
+**After a rejection:** regenerate at most **2 times** (3 attempts in total), with the rejection reason as feedback. Then use an **unused** professor question for the concept (anchor + twins): one within the student's difficulty cap if possible, then the closest to their target difficulty, then the professor's order. The cap is a preference, not a limit: if every unused question is above the cap, the closest one is still used. Pool used up → **explain and move on**, and flag the concept for the lecturer report.
 
 **Revisit:**
 - [ ] Latency: the worst case is 3 attempts × (generate + drift + judge ∥ solver), each under the shared `LLM_TIMEOUT_MS` (15 s). The solver runs at effort `medium`; if it times out, every follow-up is rejected and the professor pool is used. Measure before the demo; generate the next question in the background while the student answers.

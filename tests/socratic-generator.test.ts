@@ -129,6 +129,27 @@ describe('professor-pool fallback', () => {
     expect(await fallbackFor(student({ targetDifficulty: 2 }), [pool[0]])).toMatchObject({ kind: 'professor', question: { id: 'sigma-2' } })
   })
 
+  it('the cap wins over distance: within the cap first, even when a question above it is closer', async () => {
+    // Pool difficulties [1, 4], target 3, cap 3: distance alone would pick 4 (|4-3| = 1 < |1-3| = 2); the cap picks 1.
+    const lowQ: Mcq = { ...sigma.pool[0], id: 'low', intendedDifficulty: 1 }
+    const highQ: Mcq = { ...sigma.pool[0], id: 'high', intendedDifficulty: 4 }
+    const r = await nextFollowUp(
+      {
+        anchor: anchorOf(sigma),
+        student: student({ targetDifficulty: 3, maxDifficulty: 3 }),
+        followUpsSoFar: 3,
+        asked: [],
+        pool: [highQ, lowQ],
+        knownMisconceptionIds: knownMisconceptionIds(sigma),
+      },
+      async () => {
+        throw new Error('not called: budget spent')
+      },
+      offlineFollowUpDeps(conceptGraphOf(integrationPlan), integrationFollowUps),
+    )
+    expect(r).toMatchObject({ kind: 'professor', question: { id: 'low' } })
+  })
+
   it('prefers questions within the cap after a slip', async () => {
     const r = await fallbackFor(student({ targetDifficulty: 5, maxDifficulty: 3 }), [pool[0]])
     expect(r).toMatchObject({ kind: 'professor', question: { id: 'sigma-2' } })
