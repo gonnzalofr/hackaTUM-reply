@@ -15,11 +15,11 @@ export function RoadmapPanel({
   focusedNodeId?: string | null
   onFocusNode?: (id: string) => void
 }) {
-  if (!roadmap) return <p className="text-sm text-slate-500">No roadmap yet.</p>
+  if (!roadmap) return <p className="text-sm text-muted-foreground">No roadmap yet.</p>
   const done = roadmap.nodes.filter((n) => n.state === 'consolidated').length
   return (
     <div>
-      <p className="mb-2 text-xs text-slate-500">
+      <p className="mb-2 text-xs text-muted-foreground">
         {done}/{roadmap.nodes.length} consolidated
       </p>
       <ol className="space-y-1.5">
@@ -34,20 +34,20 @@ export function RoadmapPanel({
                 onClick={() => onFocusNode?.(n.id)}
                 aria-current={current ? 'step' : undefined}
                 className={`w-full rounded-md border p-2 text-left text-sm ${
-                  current ? 'border-slate-900 bg-white shadow-sm' : 'border-slate-200 bg-white/60 hover:border-slate-400'
-                } ${focused ? 'ring-2 ring-sky-300' : ''}`}
+                  current ? 'border-foreground bg-card shadow-sm' : 'border-border bg-card/60 hover:border-line-strong'
+                } ${focused ? 'ring-2 ring-blue/40' : ''}`}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-slate-900">
-                    {n.isKey && <span title="Key concept" className="mr-1 text-amber-500">★</span>}
+                  <span className="font-medium text-foreground">
+                    {n.isKey && <span title="Key concept" className="mr-1 text-yellow">★</span>}
                     {n.title}
                   </span>
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${st.cls}`}>{st.label}</span>
                 </span>
                 {n.origin === 'student' && n.reason && (
-                  <span className="mt-1 block text-xs text-violet-700">Added for you: {n.reason}</span>
+                  <span className="mt-1 block text-xs text-link">Added for you: {n.reason}</span>
                 )}
-                {focused && n.summary && <span className="mt-1 block text-xs text-slate-600">{n.summary}</span>}
+                {focused && n.summary && <span className="mt-1 block text-xs text-muted-foreground">{n.summary}</span>}
               </button>
             </li>
           )

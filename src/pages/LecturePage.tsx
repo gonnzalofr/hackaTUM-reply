@@ -15,12 +15,12 @@ export function LecturePage() {
   const { data, error, loading } = useAsync((signal) => openSession(id, undefined, signal), `${user?.id}:${id}`)
   return (
     <main className="mx-auto flex h-[calc(100dvh-3.25rem)] max-w-6xl flex-col px-4 py-3">
-      <Link to="/student" className="mb-2 text-sm text-slate-500 hover:text-slate-900">
+      <Link to="/student" className="mb-2 text-sm text-muted-foreground hover:text-foreground">
         &larr; Lectures
       </Link>
-      {loading && <p className="text-sm text-slate-500">Opening your session…</p>}
+      {loading && <p className="text-sm text-muted-foreground">Opening your session…</p>}
       {error && (
-        <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">
+        <p role="alert" className="rounded-md border border-red/30 bg-red/10 p-3 text-sm text-destructive-foreground">
           Could not open the session: {error}
         </p>
       )}
@@ -51,10 +51,10 @@ function LectureBody({ data }: { data: SessionPayload }) {
   return (
     <div className="grid min-h-0 flex-1 gap-4 md:grid-cols-[18rem_1fr]">
       <aside className="min-h-0 overflow-y-auto">
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Roadmap</h2>
+        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Roadmap</h2>
         <RoadmapPanel roadmap={roadmap} focusedNodeId={focused} onFocusNode={setFocused} />
       </aside>
-      <section className="min-h-0 overflow-hidden rounded-xl border border-slate-200">
+      <section className="min-h-0 overflow-hidden rounded-xl border border-border">
         <SessionView sessionId={data.session.id} focusNodeId={focused} onNodeStates={onNodeStates} onRoadmap={onRoadmap} />
       </section>
     </div>

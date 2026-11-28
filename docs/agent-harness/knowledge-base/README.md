@@ -11,6 +11,7 @@ Keep what students learn as granular, connected notes that models can read, and 
 - Exercise questions are not nodes: each concept note says which exercise types it appears in and how it leads to the solution (S19).
 - Concept links to sources stay minimal (S36).
 - The map lives natively in the app; no sync with Obsidian or Notion (S14).
+- **The knowledge-graph page is a main element of the app** (2026-11-28 20:15): its own page in the sidebar, where the student sees and looks after their graph. A force-directed graph of the student's concepts, opened from the sidebar or with `Mod+G`.
 - The map shows previous sessions and how they became nodes (S14); how is open below.
 - MVP scope: slug and alias uniqueness only, no embedding or LLM dedup, no infinite deep zoom, one simple concept-map view with 10 to 15 pre-calculus concepts (S53, consultation §8).
 - Owner: the collaborator with Claude. It was Gonzalo (to confirm) with Jaime also working on it; see the top entry of [`decisions.md`](../../decisions.md).
@@ -24,11 +25,11 @@ Folders: `server/knowledge/` (table access, export), `src/features/knowledge/` (
 ## First tasks
 1. `concept_notes` access with unique slug and alias lookup; `upsert_concept_note` and `read_concept_note`.
 2. `.md` export.
-3. One concept-map view (React Flow or Cytoscape, chosen by a short spike) over the pre-calculus notes.
+3. The knowledge-graph page over the pre-calculus notes, a force-directed graph (prototype approved first).
 
 ## Open questions
 - **Session as a container type** listing the concepts it created or updated, so the map can show earlier sessions (S14; Q17, Q21 in the tracker).
 - One parent per concept (recommended yes), hand-editing notes, and who writes them: AI core plus a "my understanding" section (recommended); per-concept learner state in a separate table (Q18 to Q20).
-- Renderer: Cytoscape.js or React Flow.
+- Renderer: a force-directed layout (d3-force) is the plan (2026-11-28 20:15); React Flow or Cytoscape if that is faster to build.
 - The 400-word note cap and any similarity thresholds are untested numbers.
 - Upload formats beyond PDF and plain text (Q10).
