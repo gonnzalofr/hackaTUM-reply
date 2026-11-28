@@ -4,11 +4,13 @@ This folder holds the visual identity of the web app: name, logo, slogan, colour
 
 > **Name: Vitruvian** (settled; see `docs/decisions.md`, "name is Vitruvian").
 
-The logo, slogan, colours and type are final. The Kai mascot is still a draft. Nothing in the app uses these files yet. Replacing `public/favicon.svg` or putting the logo in the header is Teammate B's area (UI), so agree with them first.
+**Owner:** Jaime Blanchard. Ask before changing files in this folder.
+
+**Status: proposed.** The logo, slogan, colours and type are the proposal for the team; they become settled once Teammate A records them in `docs/decisions.md`. The Kai mascot is still a draft. Nothing in the app uses these files yet. Replacing `public/favicon.svg` or putting the logo in the header is Teammate B's area (UI), so agree with them first.
 
 ## Logo
 
-The logo is a **golden-ratio spiral** next to the name **Vitruvian**, in the colours of the Linear website (linear.app).
+The logo is a **golden-ratio spiral** next to the name **Vitruvian**. The palette was inspired by the Linear website (linear.app); that is an internal reference only, so present it as our own palette in the pitch.
 
 - **Symbol:** a golden rectangle split into squares, with the spiral running through them in an indigo-to-lavender gradient and a soft glow. The largest square is tinted lavender. It stands for proportion and understanding, which ties to Da Vinci without drawing a person.
 - **Wordmark:** "Vitruvian" in Inter Semibold, sentence case, tight tracking, with Linear's white-to-grey headline gradient (black-to-grey on light backgrounds).
@@ -25,6 +27,8 @@ The logo is a **golden-ratio spiral** next to the name **Vitruvian**, in the col
 | `icon-dark.svg` / `icon-light.svg` | App icon and favicon: the spiral on a rounded square with a hairline border. |
 
 The animations respect `prefers-reduced-motion` (they show the finished logo straight away) and run when the SVG is used as an `<img>` or inline. To replay one, re-insert the element.
+
+Every file is safe to inline next to the others: its ids carry a prefix taken from its file name (for example `vtv-logo-dark-…`), and the animation classes are namespaced (`vtv-draw`, `vtv-fade`, `vtv-wipe`) and only apply inside that file's root `<svg>`.
 
 The logo and symbol files have a **transparent background**. Use the `-dark` files on dark surfaces and the `-light` files on light ones. The icons include their own background.
 
@@ -82,17 +86,17 @@ Indigo is the only brand colour. Keep everything else greyscale.
 
 ## Mascot: Kai (`mascot/`)
 
-Kai is the classmate who is confidently wrong. In this identity, **Kai is the apprentice's copy of the master drawing**: the same figure in the same lines, but slightly off. His circle doesn't quite close, his square is tilted, and one limb is at the wrong angle. That wrong limb is his misconception.
+Kai is the classmate who is confidently wrong. In this identity, **Kai is the apprentice's copy of the master drawing**: the same figure in the same lines, but slightly off. Kai's circle doesn't quite close, the square is tilted, and one limb is at the wrong angle. That wrong limb is Kai's misconception.
 
-| File | State | When it shows in the app |
-|---|---|---|
-| `kai-confident.svg` | Wrong limb in coral | Kai opens the round with his misconception, or doubles down |
-| `kai-confused.svg` | Wrong limb plus a blue "?" | Kai asks his follow-up about the weakest link |
-| `kai-corrected.svg` | Wrong limb struck through, correct limb in green | The student set Kai straight (matches the struck-through mistake in Kai's notes) |
+| File | `BeliefStatus` | State | When it shows in the app |
+|---|---|---|---|
+| `kai-confident.svg` | `reinforced` | Wrong limb in coral | The learner agreed with Kai's misconception, so Kai doubles down |
+| `kai-confused.svg` | `unresolved` | Wrong limb plus a blue "?" | Not fixed yet; Kai asks the follow-up about the weakest link |
+| `kai-corrected.svg` | `corrected` | Wrong limb struck through, correct limb in green | The learner set Kai straight (matches the struck-through mistake in Kai's notes) |
 
-The states follow the assessment the code already computes (`server/assess.ts`), so the UI can choose the picture without asking the model.
+The states map one-to-one onto `BeliefStatusSchema` in `src/types/contracts.ts`, which `server/assess.ts` computes in code, so the UI can choose the picture without asking the model.
 
-**Kai is still in the earlier solid-pictogram style and the old 3Blue1Brown colours.** Redraw him in the technical style and the Linear palette once the mascot is agreed (keep coral for wrong and green for corrected).
+**Kai is still in the earlier solid-pictogram style and the old 3Blue1Brown colours.** Redraw Kai in the technical style and the Linear palette once the mascot is agreed (keep coral for wrong and green for corrected).
 
 Kai is our own character. Don't borrow 3Blue1Brown's "pi creatures" or any other existing character.
 
@@ -101,7 +105,9 @@ Kai is our own character. Don't borrow 3Blue1Brown's "pi creatures" or any other
 All SVGs come from `generate.mjs`, which draws them from shared geometry: a 200×200 viewBox for the illustration, with the circle centred on the navel at (100, 96), r = 84, the square from 30 to 170, the head from y = 37 and the feet at y = 180. To change colours, the slogan or a pose, edit the script and rerun it from the repo root:
 
 ```sh
-node branding/generate.mjs branding
+node branding/generate.mjs
 ```
+
+With no argument it writes next to the script (into `branding/`). Pass a folder to write somewhere else.
 
 This overwrites the files in `logo/`, `illustration/` and `mascot/`.

@@ -1,9 +1,10 @@
-// Generates the Vitruvian brand SVGs into <out>/logo and <out>/mascot.
-// Usage (from the repo root): node branding/generate.mjs branding
+// Generates the Vitruvian brand SVGs into <out>/logo, <out>/illustration and <out>/mascot.
+// Usage (from the repo root): node branding/generate.mjs [out]   (default: the folder this script is in)
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const out = process.argv[2];
+const out = process.argv[2] ?? dirname(fileURLToPath(import.meta.url));
 const SLOGAN = 'Prepare to learn.';
 
 // Linear-style palette: near-black base, greyscale linework, one indigo/lavender accent.
@@ -26,14 +27,16 @@ function limb(a, b, w1, w2) {
 const GHOST = [limb([108, 74], [167, 50], 9, 5), limb([92, 74], [33, 50], 9, 5), limb([104, 118], [141, 167], 12, 6), limb([96, 118], [59, 167], 12, 6)];
 
 // Draw-on animation. Only embedded in the *-animated files; in the static files the classes do nothing.
+// The builders below use the short classes s / fade / wipe; namespace() renames them to vtv-draw / vtv-fade / vtv-wipe
+// and SCOPE becomes the file's root id, so the rules never leak into a page the SVG is inlined in.
 const ANIM_CSS = `<style>
-.s{stroke-dasharray:1;stroke-dashoffset:1;animation:draw var(--d,.9s) cubic-bezier(.65,0,.35,1) var(--t,0s) forwards}
-.fade{opacity:0;animation:fade .45s ease var(--t,0s) forwards}
-@keyframes draw{to{stroke-dashoffset:0}}
-@keyframes fade{to{opacity:var(--o,1)}}
-.wipe{transform:translateX(-320px);animation:wipe .75s cubic-bezier(.65,0,.35,1) var(--t,0s) forwards}
-@keyframes wipe{to{transform:translateX(0)}}
-@media (prefers-reduced-motion:reduce){.s,.fade,.wipe{animation:none;stroke-dashoffset:0;opacity:var(--o,1);transform:none}}
+#SCOPE .vtv-draw{stroke-dasharray:1;stroke-dashoffset:1;animation:vtv-draw var(--d,.9s) cubic-bezier(.65,0,.35,1) var(--t,0s) forwards}
+#SCOPE .vtv-fade{opacity:0;animation:vtv-fade .45s ease var(--t,0s) forwards}
+#SCOPE .vtv-wipe{transform:translateX(-320px);animation:vtv-wipe .75s cubic-bezier(.65,0,.35,1) var(--t,0s) forwards}
+@keyframes vtv-draw{to{stroke-dashoffset:0}}
+@keyframes vtv-fade{to{opacity:var(--o,1)}}
+@keyframes vtv-wipe{to{transform:translateX(0)}}
+@media (prefers-reduced-motion:reduce){#SCOPE .vtv-draw,#SCOPE .vtv-fade,#SCOPE .vtv-wipe{animation:none;stroke-dashoffset:0;opacity:var(--o,1);transform:none}}
 </style>`;
 const ln = (x1, y1, x2, y2, t, d = '.45s') => `<line class="s" pathLength="1" style="--t:${t}s;--d:${d}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
 
@@ -185,5 +188,17 @@ const files = {
   'mascot/kai-confused.svg': svg(kai('confused'), { label: 'Kai, confused' }),
   'mascot/kai-corrected.svg': svg(kai('corrected'), { label: 'Kai, corrected' }),
 };
-for (const [name, body] of Object.entries(files)) writeFileSync(join(out, name), body);
+// Give every file its own id prefix (from its file name) and namespaced animation classes,
+// so any number of these SVGs can be inlined on one page without clashing.
+const CLASSES = { s: 'vtv-draw', fade: 'vtv-fade', wipe: 'vtv-wipe' };
+function namespace(name, body) {
+  const scope = `vtv-${basename(name, '.svg')}`;
+  return body
+    .replace('<svg xmlns=', `<svg id="${scope}" xmlns=`)
+    .replace(/\bid="(?!vtv-)([\w-]+)"/g, `id="${scope}-$1"`)
+    .replace(/url\(#([\w-]+)\)/g, `url(#${scope}-$1)`)
+    .replace(/class="(s|fade|wipe)"/g, (_, c) => `class="${CLASSES[c]}"`)
+    .replaceAll('#SCOPE', `#${scope}`);
+}
+for (const [name, body] of Object.entries(files)) writeFileSync(join(out, name), namespace(name, body));
 console.log(Object.keys(files).join('\n'));
