@@ -1,4 +1,8 @@
-/** Interactive Lab 7: Drag-to-orbit, scroll-to-zoom 3D Linear System with step-by-step component isolation. */
+/**
+ * Interactive Lab 7: Drag-to-orbit, scroll-to-zoom 3D Linear System inside a consistent
+ * bounding cube [-2, 2]³ with exact Sutherland-Hodgman box clipping, 3-plane BSP splitting
+ * for razor-sharp intersection seams, and step-by-step component isolation.
+ */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Planes3DLabParams } from '../labParams'
 import { solveLinear3x3 } from '../safeExpr'
@@ -12,12 +16,14 @@ interface Vec3 {
   z: number
 }
 
+const BOX = 2.0
 const MATH_FONT = "'Latin Modern Roman', 'CMU Serif', 'STIX Two Text', Georgia, serif"
 
+// High-contrast 3-color palette (cyan, warm amber, orchid violet) so planes never blend together
 const PLANE_COLORS = [
-  { name: 'P₁', stroke: '#58C4DD', fill: '#58C4DD', activeCls: 'border-sky-400 bg-sky-50 text-sky-800' },
-  { name: 'P₂', stroke: '#5CD0B3', fill: '#5CD0B3', activeCls: 'border-teal-400 bg-teal-50 text-teal-800' },
-  { name: 'P₃', stroke: '#FC6255', fill: '#FC6255', activeCls: 'border-rose-400 bg-rose-50 text-rose-800' },
+  { name: 'P₁', stroke: '#38BDF8', fill: '#38BDF8', activeCls: 'border-sky-400 bg-sky-50 text-sky-800' },
+  { name: 'P₂', stroke: '#F0AC5F', fill: '#F0AC5F', activeCls: 'border-amber-400 bg-amber-50 text-amber-800' },
+  { name: 'P₃', stroke: '#C084FC', fill: '#C084FC', activeCls: 'border-purple-400 bg-purple-50 text-purple-800' },
 ] as const
 
 interface PlanePreset {
@@ -32,54 +38,54 @@ const PRESETS: PlanePreset[] = [
     id: 'unique',
     label: 'Unique point',
     matrix: [
-      [1, 0.5, 0.4],
-      [-0.4, 1, 0.3],
-      [0.2, -0.3, 1],
+      [1, 0.5, 0.45],
+      [-0.45, 1, 0.35],
+      [0.25, -0.35, 1],
     ],
-    rhs: [1.2, 0.8, 0.7],
+    rhs: [0.85, 0.55, 0.45],
   },
   {
     id: 'line',
     label: 'Line (∞ solutions)',
     matrix: [
-      [1, 0.5, 0.4],
-      [-0.4, 1, 0.3],
-      [0.6, 1.5, 0.7],
+      [1, 0.5, 0.45],
+      [-0.45, 1, 0.35],
+      [0.55, 1.5, 0.8],
     ],
-    rhs: [0.6, 0.4, 1.0],
+    rhs: [0.55, 0.35, 0.9],
   },
   {
     id: 'parallel',
     label: 'Parallel (no solution)',
     matrix: [
-      [1, 0.5, 0.4],
-      [-0.4, 1, 0.3],
-      [1, 0.5, 0.4],
+      [1, 0.5, 0.45],
+      [-0.45, 1, 0.35],
+      [1, 0.5, 0.45],
     ],
-    rhs: [1.1, 0.5, -1.1],
+    rhs: [0.95, 0.45, -1.15],
   },
   {
     id: 'prism',
     label: 'Triangular prism',
     matrix: [
-      [1, 0.5, 0.4],
-      [-0.4, 1, 0.3],
-      [0.6, 1.5, 0.7],
+      [1, 0.5, 0.45],
+      [-0.45, 1, 0.35],
+      [0.55, 1.5, 0.8],
     ],
-    rhs: [0.9, 0.6, -0.7],
+    rhs: [0.8, 0.55, -0.75],
   },
 ]
 
 const CAMERA_VIEWS = [
-  { label: '3/4', azim: -42, elev: 24 },
+  { label: '3/4', azim: -40, elev: 24 },
   { label: 'Top', azim: -45, elev: 76 },
   { label: 'Front', azim: 0, elev: 8 },
   { label: 'Side', azim: -90, elev: 8 },
 ] as const
 
 const BUILD_STEPS = [
-  { step: 1, label: '1. Plane P₁', desc: 'Single equation = 2D plane in ℝ³', visible: [true, false, false] as [boolean, boolean, boolean], lines: false, point: false },
-  { step: 2, label: '2. P₁ ∩ P₂ (Line)', desc: 'Two non-parallel planes meet along a 1D line', visible: [true, true, false] as [boolean, boolean, boolean], lines: true, point: false },
+  { step: 1, label: '1. Plane P₁', desc: 'Single equation clipped to [-2, 2]³', visible: [true, false, false] as [boolean, boolean, boolean], lines: false, point: false },
+  { step: 2, label: '2. P₁ ∩ P₂ (Line)', desc: 'Two planes meet along a 1D line inside the box', visible: [true, true, false] as [boolean, boolean, boolean], lines: true, point: false },
   { step: 3, label: '3. All 3 Planes', desc: 'Third plane cuts the line at x* (or goes parallel)', visible: [true, true, true] as [boolean, boolean, boolean], lines: true, point: true },
 ] as const
 
@@ -95,13 +101,108 @@ function cross(a: Vec3, b: Vec3): Vec3 {
   }
 }
 
+function sub(a: Vec3, b: Vec3): Vec3 {
+  return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }
+}
+
 function normalize(v: Vec3): Vec3 {
   const len = Math.hypot(v.x, v.y, v.z)
   return len < 1e-9 ? { x: 0, y: 0, z: 1 } : { x: v.x / len, y: v.y / len, z: v.z / len }
 }
 
-/** Intersect two planes n1·x = b1, n2·x = b2 and clip the resulting 3D line to [-box, box]³. */
-function planePairLine(n1: Vec3, b1: number, n2: Vec3, b2: number, box = 2.0): [Vec3, Vec3] | null {
+function polyArea3D(verts: Vec3[]): number {
+  if (verts.length < 3) return 0
+  let sum = 0
+  const o = verts[0]
+  for (let i = 1; i < verts.length - 1; i++) {
+    const c = cross(sub(verts[i], o), sub(verts[i + 1], o))
+    sum += 0.5 * Math.hypot(c.x, c.y, c.z)
+  }
+  return sum
+}
+
+/** Exact Sutherland-Hodgman 3D convex polygon clip against `normal · p >= rhs` (or `<=`). */
+function clipPolyHalfspace(verts: Vec3[], normal: Vec3, rhs: number, keepGe: boolean): Vec3[] {
+  if (verts.length < 3) return []
+  const sign = keepGe ? 1 : -1
+  const eps = 1e-7
+  const dist = (p: Vec3) => sign * (dot(normal, p) - rhs)
+  const out: Vec3[] = []
+
+  for (let i = 0; i < verts.length; i++) {
+    const a = verts[i]
+    const b = verts[(i + 1) % verts.length]
+    const da = dist(a)
+    const db = dist(b)
+    const aIn = da >= -eps
+    const bIn = db >= -eps
+    if (aIn && bIn) {
+      out.push(b)
+    } else if (aIn && !bIn) {
+      const denom = da - db
+      if (Math.abs(denom) > 1e-12) {
+        const t = Math.max(0, Math.min(1, da / denom))
+        out.push({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y), z: a.z + t * (b.z - a.z) })
+      }
+    } else if (!aIn && bIn) {
+      const denom = da - db
+      if (Math.abs(denom) > 1e-12) {
+        const t = Math.max(0, Math.min(1, da / denom))
+        out.push({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y), z: a.z + t * (b.z - a.z) })
+      }
+      out.push(b)
+    }
+  }
+
+  const cleaned: Vec3[] = []
+  for (const v of out) {
+    const prev = cleaned[cleaned.length - 1]
+    if (!prev || Math.hypot(v.x - prev.x, v.y - prev.y, v.z - prev.z) > 1e-5) {
+      cleaned.push(v)
+    }
+  }
+  if (cleaned.length >= 2) {
+    const first = cleaned[0]
+    const last = cleaned[cleaned.length - 1]
+    if (Math.hypot(first.x - last.x, first.y - last.y, first.z - last.z) <= 1e-5) cleaned.pop()
+  }
+  return cleaned.length >= 3 ? cleaned : []
+}
+
+const BOX_HALFSPACES: [Vec3, number][] = [
+  [{ x: 1, y: 0, z: 0 }, -BOX],
+  [{ x: -1, y: 0, z: 0 }, -BOX],
+  [{ x: 0, y: 1, z: 0 }, -BOX],
+  [{ x: 0, y: -1, z: 0 }, -BOX],
+  [{ x: 0, y: 0, z: 1 }, -BOX],
+  [{ x: 0, y: 0, z: -1 }, -BOX],
+]
+
+/** Clip a plane `normal · x = rhs` flush against the shared bounding cube `[-BOX, BOX]³`. */
+function clipPlaneToBox(normal: Vec3, rhs: number): Vec3[] {
+  const nLen2 = dot(normal, normal)
+  if (nLen2 < 1e-8) return []
+  const nHat = normalize(normal)
+  const p0: Vec3 = { x: (rhs / nLen2) * normal.x, y: (rhs / nLen2) * normal.y, z: (rhs / nLen2) * normal.z }
+  const helper: Vec3 = Math.abs(nHat.z) < 0.85 ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 }
+  const e1 = normalize(cross(nHat, helper))
+  const e2 = normalize(cross(nHat, e1))
+  const big = BOX * 6
+  let poly: Vec3[] = [
+    { x: p0.x - big * e1.x - big * e2.x, y: p0.y - big * e1.y - big * e2.y, z: p0.z - big * e1.z - big * e2.z },
+    { x: p0.x + big * e1.x - big * e2.x, y: p0.y + big * e1.y - big * e2.y, z: p0.z + big * e1.z - big * e2.z },
+    { x: p0.x + big * e1.x + big * e2.x, y: p0.y + big * e1.y + big * e2.y, z: p0.z + big * e1.z + big * e2.z },
+    { x: p0.x - big * e1.x + big * e2.x, y: p0.y - big * e1.y + big * e2.y, z: p0.z - big * e1.z + big * e2.z },
+  ]
+  for (const [bn, br] of BOX_HALFSPACES) {
+    poly = clipPolyHalfspace(poly, bn, br, true)
+    if (poly.length < 3) return []
+  }
+  return polyArea3D(poly) > 1e-4 ? poly : []
+}
+
+/** Intersect two planes and clip the resulting 3D line flush to `[-BOX, BOX]³`. */
+function planePairLine(n1: Vec3, b1: number, n2: Vec3, b2: number): [Vec3, Vec3] | null {
   const dir = cross(n1, n2)
   const dirLen2 = dot(dir, dir)
   if (dirLen2 < 1e-6) return null
@@ -117,8 +218,8 @@ function planePairLine(n1: Vec3, b1: number, n2: Vec3, b2: number, box = 2.0): [
   }
   const d = normalize(dir)
 
-  let tMin = -10
-  let tMax = 10
+  let tMin = -1e4
+  let tMax = 1e4
   const axes: [number, number][] = [
     [p0.x, d.x],
     [p0.y, d.y],
@@ -126,20 +227,50 @@ function planePairLine(n1: Vec3, b1: number, n2: Vec3, b2: number, box = 2.0): [
   ]
   for (const [o, comp] of axes) {
     if (Math.abs(comp) < 1e-8) {
-      if (o < -box || o > box) return null
+      if (o < -BOX - 1e-5 || o > BOX + 1e-5) return null
     } else {
-      const t1 = (-box - o) / comp
-      const t2 = (box - o) / comp
+      const t1 = (-BOX - o) / comp
+      const t2 = (BOX - o) / comp
       tMin = Math.max(tMin, Math.min(t1, t2))
       tMax = Math.min(tMax, Math.max(t1, t2))
     }
   }
-  if (tMin >= tMax) return null
+  if (tMax - tMin <= 1e-5) return null
   return [
     { x: p0.x + d.x * tMin, y: p0.y + d.y * tMin, z: p0.z + d.z * tMin },
     { x: p0.x + d.x * tMax, y: p0.y + d.y * tMax, z: p0.z + d.z * tMax },
   ]
 }
+
+// 12 edges of [-BOX, BOX]^3 paired with the 2 adjacent face normals for clean back/front edge layering
+const CUBE_CORNERS: Vec3[] = [
+  { x: -BOX, y: -BOX, z: -BOX }, // 0
+  { x: -BOX, y: -BOX, z: BOX }, // 1
+  { x: -BOX, y: BOX, z: -BOX }, // 2
+  { x: -BOX, y: BOX, z: BOX }, // 3
+  { x: BOX, y: -BOX, z: -BOX }, // 4
+  { x: BOX, y: -BOX, z: BOX }, // 5
+  { x: BOX, y: BOX, z: -BOX }, // 6
+  { x: BOX, y: BOX, z: BOX }, // 7
+]
+
+const CUBE_EDGE_DEFS: { a: number; b: number; f1: Vec3; f2: Vec3 }[] = [
+  // z-edges
+  { a: 0, b: 1, f1: { x: -1, y: 0, z: 0 }, f2: { x: 0, y: -1, z: 0 } },
+  { a: 2, b: 3, f1: { x: -1, y: 0, z: 0 }, f2: { x: 0, y: 1, z: 0 } },
+  { a: 4, b: 5, f1: { x: 1, y: 0, z: 0 }, f2: { x: 0, y: -1, z: 0 } },
+  { a: 6, b: 7, f1: { x: 1, y: 0, z: 0 }, f2: { x: 0, y: 1, z: 0 } },
+  // y-edges
+  { a: 0, b: 2, f1: { x: -1, y: 0, z: 0 }, f2: { x: 0, y: 0, z: -1 } },
+  { a: 1, b: 3, f1: { x: -1, y: 0, z: 0 }, f2: { x: 0, y: 0, z: 1 } },
+  { a: 4, b: 6, f1: { x: 1, y: 0, z: 0 }, f2: { x: 0, y: 0, z: -1 } },
+  { a: 5, b: 7, f1: { x: 1, y: 0, z: 0 }, f2: { x: 0, y: 0, z: 1 } },
+  // x-edges
+  { a: 0, b: 4, f1: { x: 0, y: -1, z: 0 }, f2: { x: 0, y: 0, z: -1 } },
+  { a: 1, b: 5, f1: { x: 0, y: -1, z: 0 }, f2: { x: 0, y: 0, z: 1 } },
+  { a: 2, b: 6, f1: { x: 0, y: 1, z: 0 }, f2: { x: 0, y: 0, z: -1 } },
+  { a: 3, b: 7, f1: { x: 0, y: 1, z: 0 }, f2: { x: 0, y: 0, z: 1 } },
+]
 
 function fmtPlaneEq(row: Vec3Arr, rhs: number): string {
   const vars = ['x', 'y', 'z'] as const
@@ -148,14 +279,14 @@ function fmtPlaneEq(row: Vec3Arr, rhs: number): string {
     if (Math.abs(c) < 1e-4) return
     const sign = c < 0 ? '−' : '+'
     const mag = Math.abs(c)
-    const coef = Math.abs(mag - 1) < 1e-3 ? '' : mag.toFixed(1)
+    const coef = Math.abs(mag - 1) < 1e-3 ? '' : mag.toFixed(2).replace(/0$/, '')
     if (parts.length === 0) {
       parts.push(`${c < 0 ? '−' : ''}${coef}${vars[idx]}`)
     } else {
       parts.push(` ${sign} ${coef}${vars[idx]}`)
     }
   })
-  return `${parts.length ? parts.join('') : '0'} = ${rhs.toFixed(1)}`
+  return `${parts.length ? parts.join('') : '0'} = ${rhs.toFixed(2).replace(/0$/, '')}`
 }
 
 const clampZoom = (next: number) => Math.max(0.65, Math.min(1.8, Number(next.toFixed(2))))
@@ -164,13 +295,13 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
   const [matrix, setMatrix] = useState<Mat3>(initialParams?.matrix ?? PRESETS[0].matrix)
   const [rhs, setRhs] = useState<Vec3Arr>(initialParams?.rhs ?? PRESETS[0].rhs)
   const [visible, setVisible] = useState<[boolean, boolean, boolean]>([true, true, true])
+  const [showBox, setShowBox] = useState(true)
+  const [showFloor, setShowFloor] = useState(true)
   const [showLines, setShowLines] = useState(true)
   const [showSolution, setShowSolution] = useState(true)
-  const [showAxes, setShowAxes] = useState(true)
-  const [showGrid, setShowGrid] = useState(false)
   const [activeStep, setActiveStep] = useState<number | null>(3)
 
-  const [azim, setAzim] = useState(initialParams?.azim ?? -42)
+  const [azim, setAzim] = useState(initialParams?.azim ?? -40)
   const [elev, setElev] = useState(initialParams?.elev ?? 24)
   const [zoom, setZoom] = useState(initialParams?.zoom ?? 1)
   const [autoOrbit, setAutoOrbit] = useState(false)
@@ -226,90 +357,89 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
   const cosE = Math.cos(elRad)
   const sinE = Math.sin(elRad)
 
-  const center: Vec3 =
-    solved.solution && Math.hypot(...solved.solution) <= 2.2
-      ? { x: solved.solution[0] * 0.45, y: solved.solution[1] * 0.45, z: solved.solution[2] * 0.45 }
-      : { x: 0, y: 0, z: 0 }
+  // Camera view vector (points toward viewer in world coordinates for back/front cube face classification)
+  const viewDir: Vec3 = {
+    x: sinA * cosE,
+    y: cosA * cosE,
+    z: sinE,
+  }
 
   function project(p: Vec3): { sx: number; sy: number; depth: number } {
-    const px = p.x - center.x
-    const py = p.y - center.y
-    const pz = p.z - center.z
-    const rx = px * cosA - py * sinA
-    const ry = px * sinA + py * cosA
-    const yTilt = ry * sinE - pz * cosE
-    const depth = ry * cosE + pz * sinE
-    const perspective = 7.2 / (7.2 - depth * 0.42)
-    const scale = 64 * zoom * perspective
+    const rx = p.x * cosA - p.y * sinA
+    const ry = p.x * sinA + p.y * cosA
+    const yTilt = ry * sinE - p.z * cosE
+    const depth = ry * cosE + p.z * sinE
+    const perspective = 8.4 / (8.4 - depth * 0.42)
+    const scale = 54 * zoom * perspective
     return {
-      sx: 320 + rx * scale,
-      sy: 156 + yTilt * scale,
+      sx: 328 + rx * scale,
+      sy: 158 + yTilt * scale,
       depth,
     }
   }
 
-  // Painter-sorted smooth glass quads + clean outer border per visible plane
-  const quads: { points: string; depth: number; fill: string; stroke: string }[] = []
-  const borders: { points: string; stroke: string }[] = []
-  const subN = 8
-  const halfExtent = 1.72
-  const step = (2 * halfExtent) / subN
+  // Exact box-clipped polygons + exact BSP splitting against every other visible plane
   const normals: Vec3[] = matrix.map((r) => ({ x: r[0], y: r[1], z: r[2] }))
+  const visibleIndices = ([0, 1, 2] as const).filter((i) => visible[i])
 
-  for (let pIdx = 0; pIdx < 3; pIdx++) {
-    if (!visible[pIdx]) continue
-    const n = normals[pIdx]
-    const nLen2 = dot(n, n)
-    if (nLen2 < 1e-6) continue
-    const nHat = normalize(n)
-    const tShift = (rhs[pIdx] - dot(n, center)) / nLen2
-    const p0: Vec3 = {
-      x: center.x + tShift * n.x,
-      y: center.y + tShift * n.y,
-      z: center.z + tShift * n.z,
-    }
-    const helper: Vec3 = Math.abs(nHat.z) < 0.85 ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 }
-    const uVec = normalize(cross(nHat, helper))
-    const vVec = normalize(cross(nHat, uVec))
+  const bspPolys: { points: string; depth: number; fill: string; opacity: number }[] = []
+  const outerBorders: { points: string; stroke: string }[] = []
+
+  for (const pIdx of visibleIndices) {
+    const fullPoly = clipPlaneToBox(normals[pIdx], rhs[pIdx])
+    if (fullPoly.length < 3) continue
     const col = PLANE_COLORS[pIdx]
+    const nHat = normalize(normals[pIdx])
+    // Subtle directional lighting variation so plane tilt reads clearly in 3D
+    const shade = 0.46 + 0.16 * Math.abs(dot(nHat, viewDir))
 
-    const gridPts: Vec3[][] = []
-    for (let i = 0; i <= subN; i++) {
-      const rowPts: Vec3[] = []
-      const u = -halfExtent + i * step
-      for (let j = 0; j <= subN; j++) {
-        const v = -halfExtent + j * step
-        rowPts.push({
-          x: p0.x + u * uVec.x + v * vVec.x,
-          y: p0.y + u * uVec.y + v * vVec.y,
-          z: p0.z + u * uVec.z + v * vVec.z,
-        })
-      }
-      gridPts.push(rowPts)
-    }
-
-    const outer = [gridPts[0][0], gridPts[subN][0], gridPts[subN][subN], gridPts[0][subN]].map(project)
-    borders.push({
-      points: outer.map((c) => `${c.sx.toFixed(1)},${c.sy.toFixed(1)}`).join(' '),
+    outerBorders.push({
+      points: fullPoly
+        .map(project)
+        .map((c) => `${c.sx.toFixed(1)},${c.sy.toFixed(1)}`)
+        .join(' '),
       stroke: col.stroke,
     })
 
-    for (let i = 0; i < subN; i++) {
-      for (let j = 0; j < subN; j++) {
-        const corners = [gridPts[i][j], gridPts[i + 1][j], gridPts[i + 1][j + 1], gridPts[i][j + 1]]
-        const proj = corners.map(project)
-        const avgDepth = (proj[0].depth + proj[1].depth + proj[2].depth + proj[3].depth) / 4
-        quads.push({
-          points: proj.map((c) => `${c.sx.toFixed(1)},${c.sy.toFixed(1)}`).join(' '),
-          depth: avgDepth,
-          fill: col.fill,
-          stroke: col.stroke,
-        })
+    let frags: Vec3[][] = [fullPoly]
+    for (const otherIdx of visibleIndices) {
+      if (otherIdx === pIdx) continue
+      const nextFrags: Vec3[][] = []
+      for (const frag of frags) {
+        const pos = clipPolyHalfspace(frag, normals[otherIdx], rhs[otherIdx], true)
+        const neg = clipPolyHalfspace(frag, normals[otherIdx], rhs[otherIdx], false)
+        if (pos.length >= 3 && polyArea3D(pos) > 1e-4) nextFrags.push(pos)
+        if (neg.length >= 3 && polyArea3D(neg) > 1e-4) nextFrags.push(neg)
       }
+      if (nextFrags.length > 0) frags = nextFrags
+    }
+
+    for (const frag of frags) {
+      const proj = frag.map(project)
+      const avgDepth = proj.reduce((acc, c) => acc + c.depth, 0) / proj.length
+      bspPolys.push({
+        points: proj.map((c) => `${c.sx.toFixed(1)},${c.sy.toFixed(1)}`).join(' '),
+        depth: avgDepth,
+        fill: col.fill,
+        opacity: shade,
+      })
     }
   }
-  quads.sort((a, b) => a.depth - b.depth)
+  bspPolys.sort((a, b) => a.depth - b.depth)
 
+  // Classify 12 bounding-cube edges into back (behind planes) vs front (in front of planes)
+  const projCorners = CUBE_CORNERS.map(project)
+  const backCubeEdges: { p1: { sx: number; sy: number }; p2: { sx: number; sy: number } }[] = []
+  const frontCubeEdges: { p1: { sx: number; sy: number }; p2: { sx: number; sy: number } }[] = []
+  for (const edge of CUBE_EDGE_DEFS) {
+    const f1Front = dot(edge.f1, viewDir) > 0
+    const f2Front = dot(edge.f2, viewDir) > 0
+    const item = { p1: projCorners[edge.a], p2: projCorners[edge.b] }
+    if (!f1Front && !f2Front) backCubeEdges.push(item)
+    else frontCubeEdges.push(item)
+  }
+
+  // Pairwise intersection seams clipped flush to [-BOX, BOX]³
   const pairIndices: [number, number][] = [
     [0, 1],
     [1, 2],
@@ -319,9 +449,9 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
   if (showLines) {
     for (const [i, j] of pairIndices) {
       if (!visible[i] || !visible[j]) continue
-      const seg = planePairLine(normals[i], rhs[i], normals[j], rhs[j], 2.05)
+      const seg = planePairLine(normals[i], rhs[i], normals[j], rhs[j])
       if (seg) {
-        const isPrimaryLine = (i === 0 && j === 1) && (solved.status === 'infinite' || !visible[2])
+        const isPrimaryLine = i === 0 && j === 1 && (solved.status === 'infinite' || !visible[2])
         interLines.push({
           p1: project(seg[0]),
           p2: project(seg[1]),
@@ -331,18 +461,44 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
     }
   }
 
-  const orig = project({ x: 0, y: 0, z: 0 })
-  const axX = project({ x: 2.35, y: 0, z: 0 })
-  const axY = project({ x: 0, y: 2.35, z: 0 })
-  const axZ = project({ x: 0, y: 0, z: 2.35 })
+  // z = 0 reference floor grid lines inside [-BOX, BOX]²
+  const floorLines: { p1: { sx: number; sy: number }; p2: { sx: number; sy: number }; axis: boolean }[] = []
+  if (showFloor) {
+    for (let k = -2; k <= 2; k++) {
+      floorLines.push({
+        p1: project({ x: -BOX, y: k, z: 0 }),
+        p2: project({ x: BOX, y: k, z: 0 }),
+        axis: k === 0,
+      })
+      floorLines.push({
+        p1: project({ x: k, y: -BOX, z: 0 }),
+        p2: project({ x: k, y: BOX, z: 0 }),
+        axis: k === 0,
+      })
+    }
+  }
+  const zSpineA = project({ x: 0, y: 0, z: -BOX })
+  const zSpineB = project({ x: 0, y: 0, z: BOX })
+
+  // Cube edge labels (x, y, z + domain endpoints) placed cleanly outside the box
+  const lblX = project({ x: 0, y: -BOX - 0.35, z: -BOX - 0.1 })
+  const lblY = project({ x: BOX + 0.35, y: 0, z: -BOX - 0.1 })
+  const lblZ = project({ x: -BOX - 0.3, y: -BOX - 0.2, z: 0 })
+  const lblDomLo = project({ x: -BOX, y: -BOX - 0.25, z: -BOX - 0.08 })
+  const lblDomHi = project({ x: BOX, y: -BOX - 0.25, z: -BOX - 0.08 })
 
   const allThreeVisible = visible[0] && visible[1] && visible[2]
+  const inBox =
+    solved.solution !== null &&
+    Math.abs(solved.solution[0]) <= BOX + 0.05 &&
+    Math.abs(solved.solution[1]) <= BOX + 0.05 &&
+    Math.abs(solved.solution[2]) <= BOX + 0.05
   const solProj =
-    showSolution && allThreeVisible && solved.solution
+    showSolution && allThreeVisible && solved.solution && inBox
       ? project({ x: solved.solution[0], y: solved.solution[1], z: solved.solution[2] })
       : null
   const solFloor =
-    showSolution && allThreeVisible && solved.solution
+    showSolution && allThreeVisible && solved.solution && inBox
       ? project({ x: solved.solution[0], y: solved.solution[1], z: 0 })
       : null
 
@@ -409,10 +565,10 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
 
         <svg
           ref={svgRef}
-          viewBox="0 0 640 296"
+          viewBox="0 0 640 310"
           className="h-auto w-full touch-none cursor-grab select-none active:cursor-grabbing"
           role="img"
-          aria-label="Interactive 3D linear system of three planes in R3"
+          aria-label="Interactive 3D linear system of three planes clipped to a shared bounding cube"
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId)
             setAutoOrbit(false)
@@ -433,7 +589,7 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
         >
           <defs>
             <filter id="planes3d-glow" x="-40%" y="-40%" width="180%" height="180%">
-              <feGaussianBlur stdDeviation="3" result="blur" />
+              <feGaussianBlur stdDeviation="2.8" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
@@ -441,66 +597,121 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
             </filter>
           </defs>
 
-          {/* 3D coordinate axes */}
-          {showAxes && (
+          {/* Back bounding-cube edges (drawn behind planes) */}
+          {showBox &&
+            backCubeEdges.map((e, idx) => (
+              <line
+                key={`be-${idx}`}
+                x1={e.p1.sx}
+                y1={e.p1.sy}
+                x2={e.p2.sx}
+                y2={e.p2.sy}
+                stroke="#475569"
+                strokeOpacity="0.45"
+                strokeWidth="1"
+                strokeDasharray="3 3"
+              />
+            ))}
+
+          {/* z = 0 reference floor plane & central z spine */}
+          {showFloor && (
             <>
-              <line x1={orig.sx} y1={orig.sy} x2={axX.sx} y2={axX.sy} stroke="#64748B" strokeWidth="1.3" />
-              <line x1={orig.sx} y1={orig.sy} x2={axY.sx} y2={axY.sy} stroke="#64748B" strokeWidth="1.3" />
-              <line x1={orig.sx} y1={orig.sy} x2={axZ.sx} y2={axZ.sy} stroke="#64748B" strokeWidth="1.3" />
-              <text x={axX.sx + 6} y={axX.sy + 4} fill="#94A3B8" fontSize="12" fontStyle="italic" fontFamily={MATH_FONT}>
-                x
-              </text>
-              <text x={axY.sx + 6} y={axY.sy + 4} fill="#94A3B8" fontSize="12" fontStyle="italic" fontFamily={MATH_FONT}>
-                y
-              </text>
-              <text x={axZ.sx + 6} y={axZ.sy + 4} fill="#94A3B8" fontSize="12" fontStyle="italic" fontFamily={MATH_FONT}>
-                z
-              </text>
+              {floorLines.map((ln, idx) => (
+                <line
+                  key={`fl-${idx}`}
+                  x1={ln.p1.sx}
+                  y1={ln.p1.sy}
+                  x2={ln.p2.sx}
+                  y2={ln.p2.sy}
+                  stroke={ln.axis ? '#64748B' : '#334155'}
+                  strokeOpacity={ln.axis ? '0.45' : '0.28'}
+                  strokeWidth={ln.axis ? '1.1' : '0.7'}
+                />
+              ))}
+              <line
+                x1={zSpineA.sx}
+                y1={zSpineA.sy}
+                x2={zSpineB.sx}
+                y2={zSpineB.sy}
+                stroke="#64748B"
+                strokeOpacity="0.38"
+                strokeWidth="1.1"
+              />
             </>
           )}
 
-          {/* Painter-sorted smooth translucent glass quads (clean without interior wireframe clutter) */}
-          {quads.map((q, idx) => (
+          {/* Depth-sorted exact BSP plane fragments (razor-sharp seams, zero stair-stepping) */}
+          {bspPolys.map((poly, idx) => (
             <polygon
-              key={idx}
-              points={q.points}
-              fill={q.fill}
-              fillOpacity="0.24"
-              stroke={showGrid ? q.stroke : 'none'}
-              strokeOpacity={showGrid ? '0.18' : '0'}
-              strokeWidth={showGrid ? '0.5' : '0'}
+              key={`bsp-${idx}`}
+              points={poly.points}
+              fill={poly.fill}
+              fillOpacity={poly.opacity.toFixed(2)}
+              stroke="none"
             />
           ))}
 
-          {/* Crisp outer plane rims */}
-          {borders.map((b, idx) => (
+          {/* Flush outer plane edges resting on the bounding cube walls */}
+          {outerBorders.map((b, idx) => (
             <polygon
               key={`rim-${idx}`}
               points={b.points}
               fill="none"
               stroke={b.stroke}
-              strokeOpacity="0.82"
-              strokeWidth="1.6"
+              strokeOpacity="0.88"
+              strokeWidth="1.5"
             />
           ))}
 
-          {/* Pairwise intersection lines */}
+          {/* Exact pairwise intersection seams inside [-2, 2]³ */}
           {interLines.map((ln, idx) => (
             <line
-              key={idx}
+              key={`seam-${idx}`}
               x1={ln.p1.sx}
               y1={ln.p1.sy}
               x2={ln.p2.sx}
               y2={ln.p2.sy}
-              stroke={ln.highlight ? '#F9DC5C' : '#E2E8F0'}
-              strokeOpacity={ln.highlight ? 0.95 : 0.42}
-              strokeWidth={ln.highlight ? 2.8 : 1.15}
-              strokeDasharray={ln.highlight ? undefined : '4 3'}
+              stroke={ln.highlight ? '#F9DC5C' : '#F8FAFC'}
+              strokeOpacity={ln.highlight ? 0.96 : 0.72}
+              strokeWidth={ln.highlight ? 2.6 : 1.3}
               filter={ln.highlight ? 'url(#planes3d-glow)' : undefined}
             />
           ))}
 
-          {/* Unique intersection point */}
+          {/* Front bounding-cube edges & domain labels */}
+          {showBox && (
+            <>
+              {frontCubeEdges.map((e, idx) => (
+                <line
+                  key={`fe-${idx}`}
+                  x1={e.p1.sx}
+                  y1={e.p1.sy}
+                  x2={e.p2.sx}
+                  y2={e.p2.sy}
+                  stroke="#94A3B8"
+                  strokeOpacity="0.58"
+                  strokeWidth="1.15"
+                />
+              ))}
+              <text x={lblX.sx} y={lblX.sy} fill="#94A3B8" fontSize="12" fontStyle="italic" fontFamily={MATH_FONT}>
+                x
+              </text>
+              <text x={lblY.sx} y={lblY.sy} fill="#94A3B8" fontSize="12" fontStyle="italic" fontFamily={MATH_FONT}>
+                y
+              </text>
+              <text x={lblZ.sx} y={lblZ.sy} fill="#94A3B8" fontSize="12" fontStyle="italic" fontFamily={MATH_FONT}>
+                z
+              </text>
+              <text x={lblDomLo.sx} y={lblDomLo.sy} fill="#64748B" fontSize="9.5" fontFamily={MATH_FONT}>
+                −2
+              </text>
+              <text x={lblDomHi.sx} y={lblDomHi.sy} fill="#64748B" fontSize="9.5" fontFamily={MATH_FONT}>
+                2
+              </text>
+            </>
+          )}
+
+          {/* Glowing unique intersection point x* */}
           {solProj && solFloor && (
             <>
               <line
@@ -509,11 +720,12 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
                 x2={solFloor.sx}
                 y2={solFloor.sy}
                 stroke="#F9DC5C"
-                strokeOpacity="0.65"
-                strokeWidth="1.3"
+                strokeOpacity="0.7"
+                strokeWidth="1.2"
                 strokeDasharray="3 3"
               />
-              <circle cx={solProj.sx} cy={solProj.sy} r="6" fill="#F9DC5C" filter="url(#planes3d-glow)" />
+              <circle cx={solProj.sx} cy={solProj.sy} r="6.2" fill="#F9DC5C" filter="url(#planes3d-glow)" />
+              <circle cx={solProj.sx} cy={solProj.sy} r="2.6" fill="#FFFFFF" />
               <text
                 x={solProj.sx + 10}
                 y={solProj.sy - 6}
@@ -529,22 +741,22 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
 
           {/* Active plane equations */}
           {visible[0] && (
-            <text x={18} y={24} fill="#58C4DD" fontSize="11.5" fontFamily={MATH_FONT}>
+            <text x={16} y={24} fill="#38BDF8" fontSize="11.5" fontFamily={MATH_FONT}>
               P₁: {fmtPlaneEq(matrix[0], rhs[0])}
             </text>
           )}
           {visible[1] && (
-            <text x={18} y={40} fill="#5CD0B3" fontSize="11.5" fontFamily={MATH_FONT}>
+            <text x={16} y={40} fill="#F0AC5F" fontSize="11.5" fontFamily={MATH_FONT}>
               P₂: {fmtPlaneEq(matrix[1], rhs[1])}
             </text>
           )}
           {visible[2] && (
-            <text x={18} y={56} fill="#FC6255" fontSize="11.5" fontFamily={MATH_FONT}>
+            <text x={16} y={56} fill="#C084FC" fontSize="11.5" fontFamily={MATH_FONT}>
               P₃: {fmtPlaneEq(matrix[2], rhs[2])}
             </text>
           )}
-          <text x={622} y={284} textAnchor="end" fill="#64748B" fontSize="10" fontFamily={MATH_FONT}>
-            Drag to rotate · Scroll to zoom
+          <text x={624} y={298} textAnchor="end" fill="#64748B" fontSize="10" fontFamily={MATH_FONT}>
+            Domain [-2, 2]³ · Drag to rotate · Scroll to zoom
           </text>
         </svg>
 
@@ -618,6 +830,24 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
             <span className="mx-1 text-xs text-slate-300">|</span>
             <button
               type="button"
+              onClick={() => setShowBox((v) => !v)}
+              className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
+                showBox ? 'border-slate-400 bg-slate-100 text-slate-800' : 'border-slate-200 bg-white text-slate-500'
+              }`}
+            >
+              Box
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowFloor((v) => !v)}
+              className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
+                showFloor ? 'border-slate-400 bg-slate-100 text-slate-800' : 'border-slate-200 bg-white text-slate-500'
+              }`}
+            >
+              Floor z=0
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 setActiveStep(null)
                 setShowLines((v) => !v)
@@ -626,7 +856,7 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
                 showLines ? 'border-amber-400 bg-amber-50 text-amber-800' : 'border-slate-200 bg-white text-slate-500'
               }`}
             >
-              Lines
+              Seams
             </button>
             <button
               type="button"
@@ -639,24 +869,6 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
               }`}
             >
               Point x*
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowAxes((v) => !v)}
-              className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
-                showAxes ? 'border-slate-400 bg-slate-100 text-slate-800' : 'border-slate-200 bg-white text-slate-500'
-              }`}
-            >
-              Axes
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowGrid((v) => !v)}
-              className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
-                showGrid ? 'border-slate-400 bg-slate-100 text-slate-800' : 'border-slate-200 bg-white text-slate-500'
-              }`}
-            >
-              Grid
             </button>
           </div>
         </div>
@@ -682,7 +894,7 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
             type="button"
             onClick={() => {
               setAutoOrbit(false)
-              setAzim(-42)
+              setAzim(-40)
               setElev(24)
               setZoom(1)
             }}
@@ -726,8 +938,8 @@ export function Planes3DLab({ initialParams }: { initialParams?: Planes3DLabPara
               </div>
               <input
                 type="range"
-                min={-2.5}
-                max={2.5}
+                min={-2.2}
+                max={2.2}
                 step={0.1}
                 value={rhs[i]}
                 onChange={(e) => {

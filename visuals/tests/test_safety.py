@@ -175,6 +175,34 @@ def test_latex_emission_snapshots() -> None:
     assert "- 1.2" in sin_tex and "+ -" not in sin_tex
 
 
+def test_plane_box_clipping_and_bsp() -> None:
+    """Verify cube clipping keeps all plane vertices flush in [-B, B]^3 and splits seams cleanly."""
+    try:
+        import numpy as np
+    except ImportError:
+        return  # numpy is installed inside the Manim container; skip gracefully on minimal host Python
+    from visuals.plane_box import clip_plane_to_box, plane_pair_segment_in_box, split_plane_fragments
+
+    B = 2.0
+    # Vertical plane (n_z = 0) and tilted plane must both clip strictly inside [-B, B]^3
+    vert_poly = clip_plane_to_box(np.array([1.0, 1.0, 0.0]), 0.5, box_half=B)
+    assert len(vert_poly) >= 3
+    for v in vert_poly:
+        assert all(-B - 1e-5 <= float(c) <= B + 1e-5 for c in v)
+
+    planes = [
+        (np.array([1.0, 0.5, 0.45]), 0.85),
+        (np.array([-0.45, 1.0, 0.35]), 0.55),
+        (np.array([0.25, -0.35, 1.0]), 0.45),
+    ]
+    full_poly, frags = split_plane_fragments(0, planes, box_half=B)
+    assert len(full_poly) >= 3 and len(frags) >= 3
+    seg = plane_pair_segment_in_box(planes[0][0], planes[0][1], planes[1][0], planes[1][1], box_half=B)
+    assert seg is not None
+    for end in seg:
+        assert all(-B - 1e-5 <= float(c) <= B + 1e-5 for c in end)
+
+
 def test_all_example_files_validate() -> None:
     examples = sorted((REPO_ROOT / "visuals" / "examples").glob("*.json"))
     assert len(examples) >= 14, f"Expected >= 14 examples, found {len(examples)}"
@@ -188,5 +216,6 @@ if __name__ == "__main__":
     test_injection_and_dos_blocked()
     test_non_hardcoded_edge_cases()
     test_latex_emission_snapshots()
+    test_plane_box_clipping_and_bsp()
     test_all_example_files_validate()
     print("All Python safety, AST, LaTeX snapshot, and non-hardcoded edge-case tests passed.")

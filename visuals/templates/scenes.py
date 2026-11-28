@@ -17,6 +17,7 @@ from typing import Any
 import numpy as np
 from manim import *  # noqa: F403
 
+from visuals.plane_box import cube_edges, plane_pair_segment_in_box, split_plane_fragments
 from visuals.templates.safe_expr import SafeExpression, continuous_segments, safe_axis_bounds
 from visuals.templates.validation import build_scalar_fn, validate_payload
 from visuals.theme import (
@@ -1026,30 +1027,64 @@ class ParamLinearSystem3D(ThreeDScene):
         self.add_fixed_in_frame_mobjects(header)
         self.play(FadeIn(header), run_time=0.5)
 
-        lim = max(3.0, float(np.max(np.abs(sol))) + 1.2 if sol is not None else 3.0)
+        lim = max(2.2, float(np.max(np.abs(sol))) + 1.0 if sol is not None else 2.5)
         axes = ThreeDAxes(
             x_range=[-lim, lim, 1], y_range=[-lim, lim, 1], z_range=[-lim, lim, 1],
-            x_length=5.4, y_length=5.4, z_length=4.4,
-            axis_config={"color": AXIS_COLOR, "stroke_width": 1.4},
-        ).shift(DOWN * 0.25)
+            x_length=4.8, y_length=4.8, z_length=4.2,
+            tips=False,
+            axis_config={"stroke_opacity": 0.0},
+        ).shift(DOWN * 0.22)
 
-        def make_plane(normal: np.ndarray, rhs: float, col: str) -> Surface:
-            n = normal / np.linalg.norm(normal)
-            # Build orthonormal basis (e1, e2) tangent to plane n·x = rhs
-            p0 = (rhs / float(np.dot(normal, normal))) * normal
-            ref = np.array([1.0, 0.0, 0.0]) if abs(n[0]) < 0.8 else np.array([0.0, 1.0, 0.0])
-            e1 = np.cross(n, ref)
-            e1 /= np.linalg.norm(e1)
-            e2 = np.cross(n, e1)
-            span = lim * 0.72
-            return Surface(
-                lambda u, v: axes.c2p(*(p0 + u * e1 + v * e2)),
-                u_range=[-span, span], v_range=[-span, span],
-                resolution=(8, 8), fill_opacity=0.42, checkerboard_colors=[col, col], stroke_color=col, stroke_width=0.7,
-            )
+        cube = VGroup(*[
+            Line(axes.c2p(*p1), axes.c2p(*p2), color=AXIS_COLOR, stroke_width=1.3, stroke_opacity=0.55)
+            for p1, p2 in cube_edges(lim)
+        ])
+        cube.add(
+            Line(axes.c2p(-lim, 0, 0), axes.c2p(lim, 0, 0), color=TEXT_MUTED, stroke_width=1.0, stroke_opacity=0.32),
+            Line(axes.c2p(0, -lim, 0), axes.c2p(0, lim, 0), color=TEXT_MUTED, stroke_width=1.0, stroke_opacity=0.32),
+            Line(axes.c2p(0, 0, -lim), axes.c2p(0, 0, lim), color=AXIS_COLOR, stroke_width=1.1, stroke_opacity=0.40),
+        )
 
-        plane_colors = [BLUE_3B1B, TEAL_3B1B, CORAL_3B1B]
-        planes = [make_plane(A[i], float(b[i]), plane_colors[i]) for i in range(3)]
+        plane_specs = [(A[i], float(b[i])) for i in range(3)]
+        plane_colors = [BLUE_3B1B, "#F0AC5F", VIOLET_3B1B]
+        planes: list[VGroup] = []
+        for idx in range(3):
+            full_poly, frags = split_plane_fragments(idx, plane_specs, box_half=lim)
+            grp = VGroup()
+            for frag in frags:
+                grp.add(
+                    Polygon(
+                        *[axes.c2p(*v) for v in frag],
+                        fill_color=plane_colors[idx],
+                        fill_opacity=0.44,
+                        stroke_width=0.0,
+                        stroke_opacity=0.0,
+                    )
+                )
+            if full_poly:
+                grp.add(
+                    Polygon(
+                        *[axes.c2p(*v) for v in full_poly],
+                        fill_opacity=0.0,
+                        stroke_color=plane_colors[idx],
+                        stroke_width=2.0,
+                        stroke_opacity=0.90,
+                    )
+                )
+            planes.append(grp)
+
+        seams = VGroup()
+        for i, j in ((0, 1), (1, 2), (0, 2)):
+            seg = plane_pair_segment_in_box(A[i], float(b[i]), A[j], float(b[j]), box_half=lim)
+            if seg is not None:
+                seams.add(
+                    Line3D(
+                        start=axes.c2p(*seg[0]),
+                        end=axes.c2p(*seg[1]),
+                        color=GOLD_3B1B if (status == "infinite" and i == 0 and j == 1) else TEXT_LIGHT,
+                        thickness=0.022 if (status == "infinite" and i == 0 and j == 1) else 0.014,
+                    )
+                )
 
         verdict_tex = (
             rf"\mathbf{{x}}^* = ({sol[0]:.2f},\,{sol[1]:.2f},\,{sol[2]:.2f})^T"
@@ -1068,10 +1103,12 @@ class ParamLinearSystem3D(ThreeDScene):
         ).to_corner(DL, buff=0.35)
         self.add_fixed_in_frame_mobjects(pill_l, pill_r)
 
-        self.play(Create(axes), FadeIn(pill_l), run_time=1.0)
+        self.play(Create(cube), FadeIn(pill_l), run_time=0.9)
         self.begin_ambient_camera_rotation(rate=0.22)
         for pl in planes:
-            self.play(Create(pl), run_time=0.9)
+            self.play(FadeIn(pl), run_time=0.8)
+        if len(seams) > 0:
+            self.play(Create(seams), run_time=0.7)
         if sol is not None:
             hit = Dot3D(axes.c2p(float(sol[0]), float(sol[1]), float(sol[2])), color=GOLD_3B1B, radius=0.14)
             self.play(FadeIn(hit, pill_r), run_time=0.9)
