@@ -37,7 +37,7 @@ file wins.
 ## The taste entry (curated by the design-system owner)
 
 The team's direction, "Linear.app reference" in `docs/decisions.md`, came from this entry in the
-owner's taste library. Its screenshot is `linear-home.png` (linear.app at 1440×900, 2026-08-28).
+owner's taste library. Its screenshot stays in the taste library, not in this repository (a third-party image); look at linear.app itself.
 
 **Vocabulary.** Ground is #08090a, near-black, never #000, with the raised surfaces only one or two
 steps up (#131415, #141415), so the whole page reads as one material lit from above rather than as

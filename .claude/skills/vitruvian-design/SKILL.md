@@ -20,7 +20,6 @@ Components are coss primitives (the `coss` skill); this skill decides how they l
 | `assets/components.json` | The shadcn CLI config for this app (aliases, the `@coss` registry). |
 | `references/linear-tokens.md` | Every token linear.app serves (dark, light, glass, type, radii, easings, layers), verbatim, read 2026-11-28. Look here before inventing a value. |
 | `references/linear-identity.md` | What Linear wrote about its design, the taste entry the direction came from (vocabulary and brief), and secondary analyses. |
-| `references/linear-home.png` | linear.app at 1440×900: the reference. |
 | `references/gallery-dark.png`, `gallery-light.png` | The theme on real coss components (button, card, badge, input, toggle group, tabs, progress, kbd): what correct looks like. |
 | `scripts/contrast.mjs` | WCAG check of every text pairing in both themes. |
 
@@ -120,5 +119,5 @@ delete the asset and point this file at `src/index.css`.
   focus ring 3:1) in both themes and exits 1 on any failure. Seen failing: with Linear's own light
   primary #7070ff it prints `FAIL light: --primary-foreground #ffffff on --primary #7070ff is 3.85:1`,
   and it caught the light link at 4.43:1 before the fix above.
-- Look at the screen in both themes next to `references/linear-home.png` and the gallery shots.
+- Look at the screen in both themes next to linear.app (open it at 1440×900) and the gallery shots.
   No check enforces the colour, nav, glow or motion rules: the review does.
