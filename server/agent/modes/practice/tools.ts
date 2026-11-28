@@ -17,7 +17,7 @@ import { defineTool, type ToolDef, type TurnCtx } from '../../core/contracts'
 import { invalidInput, nodeIdProblem } from '../../shared/tools/ask-check'
 import { readMaterialTool } from '../../shared/tools/read-material'
 import { loadExamBank } from './exam-bank'
-import { getGate } from './gate'
+import { getGate, learnerRepliedSincePose } from './gate'
 import { CONCLUDE_ACK_TEXT, POSE_ACK_TEXT } from './texts'
 
 /** The frozen pose contract plus `answerTokens`: the final results as a student would write them, for the core's leak guard. */
@@ -68,6 +68,9 @@ export const concludeProblemTool = defineTool({
   async run(input, ctx) {
     const gate = await getGate(ctx)
     if (!gate.active) return invalidInput('conclude_problem', ['no active problem to conclude: pose one first'])
+    if (!learnerRepliedSincePose(await ctx.store.listMessages(ctx.session.id))) {
+      return invalidInput('conclude_problem', ['the student has not replied to the problem yet: wait for their working or answer, then conclude'])
+    }
     const bank = await loadExamBank(ctx.store, ctx.session.lectureId)
     const teacher = bank.find((b) => b.id === gate.active!.examQuestionId)?.teacherSolution
     const ui: ConcludeProblemUi = {

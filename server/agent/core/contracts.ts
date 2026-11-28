@@ -1,6 +1,6 @@
 /**
  * FROZEN CONTRACT (Step 0): what a mode module, a tool, the model client and `runTurn` look like.
- * The core (E2) implements `runTurn` and `ModelFn`; mode owners (E5, then Gonzalo/Bart/Jaime) implement
+ * The core (E2) implements `runTurn` and `ModelFn`; mode owners (E5, then the visual, Socratic and practice tracks) implement
  * `ModeModule`s inside their own folders. A missing field goes to the core owner; never edit this mid-flight.
  * Toolchain: no TS `enum`, `import type` for types (erasableSyntaxOnly, verbatimModuleSyntax).
  */

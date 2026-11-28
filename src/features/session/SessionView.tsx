@@ -13,9 +13,12 @@ import {
   appendUser,
   applyEvent,
   dismissPending,
+  dropLastUser,
   dropTrailingAssistant,
   fromPublicMessages,
+  hasActiveProblem,
   hasPendingCard,
+  inputPersisted,
   markAnswered,
   MODE_LABEL,
   type Item,
@@ -25,7 +28,10 @@ const STUDENT_MODES: ModeId[] = ['visual', 'socratic', 'practice']
 
 interface TurnError {
   message: string
+  /** Offer Retry: the server has what it needs to re-run the turn (the stream began, or it stored the input). */
   retryable: boolean
+  /** The stream began, so the trailing assistant item on screen is this turn's partial reply. */
+  started: boolean
 }
 
 export interface SessionViewProps {
@@ -85,6 +91,27 @@ export function SessionView({ sessionId, focusNodeId, onNodeStates, onRoadmap }:
     if (el && stickRef.current) el.scrollTop = el.scrollHeight
   }, [items, busy, error, suggestion])
 
+  /**
+   * A turn failed or its connection dropped. The server is the truth (it no longer aborts a turn when the client
+   * leaves, so it may have finished): re-read the session, then offer Retry only when the server can re-run the turn.
+   * A request that never reached the server keeps what the learner typed and asks them to resend.
+   */
+  const recover = useCallback(
+    async (input: TurnInput, started: boolean, message: string) => {
+      const s = await getSession(sessionId).catch(() => null)
+      let persisted = started
+      if (s) {
+        applySession(s)
+        persisted = started || inputPersisted(input, s.session, fromPublicMessages(s.messages))
+      } else if (!started && input.type === 'text') {
+        setItems((cur) => dropLastUser(cur, input.text))
+      }
+      if (!persisted && input.type === 'text') setDraft((d) => d || input.text)
+      setError({ message: persisted ? message : `${message} Your message was not sent: send it again.`, retryable: persisted, started })
+    },
+    [sessionId, applySession],
+  )
+
   const send = useCallback(
     async (input: TurnInput) => {
       if (busy) return
@@ -94,13 +121,16 @@ export function SessionView({ sessionId, focusNodeId, onNodeStates, onRoadmap }:
       stickRef.current = true
       const ctl = new AbortController()
       abortRef.current = ctl
+      let started = false
       let ended = false
+      let failure: string | null = null
       try {
         await streamTurn(
           sessionId,
           input,
           (ev) => {
             setItems((cur) => applyEvent(cur, ev))
+            if (ev.type === 'turn_start') started = true
             if (ev.type === 'turn_start' || ev.type === 'mode_changed') setMode(ev.mode)
             else if (ev.type === 'node_states') {
               setCurrentNodeId(ev.currentNodeId)
@@ -116,22 +146,27 @@ export function SessionView({ sessionId, focusNodeId, onNodeStates, onRoadmap }:
               setSuggestion(ev.suggestedAction ?? null)
             } else if (ev.type === 'error') {
               ended = true
-              setError({ message: ev.message, retryable: ev.retryable })
+              failure = ev.message
             }
           },
           ctl.signal,
         )
-        if (!ended && !ctl.signal.aborted) setError({ message: 'The connection closed before the reply finished.', retryable: true })
+        if (failure !== null) await recover(input, started, failure)
+        else if (!ended && !ctl.signal.aborted) await recover(input, started, 'The connection closed before the reply finished.')
         else if (ended && input.type === 'retry') await load()
       } catch (e) {
         if (ctl.signal.aborted) return
+        if (input.type === 'retry' && e instanceof ApiError && e.status === 400) {
+          await load() // nothing left to retry: the turn finished on the server after the connection dropped
+          return
+        }
         const message = e instanceof ApiError && e.status === 409 ? 'Another reply is still running in this session. Try again in a moment.' : e instanceof Error ? e.message : String(e)
-        setError({ message, retryable: !(e instanceof ApiError) || e.status >= 500 || e.status === 409 })
+        await recover(input, started, message)
       } finally {
         setBusy(false)
       }
     },
-    [busy, sessionId, onNodeStates, onRoadmap, load],
+    [busy, sessionId, onNodeStates, onRoadmap, load, recover],
   )
 
   const sendText = (e: FormEvent) => {
@@ -154,7 +189,8 @@ export function SessionView({ sessionId, focusNodeId, onNodeStates, onRoadmap }:
   }
 
   const retry = () => {
-    setItems((cur) => dropTrailingAssistant(cur))
+    // Only a stream that began left a partial reply of its own on screen; otherwise the trailing assistant is an earlier, finished one.
+    if (error?.started) setItems((cur) => dropTrailingAssistant(cur))
     void send({ type: 'retry' })
   }
 
@@ -162,6 +198,7 @@ export function SessionView({ sessionId, focusNodeId, onNodeStates, onRoadmap }:
   const lastBlock = last?.blocks[last.blocks.length - 1]
   const thinking = busy && (!last || last.role !== 'assistant' || !lastBlock || lastBlock.kind === 'tool_card')
   const pending = hasPendingCard(items)
+  const activeProblem = hasActiveProblem(items)
 
   if (loadError) {
     return (
@@ -247,7 +284,7 @@ export function SessionView({ sessionId, focusNodeId, onNodeStates, onRoadmap }:
           className="max-h-32 min-h-9 flex-1 resize-none rounded-md border border-slate-300 px-3 py-1.5 text-sm disabled:bg-slate-100"
         />
         {mode === 'practice' && (
-          <button type="button" disabled={busy || pending} onClick={() => void send({ type: 'next' })} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-50">
+          <button type="button" disabled={busy || pending || activeProblem} onClick={() => void send({ type: 'next' })} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm disabled:opacity-50">
             Next problem
           </button>
         )}

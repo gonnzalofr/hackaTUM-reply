@@ -1,5 +1,5 @@
 /**
- * Tools of the visual mode: `show_visual`, `ask_check`, `read_material`.
+ * Tools of the visual mode: `show_visual`, `ask_check`, `roadmap_extend`, `read_material`.
  * `show_visual` is not terminal: it validates `sceneId` (and `focusStep`) with `resolveSceneId` against the manifest,
  * returns a short confirmation to the model (with the scene's chapters, so it can point at them) and the resolved card
  * payload to the browser.
@@ -8,6 +8,7 @@ import { resolveSceneId, ShowVisualInputSchema, type ShowVisualUi } from '../../
 import { defineTool, type ToolDef, type TurnCtx } from '../../core/contracts'
 import { askCheckTool, invalidInput, nodeIdProblem } from '../../shared/tools/ask-check'
 import { readMaterialTool } from '../../shared/tools/read-material'
+import { roadmapExtendTool } from '../../shared/tools/roadmap-extend'
 import { loadSceneCatalog, type FullSceneCatalog } from './catalog'
 
 export function createShowVisualTool(catalog: () => FullSceneCatalog = loadSceneCatalog) {
@@ -40,5 +41,5 @@ export function createShowVisualTool(catalog: () => FullSceneCatalog = loadScene
 }
 
 export function visualTools(_ctx: TurnCtx): ToolDef[] {
-  return [createShowVisualTool(), askCheckTool, readMaterialTool]
+  return [createShowVisualTool(), askCheckTool, roadmapExtendTool, readMaterialTool]
 }

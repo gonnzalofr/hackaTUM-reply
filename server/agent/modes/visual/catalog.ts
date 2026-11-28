@@ -1,4 +1,4 @@
-/** The scene catalog the visual mode shows from: `public/visuals/manifest.json` (Gonzalo's visual track), read once. */
+/** The scene catalog the visual mode shows from: `public/visuals/manifest.json` (the visual track), read once. */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { SceneCatalog } from '../../../../shared/modes/visual'

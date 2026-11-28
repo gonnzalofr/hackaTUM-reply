@@ -390,13 +390,21 @@ describe('POST /sessions/:id/turn', () => {
     const before = calls.length
     for (const body of [
       { type: 'switch_mode', targetMode: 'teacher-roadmap' },
-      { type: 'switch_mode', targetMode: 'practice', nodeId: 'not-a-node' },
     ]) {
       expect((await json(alex, 'POST', `/api/sessions/${session.id}/turn`, body)).status, JSON.stringify(body)).toBe(400)
     }
     const t = await newSession(teacher)
     expect((await json(teacher, 'POST', `/api/sessions/${t.session.id}/turn`, { type: 'switch_mode', targetMode: 'visual' })).status).toBe(400)
     expect(calls).toHaveLength(before)
+  })
+
+  it('drops an unknown roadmap node from a switch instead of rejecting it', async () => {
+    const { json, newSession, calls, state } = setup()
+    const { session } = await newSession(alex, 'visual')
+    state.script = (args) => args.emit({ type: 'turn_end', messageId: 'm' })
+    const res = await json(alex, 'POST', `/api/sessions/${session.id}/turn`, { type: 'switch_mode', targetMode: 'practice', nodeId: 'not-a-node' })
+    expect(res.status).toBe(200)
+    expect(calls.at(-1)!.input).toEqual({ type: 'switch_mode', targetMode: 'practice' })
   })
 })
 

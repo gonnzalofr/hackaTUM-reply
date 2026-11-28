@@ -10,9 +10,10 @@
  * is the first row, a user message, and the system prompt travels in `ModelRequest.system`.
  */
 import type { ContentBlockParam, MessageParam, ToolResultBlockParam, ToolUseBlockParam } from '@anthropic-ai/sdk/resources/messages'
-import type { PublicBlock, PublicMessage } from '../../../shared/core'
+import type { ModeId, PublicBlock, PublicMessage } from '../../../shared/core'
 import { AnswerPayloadSchema, AskCheckGradeSchema } from '../../../shared/core'
 import type { StoredMessage } from '../../db/ports'
+import { switchLabel } from './handoff'
 
 /** LearnHarness `INTERRUPTED_TEXT`, verbatim. */
 export const INTERRUPTED_TEXT = 'The question was interrupted: the learner never answered; continue without holding a result for it.'
@@ -91,6 +92,17 @@ interface Settlement {
   grade?: unknown
 }
 
+/** The user row `runTurn` writes for `{ type: 'next' }`: a model instruction, never shown as the learner's own words. */
+const NEXT_PROBLEM_PREFIX = '[NEXT PROBLEM]'
+
+/** What the learner sees for a mode-switch marker: the stored label, else derived from the header; never the handoff prompt. */
+function markerLabel(m: StoredMessage, text: string): string {
+  const label = m.uiPayload?.label
+  if (typeof label === 'string' && label.length > 0) return label
+  const to = /^\[MODE SWITCH: [\w-]+ -> (visual|socratic|practice|teacher-roadmap)\b/.exec(text)?.[1]
+  return to ? switchLabel(to as ModeId) : 'Mode switched'
+}
+
 export function toPublicMessages(messages: readonly StoredMessage[]): PublicMessage[] {
   // tool_use id -> how it settled, from the later tool_result row's uiPayload ({answer, grade} | {dismissed}).
   const settled = new Map<string, Settlement>()
@@ -107,7 +119,8 @@ export function toPublicMessages(messages: readonly StoredMessage[]): PublicMess
     const blocks: PublicBlock[] = []
     for (const b of m.content) {
       if (b.type === 'text' && b.text.trim().length > 0) {
-        blocks.push(m.role === 'marker' ? { kind: 'marker', text: b.text } : { kind: 'text', text: b.text })
+        if (m.role === 'user' && b.text.startsWith(NEXT_PROBLEM_PREFIX)) continue
+        blocks.push(m.role === 'marker' ? { kind: 'marker', text: markerLabel(m, b.text) } : { kind: 'text', text: b.text })
       } else if (b.type === 'tool_use' && m.role === 'assistant') {
         const ui = m.uiPayload?.[b.id]
         if (ui === undefined) continue // a tool without a card

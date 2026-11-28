@@ -113,21 +113,21 @@ Dividing by h before simplifying gives 0/0, which is not a number: simplify firs
 export const EXAM_QUESTIONS = [
   {
     id: 'exam-q1',
-    nodeIds: ['average-rate-of-change'],
+    topics: ['average-rate-of-change'],
     points: 4,
     statement:
       'Let f(x) = x^2. (a) Compute the average rate of change of f between x = 1 and x = 3. (b) What does this number mean geometrically on the graph of f?',
-    solution:
+    teacherSolution:
       '(a) (f(3) - f(1)) / (3 - 1) = (9 - 1) / 2 = 4. (b) It is the slope of the secant line through the points (1, 1) and (3, 9).',
     hints: ['Write the formula for the average rate of change first.', 'Which line passes through two points of a graph?'],
   },
   {
     id: 'exam-q2',
-    nodeIds: ['limits-intuition', 'secant-to-tangent'],
+    topics: ['limits-intuition', 'secant-to-tangent'],
     points: 6,
     statement:
       'For f(x) = x^2, the secant slope through (2, f(2)) and (2 + h, f(2 + h)) equals 4 + h. (a) What number does this slope approach as h goes to 0? (b) What does that number represent for the graph of f at x = 2?',
-    solution:
+    teacherSolution:
       '(a) 4 + h approaches 4 as h goes to 0. (b) It is the slope of the tangent line to the graph at x = 2, that is the derivative f\'(2) = 4.',
     hints: ['What happens to 4 + h when h becomes very small?', 'Think of the secant line as the second point slides towards the first.'],
   },

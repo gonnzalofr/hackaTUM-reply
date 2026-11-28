@@ -16,7 +16,7 @@ import { profileFor } from '../../llm/profiles'
 import { deriveNodeStates } from '../shared/roadmap/status'
 import { composeSystem } from './compose'
 import { TurnError, type AnswerOutcome, type DerivedState, type ModeModule, type QuestionPressureDirective, type RunTurn, type ToolDef, type TurnCtx } from './contracts'
-import { buildHandoffMarker } from './handoff'
+import { buildHandoffMarker, switchLabel } from './handoff'
 import { acquireSessionLock } from './locks'
 import { runLoop, type LoopResult } from './loop'
 import { toApiMessages } from './transcript'
@@ -28,6 +28,8 @@ export const NEXT_PROBLEM_TEXT =
 const RECENT_ANSWERS = 10
 
 interface Pending {
+  /** Index of the assistant message holding the tool_use. */
+  index: number
   toolUseId: string
   name: string
   input: unknown
@@ -42,7 +44,7 @@ function pendingToolUse(messages: readonly StoredMessage[], toolUseId?: string):
     if (m.role !== 'assistant') continue
     for (const b of [...m.content].reverse()) {
       if (b.type === 'tool_use' && !answered.has(b.id) && (toolUseId === undefined || b.id === toolUseId)) {
-        return { toolUseId: b.id, name: b.name, input: b.input }
+        return { index: i, toolUseId: b.id, name: b.name, input: b.input }
       }
     }
   }
@@ -82,7 +84,11 @@ function withStates(roadmap: EffectiveRoadmap | null, derived: DerivedState): Ef
 }
 
 async function loadRoadmap(store: DataStore, session: Session): Promise<EffectiveRoadmap | null> {
-  if (session.kind !== 'student') return null
+  if (session.kind === 'teacher_roadmap') {
+    // The teacher edits the draft; before the first draft (or after a publish with no later edit) show the published one.
+    const base = (await store.getRoadmap(session.lectureId, 'draft')) ?? (await store.getRoadmap(session.lectureId, 'published'))
+    return base ? buildEffectiveRoadmap(base, null, null) : null
+  }
   const base = await store.getRoadmap(session.lectureId, 'published')
   if (!base) return null
   return buildEffectiveRoadmap(base, await store.getStudentOverlay(session.userId, session.lectureId), session.currentNodeId)
@@ -129,6 +135,7 @@ export const runTurn: RunTurn = async (deps, args) => {
     if (input.type === 'text') {
       await userRow([{ type: 'text', text: input.text }])
     } else if (input.type === 'next') {
+      if (session.mode !== 'practice') throw new TurnError('invalid_input', 'next is only valid in practice mode')
       await userRow([{ type: 'text', text: NEXT_PROBLEM_TEXT }])
     } else if (input.type === 'retry') {
       const last = messages[messages.length - 1]
@@ -142,6 +149,10 @@ export const runTurn: RunTurn = async (deps, args) => {
     } else if (input.type === 'answer') {
       const pending = pendingToolUse(messages, input.toolUseId)
       if (!pending) throw new TurnError('invalid_input', `no pending question with id ${input.toolUseId}`)
+      // A question is answerable only while it is the last thing said: anything the learner typed after it supersedes it.
+      if (!messages.slice(pending.index + 1).every((m) => m.role === 'user' && m.content.every((c) => c.type === 'tool_result'))) {
+        throw new TurnError('invalid_input', `question ${input.toolUseId} was superseded by a later message`)
+      }
       const tool: ToolDef | undefined = activeMode.tools(makeCtx(session.mode)).find((t) => t.name === pending.name)
       if (!tool?.onAnswer) throw new TurnError('invalid_input', `tool ${pending.name} does not take answers`)
       const outcome = tool.onAnswer(pending.input, input.answer, makeCtx(session.mode))
@@ -204,7 +215,8 @@ export const runTurn: RunTurn = async (deps, args) => {
         mode: session.mode,
         modelId: null,
         content: [{ type: 'text', text: buildHandoffMarker({ from: fromMode, to: session.mode, nodeId, nodeState: handoffState, messages, answers }) }],
-        uiPayload: null,
+        // The handoff text is a model prompt; the browser only ever gets this label (also after a reload).
+        uiPayload: { label: switchLabel(session.mode) },
         status: 'ok',
       })
       modeChangedTo = { mode: session.mode, nodeId }
@@ -237,8 +249,9 @@ export const runTurn: RunTurn = async (deps, args) => {
 
     // --- 3. stream ------------------------------------------------------------------------------------------------
     const emit = (event: SSEEvent) => args.emit(event)
-    emit({ type: 'turn_start', sessionId: session.id, mode: session.mode })
+    // mode_changed first: the browser draws the divider, then the assistant item that `turn_start` opens below it.
     if (modeChangedTo) emit({ type: 'mode_changed', mode: modeChangedTo.mode, nodeId: modeChangedTo.nodeId })
+    emit({ type: 'turn_start', sessionId: session.id, mode: session.mode })
     if (graded?.outcome.grade) emit({ type: 'answer_graded', toolUseId: graded.toolUseId, grade: graded.outcome.grade })
 
     let loop: LoopResult | null = null

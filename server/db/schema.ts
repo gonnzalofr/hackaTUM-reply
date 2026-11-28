@@ -115,6 +115,8 @@ export const sessions = pgTable(
     currentConceptId: text('current_concept_id'),
     /** Set while a turn runs; a lock older than the TTL is stale (see DataStore.tryLockSession). */
     turnLockedAt: timestamp('turn_locked_at', { withTimezone: true }),
+    /** Per-turn id of the lock holder: only the holder may release it (see DataStore.unlockSession). */
+    turnLockToken: text('turn_lock_token'),
     /** Reserved for compaction (not built in v1). */
     compactedUpToSeq: integer('compacted_up_to_seq'),
     compactionSummary: text('compaction_summary'),

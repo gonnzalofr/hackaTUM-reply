@@ -260,11 +260,11 @@ export function createPgStoreFromDb(db: Db): DataStore {
         .returning()
       return toSession(first(rows, `session ${id}`))
     },
-    async tryLockSession(id, ttlMs) {
+    async tryLockSession(id, ttlMs, token) {
       // One conditional UPDATE: of two concurrent callers exactly one matches the WHERE and gets a row back.
       const rows = await db
         .update(t.sessions)
-        .set({ turnLockedAt: sql`now()` })
+        .set({ turnLockedAt: sql`now()`, turnLockToken: token ?? null })
         .where(
           and(
             eq(t.sessions.id, id),
@@ -277,8 +277,11 @@ export function createPgStoreFromDb(db: Db): DataStore {
       if (!exists) throw new Error(`unknown session ${id}`)
       return false
     },
-    async unlockSession(id) {
-      await db.update(t.sessions).set({ turnLockedAt: null }).where(eq(t.sessions.id, id))
+    async unlockSession(id, token) {
+      await db
+        .update(t.sessions)
+        .set({ turnLockedAt: null, turnLockToken: null })
+        .where(token === undefined ? eq(t.sessions.id, id) : and(eq(t.sessions.id, id), eq(t.sessions.turnLockToken, token)))
     },
 
     appendMessage: (sessionId, m) => db.transaction((tx) => appendInTx(tx, sessionId, m)),

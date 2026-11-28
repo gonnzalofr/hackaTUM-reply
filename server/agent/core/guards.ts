@@ -1,7 +1,7 @@
 /**
  * Loop guards, all enforced in code (we never rely on forced `tool_choice`).
  * - mode tool allowlist (a tool outside the mode's list is refused with a message that names the allowed ones)
- * - at most one terminal tool per batch (a second question in the same message is refused)
+ * - nothing after a terminal tool in a batch (a second question, or any later call, in the same message is refused)
  * - prose-before-question: derived from LearnHarness `src/agent/narration-guard.ts` (`makeNarrationGuard`,
  *   `NARRATION_GUARD_MAX_BLOCKS = 2`), simplified: LearnHarness keyed on a "narration" thinking-block signature and
  *   `send_to_user`; here a question tool that arrives with no assistant text in the turn is blocked and the model is
@@ -20,7 +20,7 @@ export function notAllowedMessage(name: string, allowed: readonly ToolDef[], mod
 }
 
 export const SECOND_TERMINAL_MESSAGE =
-  'Only one question or problem per turn: a question tool was already posed in this message. Do not call another; end your turn.'
+  'Only one question or problem per turn: a question tool was already posed in this message and ends the turn. Do not call any other tool after it; end your turn.'
 
 export const PROSE_BLOCK_MESSAGE =
   'This response calls a question tool but contains no learner-facing text. Write the explanation or commentary the learner needs as plain text, then call the question tool again.'

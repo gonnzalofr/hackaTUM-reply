@@ -15,6 +15,13 @@ const SWITCH_INSTRUCTIONS: Record<ModeId, string> = {
   'teacher-roadmap': 'Continue the roadmap conversation.',
 }
 
+const MODE_NAMES: Record<ModeId, string> = { visual: 'Visual', socratic: 'Socratic', practice: 'Practice', 'teacher-roadmap': 'Roadmap' }
+
+/** The only text of a mode switch the learner sees (stored in the marker row's `uiPayload.label`). */
+export function switchLabel(to: ModeId): string {
+  return `Switched to ${MODE_NAMES[to]} mode`
+}
+
 export interface HandoffInput {
   from: ModeId
   to: ModeId

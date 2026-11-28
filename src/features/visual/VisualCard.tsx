@@ -1,7 +1,7 @@
 /**
  * show_visual: renders the scene named by `ShowVisualUi` (shared/modes/visual.ts) with the Visual Hub's own
- * components (src/visuals/). `kind: 'asset'` opens the clip cued to `focusStep`; `kind: 'lab'` opens the
- * interactive lab, with the model's `params` forwarded to it. A bad scene or bad params degrade to a message,
+ * components (src/visuals/). `kind: 'asset'` opens the clip cued to `focusStep`; `kind: 'lab'`, or any scene given
+ * `params`, opens the interactive lab with the model's `params` forwarded to it. A bad scene or bad params degrade to a message,
  * never a blank transcript.
  */
 import { useEffect, useState } from 'react'
@@ -11,6 +11,7 @@ import { JsonCard } from '../session/JsonCard'
 import type { ToolCardProps } from '../session/types'
 import type { AnyLabParams } from '../../visuals/labParams'
 import { InteractiveLab } from '../../visuals/labs/InteractiveLab'
+import { opensLab } from './scene-params'
 import { fetchVisualManifest, type VisualAsset, type VisualManifest } from '../../visuals/types'
 import { VisualResourceCard } from '../../visuals/VisualResourceCard'
 
@@ -56,7 +57,7 @@ export function SceneView({ ui }: { ui: ShowVisualUi }) {
   const asset = findAsset(manifest, ui)
   if (!asset) return <Notice>{`Visual "${ui.title}" is not in the catalog.`}</Notice>
 
-  const labParams = ui.kind === 'lab' && ui.params ? (ui.params as AnyLabParams) : undefined
+  const labParams = ui.params && Object.keys(ui.params).length > 0 ? (ui.params as AnyLabParams) : undefined
   return (
     <ErrorBoundary fallback={<Notice>{`The visual "${ui.title}" could not be drawn.`}</Notice>}>
       {labParams ? (
@@ -68,7 +69,7 @@ export function SceneView({ ui }: { ui: ShowVisualUi }) {
         <VisualResourceCard
           asset={asset}
           initialChapterId={ui.focusStep}
-          initialMode={ui.kind === 'lab' ? 'interactive' : 'video'}
+          initialMode={opensLab(ui) ? 'interactive' : 'video'}
         />
       )}
     </ErrorBoundary>

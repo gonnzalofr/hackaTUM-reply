@@ -217,9 +217,14 @@ export interface DataStore {
   getOrCreateSession(input: GetOrCreateSessionInput): Promise<Session>
   getSession(id: SessionId): Promise<Session | null>
   updateSession(id: SessionId, patch: { mode?: ModeId; currentNodeId?: NodeId | null }): Promise<Session>
-  /** Atomically take the turn lock. False when another turn holds it and it is younger than `ttlMs`. */
-  tryLockSession(id: SessionId, ttlMs: number): Promise<boolean>
-  unlockSession(id: SessionId): Promise<void>
+  /**
+   * Atomically take the turn lock. False when another turn holds it and it is younger than `ttlMs`.
+   * `token` (a per-turn id) is stored with the lock so a turn that outlived the TTL cannot release the lock of the
+   * turn that took over after it.
+   */
+  tryLockSession(id: SessionId, ttlMs: number, token?: string): Promise<boolean>
+  /** Release the lock. With a `token`, only when the stored token matches (no-op otherwise); without one, always. */
+  unlockSession(id: SessionId, token?: string): Promise<void>
 
   // transcript
   /** Appends at seq = last + 1 and returns the stored row. */

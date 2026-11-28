@@ -1,7 +1,8 @@
 /**
  * The exam bank of a lecture: the questions of its `exam` documents (`documents.meta.questions`, written at upload).
  * Questions are taken verbatim from the teacher's past exams; no question is ever generated.
- * `teacherSolution` is server-only: it never reaches the browser before the problem is concluded.
+ * This schema is the source of truth for `documents.meta.questions` (the seed and the upload path write these fields).
+ * `teacherSolution` and `hints` are server-only: they never reach the browser before the problem is concluded.
  */
 import { z } from 'zod'
 import type { LectureId } from '../../../../shared/core'
@@ -14,6 +15,7 @@ const ExamQuestionSchema = z.object({
   points: z.number().optional(),
   source: z.string().optional(),
   teacherSolution: z.string().optional(),
+  hints: z.array(z.string()).optional(),
 })
 export type ExamQuestion = z.infer<typeof ExamQuestionSchema>
 

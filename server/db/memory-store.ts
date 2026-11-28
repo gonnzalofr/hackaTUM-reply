@@ -34,7 +34,7 @@ export function createMemoryStore(seed: MemorySeed = {}): DataStore {
   const documents = new Map<string, DocumentRow>()
   let chunks: Array<ChunkRow> = []
   const sessions = new Map<SessionId, Session>()
-  const locks = new Map<SessionId, number>()
+  const locks = new Map<SessionId, { at: number; token: string | undefined }>()
   const messages = new Map<SessionId, StoredMessage[]>()
   const answers: AnswerRow[] = []
   const notes = new Map<string, ConceptNote>()
@@ -173,14 +173,15 @@ export function createMemoryStore(seed: MemorySeed = {}): DataStore {
       sessions.set(id, next)
       return next
     },
-    async tryLockSession(id, ttlMs) {
+    async tryLockSession(id, ttlMs, token) {
       requireSession(id)
-      const at = locks.get(id)
-      if (at !== undefined && Date.now() - at < ttlMs) return false
-      locks.set(id, Date.now())
+      const held = locks.get(id)
+      if (held !== undefined && Date.now() - held.at < ttlMs) return false
+      locks.set(id, { at: Date.now(), token })
       return true
     },
-    async unlockSession(id) {
+    async unlockSession(id, token) {
+      if (token !== undefined && locks.get(id)?.token !== token) return
       locks.delete(id)
     },
 

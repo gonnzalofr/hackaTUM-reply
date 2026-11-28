@@ -107,7 +107,9 @@ export async function runLoop(p: LoopParams): Promise<LoopResult> {
       } else if (!tool || !isAllowedTool(p.tools, call.name)) {
         outcome = { model: notAllowedMessage(call.name, p.tools, p.mode), isError: true }
         result.guardBlocks.push({ kind: 'not_allowed', tool: call.name })
-      } else if (tool.endsTurn && terminal) {
+      } else if (terminal) {
+        // Everything after a terminal tool is refused, not only a second terminal one: a later `conclude_problem` in the
+        // same batch as `pose_exam_problem` would reveal the solution before the learner saw the problem.
         outcome = { model: SECOND_TERMINAL_MESSAGE, isError: true }
         result.guardBlocks.push({ kind: 'second_terminal', tool: call.name })
       } else if (prose.shouldBlock(tool, textThisTurn)) {

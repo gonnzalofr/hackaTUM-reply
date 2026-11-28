@@ -146,15 +146,20 @@ function anchorText(user: User, session: Pick<Session, 'kind'>, course: Course, 
   return `<${SESSION_ANCHOR_TAG}>\n${lines.join('\n')}\n</${SESSION_ANCHOR_TAG}>`
 }
 
-/** switch_mode is checked here so a bad request is a plain 400 before any event is streamed. */
-async function checkSwitch(deps: AppDeps, user: User, session: Session, input: Extract<TurnInput, { type: 'switch_mode' }>): Promise<string | null> {
-  if (session.kind !== 'student') return 'this session cannot switch modes'
-  if (!STUDENT_MODES.includes(input.targetMode)) return `cannot switch to ${input.targetMode}`
-  if (input.nodeId) {
-    const found = await loadEffectiveRoadmap(deps.store, user, session.lectureId, session.currentNodeId)
-    if (!found?.roadmap.nodes.some((n) => n.id === input.nodeId)) return `unknown roadmap node ${input.nodeId}`
-  }
-  return null
+type SwitchInput = Extract<TurnInput, { type: 'switch_mode' }>
+
+/**
+ * switch_mode is checked here so a bad request is a plain 400 before any event is streamed. A `nodeId` the roadmap does
+ * not know (a stale client, a node that changed) is not an error: it is dropped and the switch keeps the current node.
+ */
+async function checkSwitch(deps: AppDeps, user: User, session: Session, input: SwitchInput): Promise<{ problem: string } | { input: SwitchInput }> {
+  if (session.kind !== 'student') return { problem: 'this session cannot switch modes' }
+  if (!STUDENT_MODES.includes(input.targetMode)) return { problem: `cannot switch to ${input.targetMode}` }
+  if (!input.nodeId) return { input }
+  const found = await loadEffectiveRoadmap(deps.store, user, session.lectureId, session.currentNodeId)
+  if (found?.roadmap.nodes.some((n) => n.id === input.nodeId)) return { input }
+  const { nodeId: _unknown, ...rest } = input
+  return { input: rest }
 }
 
 export const sessionRoutes: RouteFactory = (deps) => {
@@ -217,18 +222,20 @@ export const sessionRoutes: RouteFactory = (deps) => {
     const user = c.get('user')
     const parsed = TurnInputSchema.safeParse(await readJson(c.req))
     if (!parsed.success) return c.json({ error: 'invalid_input', issues: parsed.error.issues }, 400)
-    const input = parsed.data
+    let input: TurnInput = parsed.data
     const session = await store.getSession(c.req.param('id'))
     if (!session) return c.json({ error: 'not_found' }, 404)
     if (session.userId !== user.id) return c.json({ error: 'forbidden' }, 403)
     if (input.type === 'switch_mode') {
-      const problem = await checkSwitch(deps, user, session, input)
-      if (problem) return c.json({ error: 'invalid_input', message: problem }, 400)
+      const checked = await checkSwitch(deps, user, session, input)
+      if ('problem' in checked) return c.json({ error: 'invalid_input', message: checked.problem }, 400)
+      input = checked.input
     }
 
     const ch = createChannel()
-    const abort = new AbortController()
-    void (async () => deps.runTurn({ store, ...deps.turnDeps }, { sessionId: session.id, userId: user.id, input, emit: ch.push, signal: abort.signal }))().then(
+    // No abort signal on purpose: a client that disconnects (reload, flaky network) must not kill a turn mid-way. It
+    // finishes, persists and releases its lock; the client reloads the session to see the result.
+    void (async () => deps.runTurn({ store, ...deps.turnDeps }, { sessionId: session.id, userId: user.id, input, emit: ch.push }))().then(
       () => ch.finish(),
       (err: unknown) => ch.finish(err ?? new Error('turn failed')),
     )
@@ -244,7 +251,6 @@ export const sessionRoutes: RouteFactory = (deps) => {
 
     c.header('X-Accel-Buffering', 'no')
     return streamSSE(c, async (stream) => {
-      stream.onAbort(() => abort.abort())
       await drain(ch, stream)
     })
   })

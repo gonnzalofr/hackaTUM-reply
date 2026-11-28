@@ -281,6 +281,15 @@ describe('tool loop', () => {
     expect(log!.guardBlocks).toEqual([{ kind: 'second_terminal', tool: 'ask_check' }])
   })
 
+  it('refuses every call after a terminal tool, not only a second terminal one', async () => {
+    const s = setup()
+    calls.length = 0
+    const r = await play(s, [reply([textBlock('x'), toolUseBlock('ask_check', chk(), 'q1'), toolUseBlock('echo', { text: 'late' }, 'e1')])], text('go'))
+    expect(calls).toEqual([]) // the echo after the question never ran
+    const [log] = await s.store.listTurnLogs(r.session.id)
+    expect(log!.guardBlocks).toEqual([{ kind: 'second_terminal', tool: 'echo' }])
+  })
+
   it('prose guard: a question with no text is blocked once and the retry with text goes through; switch_mode is exempt', async () => {
     const s = setup()
     const { model, messages } = await play(s, [reply([toolUseBlock('ask_check', chk(), 'q1')]), reply([textBlock('Explain.'), toolUseBlock('ask_check', chk(), 'q2')])], text('go'))
@@ -382,7 +391,7 @@ describe('switch_mode transaction', () => {
     const markerText = (marker.content[0] as { text: string }).text
     expect(markerText).toContain('[MODE SWITCH: visual -> socratic | node: node-a]')
     expect(markerText).toContain('Instruction:')
-    expect(types(r.events).slice(0, 2)).toEqual(['turn_start', 'mode_changed'])
+    expect(types(r.events).slice(0, 2)).toEqual(['mode_changed', 'turn_start']) // the divider first, then the assistant item
     expect(r.events.find((e) => e.type === 'turn_start')).toMatchObject({ mode: 'socratic' })
     expect(r.model.requests[0]!.tools.map((t) => t.name)).toEqual(['echo']) // the NEW mode's tools
     expectStrictAlternation(r.model.requests[0]!.messages)

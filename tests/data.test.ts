@@ -225,7 +225,7 @@ describe('demo seed', () => {
     const docs = await store.listDocuments(SEED_IDS.lecture)
     const exam = docs.find((d) => d.kind === 'exam')
     expect(exam?.meta.questions).toHaveLength(2)
-    expect(EXAM_QUESTIONS.every((q) => q.nodeIds.every((id) => DEMO_NODES.some((n) => n.id === id)))).toBe(true)
+    expect(EXAM_QUESTIONS.every((q) => q.topics.every((id) => DEMO_NODES.some((n) => n.id === id)))).toBe(true)
     const hits = await store.searchChunks(SEED_IDS.lecture, 'secant slope', 3)
     expect(hits[0]?.filename).toMatch(/slides|limits/)
     expect(hits[0]?.content).toContain('secant')

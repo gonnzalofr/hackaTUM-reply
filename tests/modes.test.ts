@@ -20,7 +20,7 @@ import { createTree, PlanTreeError, validateOverlayExtension } from '../server/a
 import { deriveNodeStates } from '../server/agent/shared/roadmap/status'
 import { buildEffectiveRoadmap, type Roadmap } from '../shared/roadmap'
 import type { ModeId } from '../shared/core'
-import type { AnswerRow, StoredMessage } from '../server/db/ports'
+import type { AnswerRow, DataStore, StoredMessage } from '../server/db/ports'
 
 // ---------------------------------------------------------------- prompts
 const SHARED_DIR = join(import.meta.dirname, '../server/agent/shared/prompts')
@@ -258,6 +258,15 @@ describe('practice gate and tools', () => {
   const pose = (id = 'q1', extra: object = {}) => ({ examQuestionId: id, mode: 'recall', nodeId: 'limits', modelSolution: 'x + 1 = e^2, so x = e^2 - 1', ...extra })
   const conclude = { outcome: 'solved', verdict: 'Used the inverse of ln.', rung: null, missClass: null, retest: false }
 
+  /** The stored record of a pose and the learner's reply to it (what `conclude_problem` requires). */
+  async function recordPoseAndReply(store: DataStore, sessionId: string, reply = true) {
+    const msg = (role: 'assistant' | 'user', content: StoredMessage['content']) =>
+      store.appendMessage(sessionId, { sessionId, role, mode: 'practice', modelId: null, content, uiPayload: null, status: 'ok' })
+    await msg('assistant', [{ type: 'tool_use', id: 'pose-1', name: 'pose_exam_problem', input: pose() }])
+    await msg('user', [{ type: 'tool_result', tool_use_id: 'pose-1', content: 'Problem posed' }])
+    if (reply) await msg('user', [{ type: 'text', text: 'x + 1 = e^2, so x = e^2 - 1' }])
+  }
+
   it('poses the bank statement verbatim, hides the solution, rejects a second pose and a conclude with nothing active', async () => {
     const { ctx } = await withExam()
     const none = await run(concludeProblemTool, conclude, ctx)
@@ -283,8 +292,9 @@ describe('practice gate and tools', () => {
   })
 
   it('reveals the committed solution (plus the teacher\'s) on conclude, and lets conclude then pose work in one turn', async () => {
-    const { ctx } = await withExam()
+    const { ctx, store } = await withExam()
     await run(poseExamProblemTool, pose(), ctx)
+    await recordPoseAndReply(store, ctx.session.id)
     const done = await run(concludeProblemTool, conclude, ctx)
     expect(done.isError).toBeUndefined()
     expect(done.ui).toMatchObject({ outcome: 'solved' })
@@ -420,7 +430,7 @@ describe('mode wiring', () => {
       for (const t of tools) if (t.endsTurn && !t.persistResult) expect(t.onAnswer, `${t.name} needs onAnswer`).toBeTypeOf('function')
     }
     const names = (id: ModeId) => MODES[id].tools(ctxStub()).map((t) => t.name)
-    expect(names('visual')).toEqual(['show_visual', 'ask_check', 'read_material'])
+    expect(names('visual')).toEqual(['show_visual', 'ask_check', 'roadmap_extend', 'read_material'])
     expect(names('socratic')).toEqual(['ask_socratic', 'ask_check', 'roadmap_extend', 'read_material'])
     expect(names('practice')).toEqual(['pose_exam_problem', 'conclude_problem', 'read_material'])
     expect(names('teacher-roadmap')).toEqual(['read_material', 'propose_roadmap'])

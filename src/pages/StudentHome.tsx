@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { getLectureRoadmap, listCoursesWithLectures, type ApiLecture } from '../lib/api'
+import { badgeKey } from '../lib/badge-key'
 import { useAsync } from '../lib/use-async'
 import { useUser } from '../lib/user-state'
 
@@ -11,7 +12,9 @@ function hoursUntil(iso: string | null): number | null {
 
 /** "Lecture in N h · x/y ready": N from the schedule, x/y = nodes consolidated (best effort; hidden when the roadmap is unavailable). */
 function LectureBadge({ lecture }: { lecture: ApiLecture }) {
-  const { data } = useAsync((signal) => getLectureRoadmap(lecture.id, signal), lecture.id)
+  const { user } = useUser()
+  // The readiness is per student: the key includes the user, or a persona switch would show the previous student's badge.
+  const { data } = useAsync((signal) => getLectureRoadmap(lecture.id, signal), badgeKey(user?.id, lecture.id))
   const h = hoursUntil(lecture.scheduledAt)
   const ready = data ? `${data.nodes.filter((n) => n.state === 'consolidated').length}/${data.nodes.length} ready` : null
   const parts = [h === null ? null : `Lecture in ${h} h`, ready].filter(Boolean)
