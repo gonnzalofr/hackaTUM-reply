@@ -7,12 +7,12 @@ Two repos, one codebase:
 
 ## Review gate
 
-Every PR on `main` of hackaTUM-reply is reviewed by the HackaTum bot on its latest commit, and the review is posted in the PR.
+Every PR on `main` of hackaTUM-reply is reviewed by the HackaTum bot (acting as gonnzalofr) on its latest commit. The ruleset requires **1 approving review of the latest push** and green CI (`App (pnpm check)` and `Shell scripts`), squash only.
 
-- A PR merges only when the review of its **latest commit** is clean **and** CI (`App (pnpm check)` and `Shell scripts`) is green.
-- **HackaTum merges it** (squash). Don't merge your own PR.
-- If changes are needed, the review says what. Push the fixes to the same branch and the review runs again on the new commit.
-- A required `review` status check that enforces this in the ruleset is planned; until then the gate is HackaTum's.
+- If the review is clean, HackaTum **approves** the latest commit; otherwise it **requests changes** and says what.
+- A PR merges once CI is green and the bot has approved its latest commit. **HackaTum merges it** (squash). Don't merge your own PR.
+- Pushing a fix dismisses the approval; the review reruns on the new commit.
+- gonnzalofr's own PRs and the import PRs can't be self-approved, so HackaTum merges them through the repository-admin bypass, only after a clean review of that exact commit and green CI.
 
 ## How work in the copy reaches hackaTUM-reply
 
