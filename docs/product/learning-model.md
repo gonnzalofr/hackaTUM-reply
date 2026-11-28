@@ -17,10 +17,10 @@ The student chooses the mode and can switch at any time; the session stores it (
 | Mode | Role | Detail |
 |---|---|---|
 | Visual | Introduces a concept so the student can put it to use; interactive scenes, then checks that what was understood is correct | [visual](../agent-harness/visual/README.md) |
-| Socratic | Fills the gaps once concepts are understood separately, building connected knowledge. It is not for shaky concepts: it cannot teach what was never understood. Covers lecture and prior content only | [socratic](../agent-harness/socratic/README.md) |
+| Socratic | Runs after the visual introduction and finds each student's gaps with multiple-choice questions built on the professor's foundational questions (every wrong option is a known misconception), then closes them with short adaptive follow-ups. Every student answers every foundational question. Covers the professor's lesson plan only | [socratic](../agent-harness/socratic/README.md) |
 | Practice | Goes over the teacher's past exams with the AI; from there the student can move into teaching when something is not understood, and create notes | [practice](../agent-harness/practice/README.md) |
 
-The expected flow is introduction first (visual), then consolidation (Socratic). A mapping from a concept's state to the right mode (never seen, shaky, understood, solid) is guidance for the tutor, not an automatic choice.
+The expected flow is introduction first (visual), then the Socratic questions, which find the gaps and close them. A mapping from a concept's state to the right mode (never seen, shaky, understood, solid) is guidance for the tutor, not an automatic choice.
 
 ## Pace and level
 - No time limit on a session. The only limit is not re-reviewing what the student already masters.

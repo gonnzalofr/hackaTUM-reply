@@ -16,7 +16,7 @@ The AI does not manage the student's calendar or pressure them. Dates are the te
 
 ## What the student gets
 - A short roadmap per lecture, the same starting point for everyone, growing only for the student who struggles.
-- Three modes the student chooses between: **visual** (interactive, 3Blue1Brown-style scenes), **Socratic** (questions that connect concepts), **practice** (past exams).
+- Three modes the student chooses between: **visual** (interactive, 3Blue1Brown-style scenes), **Socratic** (multiple-choice questions from the professor's foundational questions that find each student's gaps), **practice** (past exams).
 - Concept notes and a map of them: the second brain and the learning tool are one thing (S2).
 
 ## MVP scope for the event
