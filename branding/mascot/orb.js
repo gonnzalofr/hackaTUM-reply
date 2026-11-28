@@ -29,10 +29,15 @@
     corrected: { tint: GREEN,    tw: .5,  turb: .7,  spike: 0, happy: 1 },
   };
 
+  // Caches are keyed by dot count; cap them so a canvas whose width keeps changing can't grow them forever.
+  const CACHE_MAX = 8;
+  const capped = (cache) => { const keys = Object.keys(cache); if (keys.length >= CACHE_MAX) delete cache[keys[0]]; };
+
   // Points on a Fibonacci sphere (golden-angle spacing), cached per count.
   const sphereCache = {};
   function sphere(n) {
     if (!sphereCache[n]) {
+      capped(sphereCache);
       const ga = Math.PI * (3 - Math.sqrt(5));
       sphereCache[n] = Array.from({ length: n }, (_, i) => {
         const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), th = i * ga;
@@ -51,6 +56,7 @@
   const spikeCache = {};
   function spikeWeights(n) {
     if (!spikeCache[n]) {
+      capped(spikeCache);
       spikeCache[n] = sphere(n).map(([x, y, z]) => {
         let best = 0, axis = 0;
         SPIKES.forEach((d, j) => { const v = x * d[0] + y * d[1] + z * d[2]; if (v > best) { best = v; axis = j; } });
@@ -78,28 +84,45 @@
   function create(canvas, opts = {}) {
     const ctx = canvas.getContext('2d');
     const scale = opts.scale ?? .2;
-    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // prefers-reduced-motion, watched live: the orb holds still and only redraws when something changes.
+    const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+    let reduced = !!mq?.matches;
     const S = { ...MOODS.idle, tint: [...MOODS.idle.tint] };
-    let mood = 'idle', happyStart = -99, visible = true, raf = 0, last = performance.now(), t = Math.random() * 20;
+    let mood = 'idle', happyStart = -99, visible = true, raf = 0, last = performance.now(), t = Math.random() * 20, dirty = true;
     const p = { x: 0, y: 0, sx: 0, sy: 0, on: false, hover: 0, w: 0, h: 0, dpr: 1, started: false };
+    const snapToMood = () => Object.assign(S, MOODS[mood], { tint: [...MOODS[mood].tint] });
+    const onMotionPref = () => { reduced = !!mq?.matches; if (reduced) snapToMood(); dirty = true; };
+    mq?.addEventListener?.('change', onMotionPref);
+
+    // Without a CSS size the canvas lays out at its own pixel size, so every resize on a 2x screen would
+    // double it. Fix such a canvas at its first measured size.
+    if (!canvas.style.width && !canvas.style.height && typeof getComputedStyle === 'function') {
+      const cs = getComputedStyle(canvas);
+      if (cs.width === `${canvas.width}px` && cs.height === `${canvas.height}px`) {
+        canvas.style.width = cs.width; canvas.style.height = cs.height;
+      }
+    }
 
     function size() {
       const r = canvas.getBoundingClientRect();
       p.dpr = Math.min(2, root.devicePixelRatio || 1); p.w = r.width; p.h = r.height;
       canvas.width = Math.round(r.width * p.dpr); canvas.height = Math.round(r.height * p.dpr);
+      dirty = true;
     }
     function setMood(next) {
       if (!MOODS[next]) throw new Error(`Unknown mood: ${next}`);
       if (next === 'corrected' && mood !== 'corrected') happyStart = performance.now() / 1000;
-      mood = next;
-      if (reduced) Object.assign(S, MOODS[next], { tint: [...MOODS[next].tint] }); // jump straight to the end state
+      mood = next; dirty = true;
+      if (reduced) snapToMood(); // jump straight to the end state
     }
     const onMove = (e) => { const r = canvas.getBoundingClientRect(); p.x = e.clientX - r.left; p.y = e.clientY - r.top; p.on = true; };
     const onLeave = () => { p.on = false; };
     canvas.addEventListener('pointermove', onMove);
     canvas.addEventListener('pointerenter', onMove);
     canvas.addEventListener('pointerleave', onLeave);
-    const ro = new ResizeObserver(size); ro.observe(canvas); size();
+    // ResizeObserver is missing in some test DOMs (jsdom); the loop re-measures on its own if it is.
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(size) : null;
+    ro?.observe(canvas); size();
     // Don't burn frames while the orb is off-screen.
     const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([e]) => { visible = e.isIntersecting; }) : null;
     io?.observe(canvas);
@@ -164,7 +187,8 @@
       // Inline viewers can lay the canvas out after load: wait until it has a real size.
       if (!(p.w > 10) || canvas.width !== Math.round(p.w * p.dpr)) { size(); if (!(p.w > 10)) return; }
       if (!p.started) { p.started = true; p.x = p.sx = p.w / 2; p.y = p.sy = p.h / 2; }
-      if (!reduced) { t += dt; ease(); }
+      if (!reduced) { t += dt; ease(); } else if (!dirty) return; // still frame: nothing changed, don't redraw
+      dirty = false;
       try { draw(); } catch (e) { console.error('VitruvianOrb', e); }
     }
     if (opts.mood) setMood(opts.mood);
@@ -174,10 +198,12 @@
       setMood,
       get mood() { return mood; },
       destroy() {
-        cancelAnimationFrame(raf); ro.disconnect(); io?.disconnect();
+        cancelAnimationFrame(raf); ro?.disconnect(); io?.disconnect();
+        mq?.removeEventListener?.('change', onMotionPref);
         canvas.removeEventListener('pointermove', onMove);
         canvas.removeEventListener('pointerenter', onMove);
         canvas.removeEventListener('pointerleave', onLeave);
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); // leave a clean canvas for reuse
       },
     };
   }

@@ -6,7 +6,7 @@ This folder holds the visual identity of the web app: name, logo, slogan, colour
 
 **Owner:** Jaime Blanchard. Ask before changing files in this folder.
 
-**Status: proposed.** The logo, slogan, colours and type are the proposal for the team; they become settled once Teammate A records them in `docs/decisions.md`. The mascot (the orb) is a proposal too. Nothing in the app uses these files yet. Replacing `public/favicon.svg` or putting the logo in the header is Teammate B's area (UI), so agree with them first.
+**Status: proposed.** The logo, slogan, colours and type are the proposal for the team; they become settled once Teammate A records them in `docs/decisions.md`. The mascot (the orb) is a proposal too, against the S53 cut of an animated mascot (see the mascot section). Nothing in the app uses these files yet. Replacing `public/favicon.svg` or putting the logo in the header is Teammate B's area (UI), so agree with them first.
 
 ## Logo
 
@@ -76,7 +76,7 @@ A Linear-style palette: a near-black base, greyscale linework and a single indig
 | Accent: spiral and circle gradient | `#828FFF` → `#5E6AD2` | same |
 | Accent: spiral square tint, second pose, "fig. 1" | `#828FFF` lavender | same |
 
-Indigo is the only brand colour. Keep everything else greyscale. The one exception is the mascot: its iridescent edge adds violet, teal, peach and pink, and its moods use coral `#EB5757` (wrong) and green `#4CB782` (corrected).
+Indigo is the only brand colour. Keep everything else greyscale. The one proposed exception is the mascot: its iridescent edge adds violet, teal, peach and pink, and its moods use coral `#EB5757` (wrong) and green `#4CB782` (corrected). Whether the design system allows that is open; see [`docs/design/design-system/README.md`](../docs/design/design-system/README.md).
 
 ## Type
 
@@ -86,33 +86,37 @@ Indigo is the only brand colour. Keep everything else greyscale. The one excepti
 
 ## Mascot: the orb (`mascot/`)
 
-The mascot is the confidently wrong classmate, drawn as an **iridescent particle orb**: a slowly morphing sphere of fine dots on the near-black base, with the indigo/lavender accent at its heart and violet, teal, peach and pink around its edge. The dots are placed by the golden angle (137.5°), the same Fibonacci rule as the spiral in the logo. It replaces the earlier Kai pictogram drafts, which are removed.
+> **Proposal against the S53 cut.** An animated mascot is on the agreed cut list (`TASKS.md` → "Cut list", `docs/decisions.md` → "Scope cuts", S53), so nothing in the app uses the orb and nobody should build it into the app before the demo path is green. It is offered as the answer to the open "orb, pixel character or humanoid" question in [`docs/design/mascot/README.md`](../docs/design/mascot/README.md), which stays the source for whether and when a mascot ships.
 
-**Name: open.** The orb has no name yet. The repo still calls the classmate "Kai" (`docs/decisions.md`, `CLAUDE.md`); renaming or dropping that is Teammate A's call.
+The mascot is drawn as an **iridescent particle orb**: a slowly morphing sphere of fine dots on the near-black base, with the indigo/lavender accent at its heart and violet, teal, peach and pink around its edge. The dots are placed by the golden angle (137.5°), the same Fibonacci rule as the spiral in the logo. It replaces the earlier Kai pictogram drafts, which are removed.
+
+**Name: open.** The orb has no name yet.
 
 It is a live `<canvas>` animation, not an SVG, so it reacts to the student:
 
 - **Pointer:** moving the pointer over it (no click) makes the surface rise slightly toward the pointer and those dots brighten.
-- **Moods** follow the assessment the code already computes, so the UI picks the mood without asking the model:
+- **Moods** are set by the app from what it already knows about the turn, never by the model:
 
-| Mood | `BeliefStatus` | What the orb does | When it shows in the app |
+| Mood | What it means | What the orb does | Agent state in `docs/design/mascot` |
 |---|---|---|---|
-| `idle` | (none yet) | Slow drift and spin | Before the student answers |
-| `wrong` | `reinforced` | Sharp coral spikes snap out and quiver | The learner agreed with the misconception, so the classmate doubles down |
-| `confused` | `unresolved` | Surface turns turbulent | Not fixed yet; the follow-up about the weakest link |
-| `corrected` | `corrected` | Turns green and hops for joy (three bounces, then a small hop every few seconds) | The learner set the classmate straight |
+| `idle` | Waiting for the student | Slow drift and spin | idle |
+| `wrong` | The answer or idea on the table is wrong | Sharp coral spikes snap out and quiver | (new; the mascot's misconception) |
+| `confused` | Not resolved yet; a follow-up is coming | Surface turns turbulent | thinking / asking |
+| `corrected` | The student set it straight | Turns green and hops for joy (three bounces, then a small hop every few seconds) | celebrating |
 
-`BeliefStatus` refers to `BeliefStatusSchema` in `src/types/contracts.ts`, computed in `server/assess.ts`.
+*Prototype note:* in the Teach Kai prototype (superseded, removed in Phase 0) the moods map onto `BeliefStatus`: `reinforced` → `wrong`, `unresolved` → `confused`, `corrected` → `corrected`.
 
 | File | Use |
 |---|---|
-| `orb.js` | The orb, as a dependency-free script. `VitruvianOrb.create(canvas, { scale, mood })` returns `{ setMood, mood, destroy }`. Size the canvas with CSS; `scale` is the orb radius as a share of the canvas width (default 0.2). |
+| `orb.js` | The orb, as a dependency-free script. `VitruvianOrb.create(canvas, { scale, mood })` returns `{ setMood, mood, destroy }`. `scale` is the orb radius as a share of the canvas width (default 0.2). |
 | `orb.html` | Demo page: the mood buttons, plus the orb at 120, 64 and 32 px. Open it in a browser. |
 
-Notes for using it in the app (Teammate B's area):
-- It respects `prefers-reduced-motion` (the orb holds still and switches moods instantly) and stops drawing while it is off-screen.
+Notes for using it in the app, if the mascot is ever un-cut (Teammate B's area):
+- Size the canvas with CSS. If it has no CSS size, `create()` fixes it at its first measured size so it can't keep growing on high-DPI screens.
+- It respects `prefers-reduced-motion`, live (the orb holds still, switches moods instantly and only redraws when something changes), and stops drawing while it is off-screen. Without `ResizeObserver` (e.g. jsdom in Vitest) it still starts.
 - The number and size of the dots scale with the drawn size, so it still reads at avatar size. At 32 px the spikes barely show; use 64 px or more where the mood matters.
-- Call `destroy()` when the canvas unmounts.
+- Call `destroy()` when the canvas unmounts; it also clears the canvas.
+- Its colours go beyond the single indigo accent; that is an open question in [`docs/design/design-system/README.md`](../docs/design/design-system/README.md).
 
 The orb is our own design. Don't copy existing characters or product mascots.
 
