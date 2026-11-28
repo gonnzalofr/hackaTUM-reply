@@ -36,6 +36,12 @@ Live Bedrock runs of the Socratic mode (PR #40). Simulated students, labelled as
 - Follow-ups were concrete counterexamples aimed at the picked misconception: after "f(x+h) = f(x)+h", *"f(x) = x², a = 1, h = 2: what is f(a+h)?"*, then *"f(3+2)?"*; after "averaging the positions", carts with linear positions.
 - The remaining rejection was the blind solver catching a follow-up whose **answer key was wrong** ("solver picked 2, the key says 0").
 
+## Stuck student: the follow-up cap (6 turns)
+Scripted to answer the first foundational question and **every** follow-up wrong, to test the second reveal exception (after 3 follow-ups without a right answer, explain and move on; team decision).
+- Three follow-ups, each a concrete case of the same slip: f(2+3), f(3+1), f(1+2) for "f(a+h) = f(a)+h".
+- Then the tutor revealed the answer with the professor's explanation and moved on: *"That one took three tries, and the pattern is clear: you're treating f(a+h) as f(a)+h. The rule is to put a+h in wherever x was. So for f(x) = x²+1, we get (a+h)²+1 = a²+2ah+h²+1. Let's move to the next question."* Then foundational question 2.
+- 0 rejections; turns 1.2–8.6 s (median 5.6 s, follow-up generation included).
+
 ## Open
 - A regenerated follow-up still costs ~8–14 s; most turns take 1–3 s.
 - After a rejected follow-up the model sometimes repeats its lead-in sentence ("…Let me try that again…").
