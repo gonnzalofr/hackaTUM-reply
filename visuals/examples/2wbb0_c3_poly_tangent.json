@@ -1,0 +1,16 @@
+{
+  "templateId": "derivative_tangent",
+  "params": {
+    "courseBadge": "2WBB0 · C3 Tangent",
+    "title": "Tangent to f(x) = 0.5x^2 - x + 1 at x0 = 2",
+    "fn": {
+      "kind": "poly",
+      "coeffs": [1.0, -1.0, 0.5]
+    },
+    "x0": 2.0,
+    "hStart": 1.2,
+    "xMin": -1.5,
+    "xMax": 3.8,
+    "showDerivativeTrace": false
+  }
+}

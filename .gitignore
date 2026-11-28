@@ -41,3 +41,10 @@ rootkey.csv
 *.pfx
 .envrc
 secrets.*
+
+# Python & Manim build scratch (final clips live in public/visuals/)
+__pycache__/
+*.pyc
+visuals/.build/
+visuals/media/
+public/visuals/generated/

@@ -1,0 +1,342 @@
+{
+  "version": 1,
+  "courseSkeleton": {
+    "title": "TU/e Electrical Engineering · Pre-Lecture Math Readiness",
+    "courses": [
+      {
+        "code": "2WBB0",
+        "name": "Calculus Variant 2",
+        "term": "Yr1 · Q1"
+      },
+      {
+        "code": "5EZA0",
+        "name": "Math 1 (Linear Algebra)",
+        "term": "Yr1 · Q2"
+      }
+    ]
+  },
+  "assets": [
+    {
+      "id": "precalc-unit-circle-euler",
+      "sceneFile": "visuals/scenes/precalc_unit_circle.py",
+      "sceneClass": "PrecalcUnitCircleEuler",
+      "title": "Unit Circle, Trig Waves & Euler's Formula",
+      "shortTitle": "Unit Circle & Euler",
+      "trackId": "precalc",
+      "trackName": "Pre-Calculus Foundations",
+      "courseCode": "2WBB0",
+      "courseName": "Calculus Variant 2",
+      "term": "Yr1 · Q1",
+      "lectureTarget": "Before Lecture 1 (Functions, Trig & Complex Numbers C1/C14)",
+      "renderType": "2D Manim",
+      "interactiveLab": "unit-circle",
+      "prerequisites": [],
+      "summary": "See sine and cosine as vertical and horizontal projections of circular motion, then lift rotation onto the complex plane via Euler's formula.",
+      "keyFormula": "e^{iθ} = cos(θ) + i·sin(θ)",
+      "professorGoal": "Students must read phase angles θ on the unit circle and convert between polar and Cartesian complex form before tackling limits and phasors.",
+      "chapters": [
+        {
+          "id": "unit-circle",
+          "title": "Circular projection",
+          "startSec": 0.0,
+          "formula": "(x, y) = (cos θ, sin θ)",
+          "note": "A radius rotating counter-clockwise traces cos(θ) along the horizontal axis and sin(θ) vertically."
+        },
+        {
+          "id": "trig-waves",
+          "title": "Unwinding into waves",
+          "startSec": 4.5,
+          "formula": "y(θ) = sin θ,  x(θ) = cos θ",
+          "note": "Unrolling the angle θ horizontally turns circular height directly into the periodic sine and cosine waveforms."
+        },
+        {
+          "id": "euler-rotation",
+          "title": "Euler's complex rotation",
+          "startSec": 11.7,
+          "formula": "e^{iπ} + 1 = 0",
+          "note": "Interpreting the axes as Re and Im makes e^{iθ} pure rotation on the unit circle — at θ = π you land on -1."
+        }
+      ],
+      "quickCheck": {
+        "prompt": "Why does multiplying any complex number z by e^{iπ/2} rotate it 90° counter-clockwise without changing its length?",
+        "hint": "Check both the magnitude |e^{iπ/2}| and what cos(π/2) + i·sin(π/2) simplifies to.",
+        "takeaway": "|e^{iθ}| = √(cos²θ + sin²θ) = 1, and e^{iπ/2} = i. Multiplication adds angles and multiplies magnitudes, so length is preserved while angle increases by +π/2."
+      },
+      "durationSec": 17.63,
+      "videoUrl": "/visuals/clips/precalc-unit-circle-euler.mp4",
+      "posterUrl": "/visuals/posters/precalc-unit-circle-euler.png",
+      "ready": true,
+      "sizeKb": 588.3
+    },
+    {
+      "id": "calc-derivative-tangent",
+      "sceneFile": "visuals/scenes/calc_derivative.py",
+      "sceneClass": "CalcDerivativeTangent",
+      "title": "Limits & Derivatives: Secant to Tangent",
+      "shortTitle": "Secant → Tangent",
+      "trackId": "calculus",
+      "trackName": "Calculus Core",
+      "courseCode": "2WBB0",
+      "courseName": "Calculus Variant 2",
+      "term": "Yr1 · Q1",
+      "lectureTarget": "Before Lecture 3 (Limits C2 & Differentiation C3)",
+      "renderType": "2D Manim",
+      "interactiveLab": "derivative",
+      "prerequisites": [
+        "precalc-unit-circle-euler"
+      ],
+      "summary": "Watch the average slope over a finite step h collapse into the instantaneous tangent line as h → 0, then trace out the full derivative curve f'(x).",
+      "keyFormula": "f'(x₀) = lim_{h→0} [f(x₀+h) - f(x₀)] / h",
+      "professorGoal": "Students should recognize the derivative as the best local linear approximation—not just a symbolic power rule—before chain rule and Taylor series.",
+      "chapters": [
+        {
+          "id": "secant-slope",
+          "title": "Average rate (secant)",
+          "startSec": 0.0,
+          "formula": "Δy / Δx = (f(x₀+h) - f(x₀)) / h",
+          "note": "With finite step h, the secant line connects two distinct points and measures average slope across the interval."
+        },
+        {
+          "id": "limit-to-tangent",
+          "title": "Taking the limit h → 0",
+          "startSec": 4.5,
+          "formula": "f'(x₀) = lim_{h→0} Δy / Δx",
+          "note": "Shrinking h pulls the second point onto x₀; the secant locks into the tangent line touching the curve smoothly."
+        },
+        {
+          "id": "sweep-derivative",
+          "title": "Tracing f'(x) everywhere",
+          "startSec": 10.03,
+          "formula": "f'(x) = 0 at local extrema",
+          "note": "Sliding x₀ across the domain plots the tangent slope at each point—zero wherever the curve flattens out."
+        }
+      ],
+      "quickCheck": {
+        "prompt": "Why can't we simply substitute h = 0 into (f(x₀ + h) - f(x₀)) / h, yet the limit still has a well-defined finite slope?",
+        "hint": "Think about what happens to both numerator and denominator as h shrinks.",
+        "takeaway": "Direct substitution yields 0/0 (indeterminate), because a single point doesn't determine a line. The limit tracks the ratio of two vanishingly small changes, which converges to the local linear zoom slope."
+      },
+      "durationSec": 18.23,
+      "videoUrl": "/visuals/clips/calc-derivative-tangent.mp4",
+      "posterUrl": "/visuals/posters/calc-derivative-tangent.png",
+      "ready": true,
+      "sizeKb": 599.4
+    },
+    {
+      "id": "calc-riemann-ftc",
+      "sceneFile": "visuals/scenes/calc_riemann_ftc.py",
+      "sceneClass": "CalcRiemannFTC",
+      "title": "Riemann Sums & the Fundamental Theorem",
+      "shortTitle": "Riemann Sums & FTC",
+      "trackId": "calculus",
+      "trackName": "Calculus Core",
+      "courseCode": "2WBB0",
+      "courseName": "Calculus Variant 2",
+      "term": "Yr1 · Q1",
+      "lectureTarget": "Before Lecture 6 (Integration & Antiderivatives C5)",
+      "renderType": "2D Manim",
+      "interactiveLab": "riemann",
+      "prerequisites": [
+        "calc-derivative-tangent"
+      ],
+      "summary": "Refine discrete midpoint rectangles from n = 4 to 40 into an exact integral, then see why the accumulation rate dA/dx equals the curve height f(x).",
+      "keyFormula": "d/dx ∫_a^x f(t) dt = f(x)",
+      "professorGoal": "Before integration techniques and ODEs, students must grasp why differentiation and integration undo each other geometrically.",
+      "chapters": [
+        {
+          "id": "riemann-rectangles",
+          "title": "Discrete rectangle sum",
+          "startSec": 0.0,
+          "formula": "Σ f(tᵢ) Δt  (n = 4)",
+          "note": "Start by slicing the interval [a, b] into wide rectangles of width Δt and summing their areas."
+        },
+        {
+          "id": "limit-integral",
+          "title": "Refining Δt → 0",
+          "startSec": 3.8,
+          "formula": "lim_{n→∞} Σ f(tᵢ) Δt = ∫_a^b f(t) dt",
+          "note": "Doubling n shrinks the corner approximation error until the sum locks onto the smooth signed area."
+        },
+        {
+          "id": "ftc-accumulation",
+          "title": "Fundamental Theorem link",
+          "startSec": 9.33,
+          "formula": "dA ≈ f(x)·dx  ⇒  F'(x) = f(x)",
+          "note": "Nudging the right boundary by dx adds a gold strip of height f(x), so the slope of the area curve F(x) is literally f(x)."
+        }
+      ],
+      "quickCheck": {
+        "prompt": "If f(x) stays positive on [a, b] but decreases toward zero, is the accumulated area F(x) = ∫_a^x f(t) dt increasing or decreasing?",
+        "hint": "Look at the sign of the added gold strip dA = f(x) dx.",
+        "takeaway": "F(x) is still strictly increasing—just more slowly—because F'(x) = f(x) > 0. The curve F(x) becomes concave down since F''(x) = f'(x) < 0."
+      },
+      "durationSec": 17.13,
+      "videoUrl": "/visuals/clips/calc-riemann-ftc.mp4",
+      "posterUrl": "/visuals/posters/calc-riemann-ftc.png",
+      "ready": true,
+      "sizeKb": 500.1
+    },
+    {
+      "id": "calc-3d-gradient-surface",
+      "sceneFile": "visuals/scenes/calc_3d_gradient.py",
+      "sceneClass": "Calc3DGradientSurface",
+      "title": "3D Surface, Partial Derivatives & Gradient",
+      "shortTitle": "3D Surface & Gradient",
+      "trackId": "calculus",
+      "trackName": "Calculus Core",
+      "courseCode": "2WBB0 → 5EZA0",
+      "courseName": "Calculus to Vector Space Bridge",
+      "term": "Yr1 · Q1→Q2",
+      "lectureTarget": "Before Multivariable / Vector Geometry Intro",
+      "renderType": "3D Manim",
+      "interactiveLab": "surface-3d",
+      "prerequisites": [
+        "calc-derivative-tangent"
+      ],
+      "summary": "Orbit a 3D surface z = f(x, y), slice along constant-y and constant-x curves for partial derivatives, build the tangent plane, and project the steepest-ascent gradient vector.",
+      "keyFormula": "∇f(x, y) = [∂f/∂x, ∂f/∂y]ᵀ",
+      "professorGoal": "Bridge 1D tangent lines into 3D tangent planes and vector-valued slopes ahead of vector spaces, planes, and optimization.",
+      "chapters": [
+        {
+          "id": "surface-3d",
+          "title": "3D scalar height field",
+          "startSec": 0.0,
+          "formula": "z = 2.2·exp(-0.34(x² + y²))",
+          "note": "A function of two variables lifts every point (x, y) in the floor plane up to height z = f(x, y)."
+        },
+        {
+          "id": "partial-slices",
+          "title": "Directional slice curves",
+          "startSec": 5.0,
+          "formula": "∂f/∂x (fix y),  ∂f/∂y (fix x)",
+          "note": "Holding one coordinate constant slices the 3D hill into ordinary 1D curves whose slopes are the partial derivatives."
+        },
+        {
+          "id": "tangent-plane-gradient",
+          "title": "Tangent plane & ∇f",
+          "startSec": 8.8,
+          "formula": "z ≈ z₀ + fₓ(x-x₀) + fᵧ(y-y₀)",
+          "note": "Both partial slopes span the local tangent plane, while the 2D gradient vector ∇f on the floor always points straight uphill."
+        }
+      ],
+      "quickCheck": {
+        "prompt": "Why does the gradient vector ∇f(x₀, y₀) live in the 2D input plane (x, y) rather than pointing diagonally up into 3D space?",
+        "hint": "Count the components of [∂f/∂x, ∂f/∂y]ᵀ and ask what direction you can walk in the domain.",
+        "takeaway": "∇f tells you which direction to step in the input domain (x, y) to increase z fastest—its length |∇f| encodes how steep that climb is."
+      },
+      "durationSec": 15.8,
+      "videoUrl": "/visuals/clips/calc-3d-gradient-surface.mp4",
+      "posterUrl": "/visuals/posters/calc-3d-gradient-surface.png",
+      "ready": true,
+      "sizeKb": 720.2
+    },
+    {
+      "id": "linalg-matrix-transform",
+      "sceneFile": "visuals/scenes/linalg_transform.py",
+      "sceneClass": "LinalgMatrixTransform",
+      "title": "Matrix Transformations, Basis & Determinant",
+      "shortTitle": "Matrices & Determinant",
+      "trackId": "linalg",
+      "trackName": "Math 1 · Linear Algebra Prep",
+      "courseCode": "5EZA0",
+      "courseName": "Math 1 (Linear Algebra for EE)",
+      "term": "Yr1 · Q2",
+      "lectureTarget": "Before Lecture 2 (Matrix Algebra & Determinants)",
+      "renderType": "2D Manim",
+      "interactiveLab": "matrix-2d",
+      "prerequisites": [
+        "precalc-unit-circle-euler"
+      ],
+      "summary": "Read a 2×2 matrix geometrically: its columns record where the basis vectors i-hat and j-hat land, det(A) measures area scaling, and det(B) = 0 collapses 2D space onto a line.",
+      "keyFormula": "Area(A·□) = |det(A)| = |ad - bc|",
+      "professorGoal": "Students who see matrices as space deformations immediately understand why det(A) = 0 means non-invertible, rank collapse, and dependent columns.",
+      "chapters": [
+        {
+          "id": "basis-vectors",
+          "title": "Columns = transformed basis",
+          "startSec": 0.0,
+          "formula": "A = [A·î  A·ĵ]",
+          "note": "Because linearity preserves grids, knowing where just two basis vectors land fixes the fate of every vector in ℝ²."
+        },
+        {
+          "id": "apply-matrix",
+          "title": "Grid morph & det(A) area",
+          "startSec": 2.6,
+          "formula": "det(A) = 2.0(1.5) - 1.0(0.5) = 2.5",
+          "note": "The unit square stretches into a parallelogram of area 2.5—every region in the plane scales by the exact same factor |det(A)|."
+        },
+        {
+          "id": "singular-collapse",
+          "title": "Singular matrix (det = 0)",
+          "startSec": 8.0,
+          "formula": "det(B) = 0  ⇒  rank(B) = 1",
+          "note": "When the columns become collinear, area collapses to zero; multiple inputs land on the same output, so no inverse B⁻¹ can undo it."
+        }
+      ],
+      "quickCheck": {
+        "prompt": "Geometrically, why does det(A) = 0 guarantee that A⁻¹ cannot exist?",
+        "hint": "Think about what happens to the dimension of the output space when the unit square flattens to zero area.",
+        "takeaway": "Zero area means 2D space got squashed onto a 1D line (or a point). Infinitely many distinct input vectors collide onto the same output, making reversal impossible."
+      },
+      "durationSec": 14.0,
+      "videoUrl": "/visuals/clips/linalg-matrix-transform.mp4",
+      "posterUrl": "/visuals/posters/linalg-matrix-transform.png",
+      "ready": true,
+      "sizeKb": 1461.0
+    },
+    {
+      "id": "linalg-eigen-and-projection",
+      "sceneFile": "visuals/scenes/linalg_eigen_proj.py",
+      "sceneClass": "LinalgEigenAndProjection",
+      "title": "Eigenvectors & Orthogonal Projection",
+      "shortTitle": "Eigen & Projection",
+      "trackId": "linalg",
+      "trackName": "Math 1 · Linear Algebra Prep",
+      "courseCode": "5EZA0",
+      "courseName": "Math 1 (Linear Algebra for EE)",
+      "term": "Yr1 · Q2",
+      "lectureTarget": "Before Lecture 5 (Eigenvalues & Orthogonality)",
+      "renderType": "2D Manim",
+      "interactiveLab": "eigen-proj",
+      "prerequisites": [
+        "linalg-matrix-transform"
+      ],
+      "summary": "Contrast ordinary vectors knocked off their span with eigenvectors that purely stretch by λ, then visualize orthogonal projection and its perpendicular least-squares residual.",
+      "keyFormula": "Av = λv   |   proj_u(v) = (v·u / u·u) u",
+      "professorGoal": "Lock in geometric intuition for invariant eigenspaces (crucial for EE coupled ODEs) and orthogonal projections (crucial for Gram-Schmidt and least squares).",
+      "chapters": [
+        {
+          "id": "non-eigenvectors",
+          "title": "Typical vectors rotate",
+          "startSec": 0.0,
+          "formula": "Av not parallel to v",
+          "note": "Under a matrix transformation A, a generic vector gets knocked off its original dashed span line."
+        },
+        {
+          "id": "eigenvector-spans",
+          "title": "Invariant eigen-directions",
+          "startSec": 4.67,
+          "formula": "Av₁ = 2.5 v₁,  Av₂ = 1.0 v₂",
+          "note": "Eigenvectors are the special axes that stay locked on their own span lines—A acts on them like simple scalar multiplication."
+        },
+        {
+          "id": "orthogonal-projection",
+          "title": "Orthogonal projection & error",
+          "startSec": 10.67,
+          "formula": "e = v - v̂,  e · u = 0",
+          "note": "Dropping a 90° perpendicular onto span(u) finds the unique closest approximation v̂—the geometric core of least-squares fitting."
+        }
+      ],
+      "quickCheck": {
+        "prompt": "Why must the residual error vector e = v - v̂ be perpendicular to the subspace u for v̂ to be the closest point to v?",
+        "hint": "Apply the Pythagorean theorem to any other candidate point w along the line span(u).",
+        "takeaway": "For any other point w on the line, ‖v - w‖² = ‖e‖² + ‖v̂ - w‖² ≥ ‖e‖². The hypotenuse is always strictly longer than the perpendicular leg."
+      },
+      "durationSec": 16.37,
+      "videoUrl": "/visuals/clips/linalg-eigen-and-projection.mp4",
+      "posterUrl": "/visuals/posters/linalg-eigen-and-projection.png",
+      "ready": true,
+      "sizeKb": 460.6
+    }
+  ]
+}

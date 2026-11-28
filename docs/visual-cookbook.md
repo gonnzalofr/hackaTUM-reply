@@ -1,0 +1,282 @@
+# Vitruvian Visual Cookbook — What & When to Use in a Student Session
+
+This cookbook defines **when**, **how**, and **in what order** a student (or the Vitruvian Agent Harness) should use the pre-rendered 3Blue1Brown Manim clips and interactive browser labs across TU/e Year 1 Q1 (**`2WBB0` Calculus Variant 2**) and Year 1 Q2 (**`5EZA0` Math 1 · Linear Algebra**).
+
+All IDs, chapter timestamps, and interactive lab keys below match [`public/visuals/manifest.json`](../public/visuals/manifest.json) and are mirrored programmatically in [`src/visuals/cookbook.ts`](../src/visuals/cookbook.ts) (verified by `tests/visuals.test.ts`).
+
+---
+
+## 1. The Golden Rule: Choosing the Right Modality
+
+Every concept exists in **three forms**. Pick the modality that matches what the student needs *right now* in their session:
+
+| Modality | Use it when… | Avoid it when… | Typical duration |
+|---|---|---|---|
+| **Manim Animation** (`video`) | The student is seeing the geometric idea for the **first time**, needs a crisp big-picture narrative, or has a mental-model gap ("I know the formula, not *why* it works"). | They already get the story and just need to test edge cases or build muscle memory. | 15–20 s (or jump to one 5 s chapter) |
+| **Interactive Lab** (`interactive`) | The student holds a **specific misconception** or needs to **predict & test** ("What happens if $h \to 0$?", "What happens when $\det(A) = 0$?", "Can a rotation have a real eigenvector?"). | They have no idea what the axes or colors mean yet (show 1 chapter of the Manim clip first). | 1–2 min guided experiment |
+| **Side-by-Side** (`split`) | The student is **revising right before class** or bridging an abstract algebraic definition directly to a parameter slider. | Narrow mobile viewports (< 1024 px); prefer switching tabs sequentially there. | 2–3 min |
+| **Pre-Lecture Check → Teach Kai** | Immediately **after** the visual step, to confirm the student can articulate the *why* in their own words without looking at the animation. | Before the student has basic vocabulary for the concept (causes frustration instead of productive struggle). | 1–3 min |
+
+---
+
+## 2. Standard 5-Minute Pre-Lecture Session Pattern
+
+Whether driven by a student manually or orchestrated by the **Agent Harness** (`Visual` → `Socratic`), run every pre-lecture concept through this 4-beat loop:
+
+1. **Frame the lecturer's goal (15 s):** Show *why* this concept matters for the upcoming lecture (`asset.lectureTarget` + `asset.professorGoal`).
+2. **Watch the mental model (20 s):** Play the Manim clip (or jump straight to the relevant chapter `startSec`). Pause on the key formula pill.
+3. **Predict → Tweak in the Interactive Lab (90 s):** Give the student **one concrete micro-experiment** (see Section 3 & 4 below)—never just "play around". Always ask them to predict the outcome before dragging the slider.
+4. **Lock it in (60 s):** Answer the module's **Pre-Lecture Sanity Check** (or hand off to **Teach Kai / Socratic** so the student explains the concept back in their own words), then mark the concept **Ready**.
+
+---
+
+## 3. Pre-Lecture Recipes (By Upcoming Lecture)
+
+### Recipe A — Before `2WBB0` Lecture 1: Functions, Trig & Complex Numbers (C1 / C14)
+- **Prerequisite chain:** None (entry point).
+- **Resource:** `precalc-unit-circle-euler` ([Manim clip](../public/visuals/clips/precalc-unit-circle-euler.mp4) · `unit-circle` lab)
+- **Session flow (~4 min):**
+  1. **Watch (`0:00` → `0:18`):** Full clip from circular projections to Euler's rotation.
+  2. **Experiment (`interactive`):** Click preset **`π/2 (×i)`**, then **`π (e^{iπ}=-1)`**, then sweep modulus $r$. Verify that changing $\theta$ rotates while changing $r$ only scales.
+  3. **Verify:** Answer why multiplying $z$ by $e^{i\pi/2}$ rotates $90^\circ$ without stretching.
+
+### Recipe B — Before `2WBB0` Lecture 3: Limits & Differentiation (C2 / C3)
+- **Prerequisite chain:** `precalc-unit-circle-euler` → `calc-derivative-tangent`.
+- **Resource:** `calc-derivative-tangent` ([Manim clip](../public/visuals/clips/calc-derivative-tangent.mp4) · `derivative` lab)
+- **Session flow (~5 min):**
+  1. **Watch (`0:00` → `0:10`):** Secant slope collapsing into tangent as $h \to 0$.
+  2. **Experiment (`interactive`):** Keep $x_0 = 0.75$ and drag $h$ from `1.2` down to `0.002` watching `|error|` vanish. Then enable **Show $f'(x)$** and slide $x_0$ to a peak/valley where the tangent goes flat ($f'(x_0) = 0$).
+  3. **Watch (`0:10` → `0:18`):** Confirm how sweeping the tangent traces the full derivative curve.
+  4. **Verify:** Explain why $h = 0$ directly gives $0/0$ even though the limit is finite.
+
+### Recipe C — Before `2WBB0` Lecture 6: Integration & Fundamental Theorem (C5)
+- **Prerequisite chain:** `calc-derivative-tangent` → `calc-riemann-ftc`.
+- **Resource:** `calc-riemann-ftc` ([Manim clip](../public/visuals/clips/calc-riemann-ftc.mp4) · `riemann` lab)
+- **Session flow (~5 min):**
+  1. **Watch (`0:00` → `0:09`):** Midpoint rectangles refining $n = 4 \to 8 \to 16 \to 40 \to \int_a^b f(t)\,dt$.
+  2. **Experiment (`interactive`):** Compare **Left**, **Mid**, and **Right** rules at $n = 6$, then drag $n \to 60$. Next, slowly drag the upper bound **$b$** while watching the bottom violet curve $F(x)$ climb steepest where $f(t)$ is tallest.
+  3. **Watch (`0:09` → `0:17`):** Lock in the gold strip $dA \approx f(x)\,dx \implies F'(x) = f(x)$.
+  4. **Verify:** Predict whether $F(x)$ increases or decreases when $f(x) > 0$ is falling.
+
+### Recipe D — Multivariable & Vector Geometry Bridge (`2WBB0 → 5EZA0 / 5EZB0`)
+- **Prerequisite chain:** `calc-derivative-tangent` → `calc-3d-gradient-surface`.
+- **Resource:** `calc-3d-gradient-surface` ([3D Manim clip](../public/visuals/clips/calc-3d-gradient-surface.mp4) · `surface-3d` lab)
+- **Session flow (~5 min):**
+  1. **Watch (`0:00` → `0:16`):** Full 3D orbit showing slice curves, tangent plane, and floor gradient $\nabla f$.
+  2. **Experiment (`interactive`):** Drag to orbit the 3D surface. Switch to **Hyperbolic saddle**, move $(x_0, y_0)$ near $(0, 0)$, and watch $\partial f/\partial x$ and $\partial f/\partial y$ take opposite signs while $\nabla f$ flips direction.
+  3. **Verify:** Explain why $\nabla f$ lives in the 2D input plane rather than 3D space.
+
+### Recipe E — Before `5EZA0` Lecture 2: Matrix Algebra & Determinants (Math 1)
+- **Prerequisite chain:** `precalc-unit-circle-euler` → `linalg-matrix-transform`.
+- **Resource:** `linalg-matrix-transform` ([Manim clip](../public/visuals/clips/linalg-matrix-transform.mp4) · `matrix-2d` lab)
+- **Session flow (~5 min):**
+  1. **Watch (`0:00` → `0:08`):** See columns of $A$ as landing spots of $\hat{\imath}, \hat{\jmath}$ and area scaling by $|\det(A)|$.
+  2. **Experiment (`interactive`):** Click **Reflect (`det=-1`)** to see orientation flip, then **Singular (`det=0`)**, and scrub the morph slider $t$ from `0% → 100%` to watch 2D space crush into a 1D line.
+  3. **Watch (`0:08` → `0:15`):** Reinforce rank collapse and why $B^{-1}$ cannot exist.
+  4. **Verify:** Give a geometric proof (no formulas) for why $\det(A)=0 \implies$ non-invertible.
+
+### Recipe F — Before `5EZA0` Lecture 5: Eigenvalues & Orthogonality (Math 1)
+- **Prerequisite chain:** `linalg-matrix-transform` → `linalg-eigen-and-projection`.
+- **Resource:** `linalg-eigen-and-projection` ([Manim clip](../public/visuals/clips/linalg-eigen-and-projection.mp4) · `eigen-proj` lab)
+- **Session flow (~6 min):**
+  1. **Watch (`0:00` → `0:11`):** Contrast an off-axis vector with the two invariant eigenvector spans.
+  2. **Experiment — Part 1 (`interactive`, Eigenvector Sweep):** Sweep $\theta$ until $\angle(\mathbf{v}, A\mathbf{v}) = 0^\circ$ lights up emerald at $45^\circ$ ($\lambda = 2.5$) and $135^\circ$ ($\lambda = 1.0$). Then switch to **Rotation $60^\circ$** and discover why no real angle ever aligns!
+  3. **Watch (`0:11` → `0:18`) + Experiment — Part 2 (Orthogonal Projection):** Drag $\mathbf{v}$ and subspace angle $u$; verify $\mathbf{e}\cdot\hat{\mathbf{u}} = 0.0000$ holds for every choice.
+  4. **Verify:** Explain via Pythagoras why $\mathbf{e} \perp \mathbf{u}$ guarantees shortest distance.
+
+---
+
+## 4. Misconception → Visual Prescription Cheat Sheet (For Socratic / Agent Triggers)
+
+Use this table whenever a student gets stuck mid-session or reveals a misconception during a Socratic check:
+
+| Student symptom / misconception | Prescribe Asset | Cue Chapter | Mode | Guided Lab Task |
+|---|---|---|---|---|
+| "Trig is only about triangles; I don't get $e^{i\theta}$." | `precalc-unit-circle-euler` | `euler-rotation` | `split` | Click `π/2 (×i)` and `π` presets and compare Cartesian vs Polar readouts. |
+| "Derivative is just applying $nx^{n-1}$; why do we need limits?" | `calc-derivative-tangent` | `limit-to-tangent` | `interactive` | Shrink $h$ from `1.2` to `0.002` and watch secant error collapse toward $0$. |
+| "At a maximum, $f'(x)$ must be huge." | `calc-derivative-tangent` | `sweep-derivative` | `interactive` | Enable `Show f'(x)` and move $x_0$ to the local peak until tangent turns horizontal ($f'=0$). |
+| "Integrals and derivatives are unrelated formulas." | `calc-riemann-ftc` | `ftc-accumulation` | `split` | Drag upper limit $b$ while comparing height of $f(b)$ to slope of $F(b)$. |
+| "Riemann sums only work with tiny $n$; left/mid/right don't differ." | `calc-riemann-ftc` | `riemann-rectangles` | `interactive` | At $n = 6$, toggle Left / Mid / Right and compare `|error|` against exact $\int$. |
+| "Gradient $\nabla f$ points straight up in 3D." | `calc-3d-gradient-surface` | `tangent-plane-gradient` | `interactive` | Orbit the 3D surface from above and observe $\nabla f$ lying flat on the $(x, y)$ floor pointing toward the peak. |
+| "A matrix is just a table of numbers to multiply row-by-column." | `linalg-matrix-transform` | `basis-vectors` | `interactive` | Adjust $a, c$ (first column) and watch only teal $\hat{\imath}$ move; adjust $b, d$ and watch only coral $\hat{\jmath}$ move. |
+| "$\det(A) = 0$ is just a weird algebraic rule for no inverse." | `linalg-matrix-transform` | `singular-collapse` | `split` | Select **Singular (`det=0`)** and drag morph $t$ from `0% → 100%` to see area flatten to zero. |
+| "Eigenvectors are just roots of $\det(A-\lambda I)=0$ with no meaning." | `linalg-eigen-and-projection` | `eigenvector-spans` | `interactive` | Sweep $\theta$ on the Symmetric preset until `Av` snaps onto the dashed span line at $45^\circ$ and $135^\circ$. |
+| "Every $2\times 2$ matrix has real eigenvectors." | `linalg-eigen-and-projection` | `non-eigenvectors` | `interactive` | Pick **Rotation $60^\circ$** and sweep $\theta$ full $0^\circ \to 360^\circ$—notice `Av` always stays $60^\circ$ ahead. |
+| "Why must the least-squares error be orthogonal to the subspace?" | `linalg-eigen-and-projection` | `orthogonal-projection` | `interactive` | Switch to **Orthogonal Projection**, move $v_x, v_y$, and confirm $\mathbf{e}\cdot\hat{\mathbf{u}} = 0$ always minimizes $\|\mathbf{e}\|$. |
+
+---
+
+## 5. Parameterized "Fill-in-the-Blank" Templates (Swap Values Only — Zero Code Gen)
+
+Instead of asking the LLM to write raw Manim Python (slow, fragile LaTeX crashes, security risk), the agent picks **1 of 8 pre-tested parameterized templates** and swaps in only the student's numbers.
+
+- **Renderer CLI:** [`visuals/render_template.py`](../visuals/render_template.py) (content-addressed SHA-256 cache under `public/visuals/generated/`, returns structured JSON + `computedMath` on stdout)
+- **Strict Zod schemas (Bedrock `zodOutputFormat` ready):** [`src/visuals/templates.ts`](../src/visuals/templates.ts) (`VisualTemplateCallSchema`)
+- **Ready-to-use JSON examples:** [`visuals/examples/`](../visuals/examples/)
+
+### Available Parameterized Templates (14 Templates)
+
+| `templateId` | What the agent swaps | Auto-computed math returned to agent |
+|---|---|---|
+| `matrix_transform_2d` | `matrix: [[a,b],[c,d]]`, `vector: [vx,vy]` | `imageVector`, `determinant`, `rank`, `invertible` |
+| `eigen_2d` | `matrix: [[a,b],[c,d]]`, `testVector` | `hasRealEigenvectors`, `realEigenpairs` (handles complex rotations safely!) |
+| `orthogonal_projection_2d` | `u: [ux,uy]`, `v: [vx,vy]` | `scalarFactor`, `projection`, `residual`, `residualNorm`, `dotErrorU` |
+| `derivative_tangent` | `fn` (`poly`, `sin`/`cos`/`exp`, or arbitrary `expr`), `x0`, `hStart` | `functionLatex`, `fx0`, `derivativeAtX0`, `initialSecantSlope` |
+| `riemann_integral` | `fn` (`poly`, trig/exp, or arbitrary `expr`), `[a, b]`, `rule`, `nSteps` | `exactIntegral`, per-step Riemann sums |
+| `unit_circle_phasor` | `thetaDeg`, `radius` | `thetaRad`, `real`, `imag` |
+| `ode_slope_field` | `odeKind` (`rc_decay`/`exponential`/`logistic`/`linear`), `k`, `target`, `x0`, `y0` | `odeLatex`, `initialSlope`, RK4 `endPoint` |
+| `surface_3d_gradient` | `surface` (`gaussian`/`paraboloid`/`saddle`/`expr`), optional `expr`, `x0`, `y0` | `point` $(x_0, y_0, z_0)$, `gradient`, `gradientNorm` |
+| `taylor_approximation` | `targetFn` (`sin`/`cos`/`exp`/`ln1p`), `x0`, `orders` (`[1,3,5,7]`) | per-order approximation error at probe point |
+| `linear_system_2d` | `matrix: [[a,b],[c,d]]`, `rhs: [b1,b2]` | `status` (`unique`/`inconsistent`/`infinite`), `solution`, `rankA`, `rankAugmented` |
+| `linear_system_3d` | 3×3 `matrix` (3 plane normals), `rhs: [b1,b2,b3]` (`ThreeDScene`) | `status`, 3D `solution`, `determinant`, `rankA`, `rankAugmented` |
+| `fourier_synthesis` | `waveform` (`square`/`sawtooth`/`triangle`), `harmonics` (`[1,3,7,15]`) | per-$N$ RMS approximation error |
+| `expr_2d_plot` | ANY safe `expr` in $x$, `[xMin, xMax]`, optional `tangentAt`, `shadeRange` | AST-emitted LaTeX, `continuousSegments` (asymptotes split), tangent, integral |
+| `bode_pole_zero` | `order` (`1`/`2`), `wn`, damping `zeta`, `gain` | `regime`, `peakMagnitudeDb`, `poles`, `stable` |
+
+### 17 Ready-to-Tweak Examples (`visuals/examples/`)
+
+| File | Scenario | Just swap… |
+|---|---|---|
+| [`2wbb0_c1_phasor_90deg.json`](../visuals/examples/2wbb0_c1_phasor_90deg.json) | Why multiplying by $i$ rotates $90^\circ$ | `thetaDeg`, `radius` |
+| [`2wbb0_c3_poly_tangent.json`](../visuals/examples/2wbb0_c3_poly_tangent.json) | Tangent to $0.5x^2 - x + 1$ at $x_0 = 2$ | `fn.coeffs` (or `kind:"expr"`), `x0` |
+| [`2wbb0_c3_taylor_sin.json`](../visuals/examples/2wbb0_c3_taylor_sin.json) | Taylor polynomials $T_1 \to T_7$ of $\sin(x)$ at $x_0=0$ | `targetFn`, `x0`, `orders` |
+| [`2wbb0_c5_riemann_parabola.json`](../visuals/examples/2wbb0_c5_riemann_parabola.json) | Left Riemann sum of $0.45x^2 + 0.5$ on $[0, 2.4]$ | `rule`, `a`, `b`, `nSteps` |
+| [`2wbb0_c6a_rc_circuit_ode.json`](../visuals/examples/2wbb0_c6a_rc_circuit_ode.json) | EE RC charging $y' = 0.85(3 - y)$, $y(0) = 0.2$ | `odeKind`, `k`, `target`, `y0` |
+| [`2wbb0_expr_rational_asymptote.json`](../visuals/examples/2wbb0_expr_rational_asymptote.json) | Arbitrary expr `(x^2 - 1)/(x - 0.5)` with asymptote + tangent + integral | `expr`, `tangentAt`, `shadeRange` |
+| [`2wbb0_3d_saddle_gradient.json`](../visuals/examples/2wbb0_3d_saddle_gradient.json) | 3D hyperbolic saddle tangent plane & $\nabla f$ | `surface`, `x0`, `y0` |
+| [`2wbb0_3d_expr_ripple.json`](../visuals/examples/2wbb0_3d_expr_ripple.json) | Arbitrary 3D surface `sin(1.4*x)*cos(1.4*y) + 1.2` | `expr`, `x0`, `y0` |
+| [`5eza0_linear_system_parallel.json`](../visuals/examples/5eza0_linear_system_parallel.json) | Inconsistent $2\times 2$ system = parallel lines | `matrix`, `rhs` |
+| [`5eza0_linear_system_3d_planes.json`](../visuals/examples/5eza0_linear_system_3d_planes.json) | 3D intersecting planes in $\mathbb{R}^3$ (`ThreeDScene`) | 3×3 `matrix`, `rhs` |
+| [`5eza0_shear_matrix.json`](../visuals/examples/5eza0_shear_matrix.json) | Shear $\begin{bmatrix}1&1.5\\0&1\end{bmatrix}$ preserves area ($\det=1$) | `matrix[0][1]` |
+| [`5eza0_singular_collapse.json`](../visuals/examples/5eza0_singular_collapse.json) | Singular $\begin{bmatrix}2&-1\\-2&1\end{bmatrix}$ collapses to rank 1 | `matrix` |
+| [`5eza0_symmetric_eigen.json`](../visuals/examples/5eza0_symmetric_eigen.json) | Symmetric $\begin{bmatrix}3&1\\1&3\end{bmatrix}$ ($\lambda = 4, 2$) | `matrix` |
+| [`5eza0_rotation_no_real_eigen.json`](../visuals/examples/5eza0_rotation_no_real_eigen.json) | $60^\circ$ rotation has no real eigenvectors | `matrix` |
+| [`5eza0_least_squares_projection.json`](../visuals/examples/5eza0_least_squares_projection.json) | Project $\mathbf{v}=(1,3)$ onto $\mathbf{u}=(2,1)$ | `u`, `v` |
+| [`ee_fourier_square_wave.json`](../visuals/examples/ee_fourier_square_wave.json) | Building a square wave from $N=1,3,7,15$ harmonics | `waveform`, `harmonics` |
+| [`ee_bode_rlc_resonance.json`](../visuals/examples/ee_bode_rlc_resonance.json) | 2nd-order RLC Bode magnitude/phase + $s$-plane poles | `order`, `wn`, `zeta`, `gain` |
+
+```bash
+# Fast single-frame PNG (~2-3s, great for mid-chat explanations):
+python3 visuals/render_template.py visuals/examples/2wbb0_c6a_rc_circuit_ode.json --format png --quality m
+
+# Full animated MP4 + poster (cached by SHA-256 of templateId + params):
+python3 visuals/render_template.py visuals/examples/5eza0_symmetric_eigen.json --format mp4 --quality l
+
+# Inline agent JSON (change only the numbers!):
+python3 visuals/render_template.py --format png --json '{"templateId":"matrix_transform_2d","params":{"matrix":[[2,1],[1,2]],"vector":[1,-1]}}'
+```
+
+---
+
+## 6. Headless Integration for Any Session UI or Agent
+
+### A. Recommend a pre-rendered visual or chapter (TypeScript)
+
+```ts
+import { recommendForSession } from '../visuals/cookbook'
+import { fetchVisualManifest } from '../visuals/types'
+
+const manifest = await fetchVisualManifest()
+
+// 1. Pre-lecture plan
+const preLecture = recommendForSession(
+  { lectureId: '5eza0-lec-2', completedIds: ['precalc-unit-circle-euler'] },
+  manifest.assets,
+)
+
+// 2. Student confusion mid-session
+const targeted = recommendForSession(
+  { query: 'why does determinant zero mean no inverse?' },
+  manifest.assets,
+)
+// -> { asset, chapter, startSec, mode, labTask, reason, missingPrereqs }
+```
+
+### B. Validate, render Manim, AND seed the matching Interactive Lab from ONE JSON call
+
+```ts
+import {
+  VisualTemplateCallSchema,
+  buildTemplateRenderArgs,
+  toInteractiveLabConfig,
+} from '../visuals/templates'
+
+// 1. Constrain Bedrock structured output with VisualTemplateCallSchema
+const call = VisualTemplateCallSchema.parse(modelOutput)
+
+// 2. Render custom Manim MP4/PNG on backend (while streaming the agent's text!)
+const args = buildTemplateRenderArgs(call, { format: 'mp4', quality: 'm' })
+// spawn('python3', args) -> JSON stdout with { cacheHit, posterUrl, videoUrl, computedMath }
+
+// 3. Seed the browser interactive lab with the EXACT same student values (0 ms!)
+const labCfg = toInteractiveLabConfig(call)
+// -> <InteractiveLab labId={labCfg.labId} initialParams={labCfg.initialParams} />
+```
+
+---
+
+## 7. Handling Complex / Multi-Concept & Out-of-Catalog Requests
+
+Follow this **4-tier escalation ladder** so the agent stays fast and reliable even on complex questions:
+
+1. **Tier 0 — Pre-rendered clip (`0 ms`):** Core intuition already in `public/visuals/manifest.json` → cue straight to `(assetId, chapterId)`.
+2. **Tier 1 — Parameterized value-swap (`2–6 s`, cached):** Student brings a specific matrix, polynomial, ODE, Taylor series, linear system, or waveform → call `visuals/render_template.py` with one of the 11 templates (`--format png` first for speed; `--format mp4` when motion is essential).
+3. **Tier 2 — Compound Multi-Visual Chain (`COMPOUND_RECIPES` in `src/visuals/cookbook.ts`):** Cross-topic "how does X connect to Y?" questions combine 2–3 visuals in sequence:
+   - **Coupled ODEs via Eigenmodes (`coupled-odes-via-eigen`):** `5eza0_symmetric_eigen` → `2wbb0_c6a_rc_circuit_ode`
+   - **1D Linearization → Taylor → 3D Tangent Plane (`linearization-1d-to-3d`):** `calc-derivative-tangent` → `2wbb0_c3_taylor_sin` → `2wbb0_3d_saddle_gradient`
+   - **Inconsistent Systems → Least Squares (`least-squares-geometry`):** `5eza0_linear_system_parallel` → `5eza0_least_squares_projection`
+   - **Complex Phasors → Rotation Eigenvalues → Fourier (`complex-phasors-to-fourier`):** `2wbb0_c1_phasor_90deg` → `5eza0_rotation_no_real_eigen` → `ee_fourier_square_wave`
+4. **Tier 3 — Custom Visual Authoring (when NO template fits):** Choose the right engine first, then follow the anti-pitfall checklist below.
+
+### Choosing the Right Visualization Engine (Beyond Manim)
+
+| Engine | Best for… | Latency | Output |
+|---|---|---|---|
+| **Manim Community (`Scene` / `ThreeDScene`)** | Geometric intuition, morphing grids, collapsing limits, 3D orbits, animated proofs | 3–18 s | MP4 / PNG |
+| **Matplotlib / SciPy (Python)** | Dense numerical plots, phase portraits, Bode/Nyquist plots, heatmaps, spectrograms | < 1 s | PNG / SVG |
+| **LaTeX / TikZ / `circuitikz` / PGFPlots** | Exact circuit schematics, commutative/block diagrams, publication vector figures | 1–3 s | SVG / PDF |
+| **GNU Octave / MATLAB** | Control systems & Signals (`bode`, `rlocus`, `step`, `fft`, filter poles/zeros) | 1–2 s | PNG / SVG |
+| **Interactive Browser Labs (`src/visuals/labs/`)** | Direct parameter manipulation, 3D drag-to-orbit, live error feedback | 0 ms | Live SVG/DOM |
+
+### Custom Manim Community v0.22 Authoring Checklist (Avoid Common Crashes)
+
+When generating or authoring a brand-new complex scene outside the 11 templates:
+- **Theme & bounds:** Always import `apply_theme`, `make_header`, `make_formula_pill` from `visuals/theme.py` and keep all objects inside safe 16:9 margins `x ∈ [-6.5, 6.5]`, `y ∈ [-3.5, 3.5]`.
+- **Never put `MathTex` inside `always_redraw`:** That invokes `latex` + `dvisvgm` 30 times per second. Use static `MathTex` labels paired with `DecimalNumber(...).add_updater(...)`.
+- **`ThreeDScene` HUD order:** Always call `self.set_camera_orientation(...)` *before* `self.add_fixed_in_frame_mobjects(...)`, otherwise titles/pills spin in 3D space.
+- **Heterogeneous swaps:** Use `FadeTransform` (not `Transform`) when replacing a `Text` with a `VGroup` formula pill.
+- **Riemann API:** `axes.get_riemann_rectangles(...)` expects `input_sample_type="center"` (not `"mid"`).
+- **Post-processing in `manimcommunity/manim:stable`:** Manim v0.22 uses PyAV (`av`) + Pillow—`ffmpeg` CLI is not in `$PATH`; use `visuals/postprocess.py`.
+- **Fast visual verification loop:** Render last-frame PNG first (`manim -ql -s`), inspect for text overlap, then render full `-qm` MP4.
+
+---
+
+## 8. Security, Non-Hardcoded Edge Cases & Status Audit
+
+### Security & Sandbox Architecture (`visuals/render_template.py` + `safe_expr.py`)
+- **Zero `eval()` / Zero raw LaTeX injection:** Arbitrary math strings are parsed by Python `ast.parse(mode="eval")` in `visuals/templates/safe_expr.py` with a strict allowlist of arithmetic ops and 1-arg math functions, max 100 chars, max 42 AST nodes, max depth 8, and exponent cap `<= 8`. All `MathTex` strings are emitted purely from verified AST nodes or bounded numbers.
+- **Label & path hardening:** Labels reject TeX commands (`\input`, `\write18`, `\catcode`) and control characters; output slugs match `^[a-z0-9_]+-[0-9a-f]{12}$` to prevent path traversal.
+- **Hardened Docker sandbox:** Every render runs with `--network=none`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--read-only`, `--tmpfs /tmp:rw,noexec,nosuid,size=256m`, `--memory=1g`, `--cpus=2`, `--pids-limit=128`, read-only repo mount, hard wall-clock timeout with forced `docker rm -f`, and automatic LRU cache eviction (`VITRUVIAN_MAX_CACHE_ENTRIES=80`).
+- **Non-hardcoded numerical resilience:** `safe_axis_bounds()` handles flat curves ($y_{\min} = y_{\max}$), extreme outliers, and NaN tails without crashing Manim `Axes`; `continuous_segments()` splits across vertical asymptotes (e.g. $1/(x-0.5)$) and draws dashed discontinuity guides automatically.
+- **Automated security tests:** `python3 visuals/tests/test_safety.py` + `pnpm test` (`tests/visuals.test.ts`).
+
+### Status of Previously Identified Gaps
+
+| Area | Status | Notes |
+|---|---|---|
+| **1. Render latency** | **Resolved by UX** | Stream/pace agent text while Manim MP4 renders; SHA-256 cache serves repeats in < 5 ms; `--format png` stays available for 2–3 s stills. |
+| **2. Non-hardcoded math values** | **Resolved** | `safe_expr.py` + `expr_2d_plot` + `surface: "expr"` + asymptote splitting + auto-framed axes handle arbitrary student expressions safely. |
+| **3. Security & sandbox** | **Hardened** | AST parser, LaTeX/slug guards, locked-down Docker flags, timeouts, LRU disk cap, and automated Python + Vitest security suites. |
+| **4. Hosting** | **AWS in progress** | Headless CLI + static assets stay decoupled from infra; ready for EC2/S3 once team hosting lands. |
+| **5. Agent-seeded interactive labs** | **Resolved** | All 6 React labs accept typed `initialParams` (`src/visuals/labParams.ts`) and `toInteractiveLabConfig(call)` bridges Manim JSON → browser lab directly. |
+| **6. Topic coverage (`2WBB0`/`5EZA0`/EE)** | **Expanded (14 templates)** | Added `taylor_approximation`, `linear_system_2d`, `linear_system_3d`, `fourier_synthesis`, `expr_2d_plot`, and `bode_pole_zero`. |
+| **7. Silent clips & cache hygiene** | **Kept** | Every render emits `computedMath` JSON for agent narration; `public/visuals/generated/` stays git-ignored. |
+
+---
+
+## 9. Adding a New Visual Recipe or Template
+
+1. Add a parameterized `Scene` class in `visuals/templates/scenes.py` and register its validation rules in `visuals/templates/validation.py` + `src/visuals/templates.ts`.
+2. Add a ready-to-tweak JSON example in `visuals/examples/<name>.json`.
+3. For a core pre-rendered demo clip, register it in `visuals/catalog.py`, `visuals/render.sh`, and `src/visuals/cookbook.ts`, then run `./visuals/render.sh <scene-id>`.
+4. Run `pnpm check` — `tests/visuals.test.ts` validates every manifest entry, cookbook recipe, and JSON example automatically.

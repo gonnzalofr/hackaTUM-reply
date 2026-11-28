@@ -1,0 +1,223 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import {
+  COMPOUND_RECIPES,
+  LECTURE_RECIPES,
+  MISCONCEPTION_PRESCRIPTIONS,
+  recommendForSession,
+} from '../src/visuals/cookbook'
+import {
+  AGENT_EXAMPLES,
+  buildTemplateRenderArgs,
+  toInteractiveLabConfig,
+  VisualTemplateCallSchema,
+} from '../src/visuals/templates'
+import { formatSec, type VisualManifest } from '../src/visuals/types'
+
+const PUBLIC_ROOT = resolve(process.cwd(), 'public')
+const MANIFEST_PATH = resolve(PUBLIC_ROOT, 'visuals/manifest.json')
+
+function loadManifest(): VisualManifest {
+  return JSON.parse(readFileSync(MANIFEST_PATH, 'utf-8')) as VisualManifest
+}
+
+describe('pre-lecture visual manifest & assets', () => {
+  it('formats timestamps cleanly', () => {
+    expect(formatSec(0)).toBe('0:00')
+    expect(formatSec(14.9)).toBe('0:14')
+    expect(formatSec(75)).toBe('1:15')
+  })
+
+  it('manifest covers pre-calculus, calculus (2WBB0), and linear algebra (5EZA0) with valid assets', () => {
+    expect(existsSync(MANIFEST_PATH)).toBe(true)
+    const manifest = loadManifest()
+    expect(manifest.assets.length).toBeGreaterThanOrEqual(6)
+
+    const tracks = new Set(manifest.assets.map((a) => a.trackId))
+    expect(tracks).toEqual(new Set(['precalc', 'calculus', 'linalg']))
+
+    const ids = new Set(manifest.assets.map((a) => a.id))
+    for (const asset of manifest.assets) {
+      expect(asset.ready).toBe(true)
+      expect(asset.durationSec).toBeGreaterThan(5)
+      expect(asset.chapters.length).toBeGreaterThanOrEqual(3)
+
+      // Chapters are strictly non-decreasing and within clip duration
+      for (let i = 1; i < asset.chapters.length; i++) {
+        expect(asset.chapters[i].startSec).toBeGreaterThanOrEqual(asset.chapters[i - 1].startSec)
+        expect(asset.chapters[i].startSec).toBeLessThan(asset.durationSec)
+      }
+
+      // Every prerequisite points to a valid asset id
+      for (const pre of asset.prerequisites) {
+        expect(ids.has(pre)).toBe(true)
+      }
+
+      // Rendered MP4 and poster exist on disk under public/
+      expect(existsSync(resolve(PUBLIC_ROOT, asset.videoUrl.replace(/^\//, '')))).toBe(true)
+      expect(existsSync(resolve(PUBLIC_ROOT, asset.posterUrl.replace(/^\//, '')))).toBe(true)
+    }
+  })
+})
+
+describe('visual session cookbook & recommender', () => {
+  it('every lecture recipe and misconception prescription points to a real asset and chapter', () => {
+    const manifest = loadManifest()
+    const byId = new Map(manifest.assets.map((a) => [a.id, a]))
+
+    for (const recipe of LECTURE_RECIPES) {
+      const asset = byId.get(recipe.assetId)
+      expect(asset, `missing asset ${recipe.assetId}`).toBeDefined()
+      const chapterIds = new Set(asset!.chapters.map((c) => c.id))
+      expect(recipe.steps.length).toBeGreaterThanOrEqual(3)
+      for (const step of recipe.steps) {
+        if (step.chapterId) {
+          expect(chapterIds.has(step.chapterId), `unknown chapter ${step.chapterId} in ${recipe.id}`).toBe(true)
+        }
+      }
+    }
+
+    for (const rx of MISCONCEPTION_PRESCRIPTIONS) {
+      const asset = byId.get(rx.assetId)
+      expect(asset, `missing asset ${rx.assetId}`).toBeDefined()
+      expect(asset!.chapters.some((c) => c.id === rx.chapterId), `unknown chapter ${rx.chapterId}`).toBe(true)
+    }
+
+    const exampleIds = new Set(AGENT_EXAMPLES.map((e) => e.id))
+    for (const compound of COMPOUND_RECIPES) {
+      expect(compound.steps.length).toBeGreaterThanOrEqual(2)
+      for (const step of compound.steps) {
+        if (step.kind === 'prerendered') {
+          const asset = byId.get(step.refId)
+          expect(asset, `missing asset ${step.refId} in ${compound.id}`).toBeDefined()
+          if (step.chapterId) {
+            expect(asset!.chapters.some((c) => c.id === step.chapterId)).toBe(true)
+          }
+        } else {
+          expect(exampleIds.has(step.refId), `missing template example ${step.refId} in ${compound.id}`).toBe(true)
+        }
+      }
+    }
+  })
+
+  it('recommends exact asset, chapter timestamp, and missing prerequisites for a lecture or free-text struggle', () => {
+    const { assets } = loadManifest()
+
+    // Upcoming lecture lookup flags missing prerequisite
+    const lec = recommendForSession({ lectureId: '5eza0-lec-2', completedIds: [] }, assets)
+    expect(lec[0]?.asset.id).toBe('linalg-matrix-transform')
+    expect(lec[0]?.missingPrereqs.map((a) => a.id)).toEqual(['precalc-unit-circle-euler'])
+
+    // Free-text confusion routes straight to the exact chapter
+    const detFix = recommendForSession({ query: 'why does determinant zero mean no inverse?' }, assets)
+    expect(detFix[0]?.asset.id).toBe('linalg-matrix-transform')
+    expect(detFix[0]?.chapter.id).toBe('singular-collapse')
+    expect(detFix[0]?.startSec).toBeGreaterThan(5)
+
+    // Default next-up skips already-completed prerequisite
+    const nextUp = recommendForSession({ completedIds: ['precalc-unit-circle-euler'] }, assets)
+    expect(nextUp[0]?.asset.id).toBe('calc-derivative-tangent')
+  })
+})
+
+describe('parameterized agent visual templates & ready examples', () => {
+  const examplesDir = resolve(process.cwd(), 'visuals/examples')
+
+  it('every JSON file under visuals/examples/ passes strict Zod template validation', () => {
+    const files = readdirSync(examplesDir).filter((f) => f.endsWith('.json'))
+    expect(files.length).toBeGreaterThanOrEqual(10)
+
+    for (const f of files) {
+      const raw = JSON.parse(readFileSync(resolve(examplesDir, f), 'utf-8'))
+      const parsed = VisualTemplateCallSchema.parse(raw)
+      const args = buildTemplateRenderArgs(parsed, { format: 'png', quality: 'm' })
+      expect(args[0]).toBe('visuals/render_template.py')
+      expect(args).toContain('--format')
+      expect(args).toContain('png')
+    }
+  })
+
+  it('every AGENT_EXAMPLES preset matches an existing JSON file and validates cleanly', () => {
+    expect(AGENT_EXAMPLES.length).toBeGreaterThanOrEqual(10)
+    for (const ex of AGENT_EXAMPLES) {
+      expect(existsSync(resolve(process.cwd(), ex.file)), `missing ${ex.file}`).toBe(true)
+      expect(VisualTemplateCallSchema.parse(ex.payload)).toBeTruthy()
+    }
+  })
+
+  it('rejects unsafe or mathematically degenerate template parameters', () => {
+    // Out-of-bounds matrix entry
+    expect(() =>
+      VisualTemplateCallSchema.parse({
+        templateId: 'matrix_transform_2d',
+        params: { matrix: [[999, 0], [0, 1]] },
+      }),
+    ).toThrow()
+
+    // Zero vector for projection subspace u
+    expect(() =>
+      VisualTemplateCallSchema.parse({
+        templateId: 'orthogonal_projection_2d',
+        params: { u: [0, 0], v: [1, 2] },
+      }),
+    ).toThrow()
+
+    // Inverted integral interval b <= a
+    expect(() =>
+      VisualTemplateCallSchema.parse({
+        templateId: 'riemann_integral',
+        params: { fn: { kind: 'poly', coeffs: [1, 0, 1] }, a: 2, b: 1 },
+      }),
+    ).toThrow()
+
+    // LaTeX command injection in label
+    expect(() =>
+      VisualTemplateCallSchema.parse({
+        templateId: 'unit_circle_phasor',
+        params: { title: '\\input{/etc/passwd}', thetaDeg: 45 },
+      }),
+    ).toThrow()
+
+    // Code injection / nested exponent DoS in dynamic math expression
+    expect(() =>
+      VisualTemplateCallSchema.parse({
+        templateId: 'expr_2d_plot',
+        params: { expr: "__import__('os').system('id')" },
+      }),
+    ).toThrow()
+    expect(() =>
+      VisualTemplateCallSchema.parse({
+        templateId: 'expr_2d_plot',
+        params: { expr: '9**9**9' },
+      }),
+    ).toThrow()
+
+    // Zero normal vector in 3D plane system
+    expect(() =>
+      VisualTemplateCallSchema.parse({
+        templateId: 'linear_system_3d',
+        params: { matrix: [[0, 0, 0], [0, 1, 0], [0, 0, 1]], rhs: [1, 1, 1] },
+      }),
+    ).toThrow()
+  })
+
+  it('bridges agent template calls directly into interactive lab initial params', () => {
+    const eigen = AGENT_EXAMPLES.find((e) => e.id === '5eza0_symmetric_eigen')!
+    const cfg = toInteractiveLabConfig(eigen.payload)
+    expect(cfg).toEqual({
+      labId: 'eigen-proj',
+      initialParams: { mode: 'eigen', customMatrix: [3, 1, 1, 3], angleDeg: 9 },
+    })
+
+    const proj = AGENT_EXAMPLES.find((e) => e.id === '5eza0_least_squares_projection')!
+    const projCfg = toInteractiveLabConfig(proj.payload)
+    expect(projCfg?.labId).toBe('eigen-proj')
+    expect(projCfg?.initialParams).toMatchObject({ mode: 'projection', vx: 1, vy: 3 })
+
+    const poly = AGENT_EXAMPLES.find((e) => e.id === '2wbb0_c3_poly_tangent')!
+    const polyCfg = toInteractiveLabConfig(poly.payload)
+    expect(polyCfg?.labId).toBe('derivative')
+    expect(polyCfg?.initialParams).toMatchObject({ fnId: 'custom', customCoeffs: [1, -1, 0.5], x0: 2 })
+  })
+})

@@ -1,0 +1,15 @@
+{
+  "templateId": "riemann_integral",
+  "params": {
+    "courseBadge": "2WBB0 · C5 Integral",
+    "title": "Riemann Sum of 0.45x^2 + 0.5 on [0, 2.4]",
+    "fn": {
+      "kind": "poly",
+      "coeffs": [0.5, 0.0, 0.45]
+    },
+    "a": 0.0,
+    "b": 2.4,
+    "rule": "left",
+    "nSteps": [4, 12, 32]
+  }
+}
