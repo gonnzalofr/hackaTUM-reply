@@ -65,6 +65,8 @@ export function followupMcq(input: AskSocraticInput): { mcq: Mcq | null; problem
   )
   if (missing.length) return { mcq: null, problem: `A follow-up needs ${missing.join(', ')}.` }
   const correct = input.correctOption!.trim()
+  const matches = input.options!.filter((o) => o.label.trim() === correct).length
+  if (matches !== 1) return { mcq: null, problem: `correctOption must be the exact label of exactly one option; "${correct}" matches ${matches}.` }
   const byLabel = [...input.options!].sort((a, b) => (a.label.trim() < b.label.trim() ? -1 : a.label.trim() > b.label.trim() ? 1 : 0))
   const options = byLabel.map((o, i) => ({
     id: String(i),
