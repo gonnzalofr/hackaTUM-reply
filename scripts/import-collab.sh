@@ -4,6 +4,11 @@
 #
 # Usage: scripts/import-collab.sh <branch> [message]
 #
+# Run it on a fresh branch whose HEAD is origin/main, e.g.
+#   git switch -c import/<topic> origin/main
+# It refuses to run when HEAD differs from origin/main, since the import commit
+# is built from origin/main's tree and would silently revert other commits.
+#
 # Flow: the friend works on their own branch in the copy (never main — main
 # there is overwritten on every sync); you import it with this script or the
 # "Import collab branch" workflow; once it lands on main, sync-collab.yml
@@ -37,14 +42,21 @@ else
 fi
 
 git fetch --no-tags "$REMOTE" "+refs/heads/$branch:refs/remotes/$REMOTE/$branch"
-
-if ! git merge --squash "refs/remotes/$REMOTE/$branch"; then
-  echo >&2
-  echo "Squash-merge conflicts in:" >&2
-  git diff --name-only --diff-filter=U >&2
-  echo "Resolve them and commit, or undo with: git reset --merge" >&2
+git fetch --no-tags origin main
+if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+  echo "HEAD is not origin/main. Start from a fresh branch off origin/main (git switch -c import/<topic> origin/main)." >&2
   exit 1
 fi
+
+collab_head=$(git rev-parse "refs/remotes/$REMOTE/$branch")
+merge_output=$(git merge-tree --write-tree --name-only origin/main "$collab_head") || {
+  printf '%s\n' "Import conflicts with fresh origin/main:" >&2
+  printf '%s\n' "$merge_output" | awk 'NF == 0 { exit } NR > 1 { print }' >&2
+  exit 1
+}
+merge_tree=${merge_output%%$'\n'*}
+
+git read-tree -u --reset "$merge_tree"
 
 if git diff --cached --quiet; then
   echo "Nothing to import: '$branch' has no changes relative to $(git rev-parse --abbrev-ref HEAD)."
@@ -54,4 +66,8 @@ fi
 # An explicit message replaces the generated SQUASH_MSG, so no commit list
 # or author lines from the copy are carried over.
 printf '%s\n' "$message" | git commit -F -
+if [ "$(git rev-parse 'HEAD^{tree}')" != "$merge_tree" ]; then
+  echo "Import tree differs from the verified merge tree; refusing to continue." >&2
+  exit 1
+fi
 echo "Imported '$branch' as $(git rev-parse --short HEAD)."
