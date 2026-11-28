@@ -7,7 +7,7 @@ After the visual introduction, find each student's gaps in the lecture's prerequ
 
 ## Settled (Bart, 2026-11-28 18:30; see [decisions](../../decisions.md))
 - **Order: Socratic runs after the visuals and the introduction, and it is where the gaps are found.** It does not "fill gaps" found elsewhere; its questions are what identify them. (Replaces "visual introduces, Socratic fills the gaps" (S37) and "Socratic is not for shaky concepts" (S5).)
-- **Approach: multiple choice, not LearnHarness free-text.** The lesson must follow the professor's lesson plan, so the questions come from the professor's foundational questions. This is a teacher-driven lesson-preparation tool.
+- **Approach: multiple choice only, no free-text Socratic questions** (team confirmed). The lesson must follow the professor's lesson plan, so the questions come from the professor's foundational questions. This is a teacher-driven lesson-preparation tool.
   - Every wrong option maps to a misconception the professor approved.
   - A wrong answer starts follow-ups that attack the misconception the student picked.
   - The professor gets a class-level wrong-answer report.
@@ -17,7 +17,7 @@ After the visual introduction, find each student's gaps in the lecture's prerequ
 - **Adaptivity from accuracy only.** Engagement is a recency-weighted share of correct answers (85% sweet spot). The difficulty target (1–10) moves by the student's state after every answer and resets per concept (#36, merged; step sizes and tolerance preliminary, `docs/socratic-to-revise.md`).
 - **Confidence:** each multiple-choice answer carries the student's confidence (0–100), as the core's answer payload requires (`AskCheckAnswerSchema`). Engagement and difficulty use accuracy only; confidence is recorded for calibration and the lecturer report (#40, open).
 - **"Explain my thinking"** after a wrong answer: optional, nudged after 2 wrong in a row. The diagnosis redirects the next question; misconceptions not on the professor's list go to the lecturer report.
-- **What a wrong answer reveals: nothing.** The answer key, `whyWrong`, the explanation and misconception ids stay on the server **until the student gets the question right**, so the follow-up still means something. After a right answer following a wrong one, a short formal explanation of why the first answer was wrong. The only exception is "explain and move on" when the follow-ups and the professor's questions are used up.
+- **What a wrong answer reveals: nothing** (team confirmed). The answer key, `whyWrong`, the explanation and misconception ids stay on the server **until the student gets the question right**, so the follow-up still means something. After a right answer following a wrong one, a short formal explanation of why the first answer was wrong. The only exception is "explain and move on" when the follow-ups and the professor's questions are used up.
 - **Model:** the same model as the other modes (Claude Haiku 5.5 via `AnthropicBedrock`), with its own env var `SOCRATIC_MODEL`.
 
 Preliminary thresholds and their open questions: [`docs/socratic-to-revise.md`](../../socratic-to-revise.md). Evidence behind the method: [`docs/research/socratic/`](../../research/socratic/README.md) (start with `summary.md`).
