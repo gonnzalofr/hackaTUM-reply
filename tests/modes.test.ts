@@ -70,7 +70,7 @@ describe('prompt fragments', () => {
   })
 
   it('mode-owned prompt files name only tools of that mode', async () => {
-    const universe = ['ask_check', 'ask_socratic', 'show_visual', 'roadmap_extend', 'read_material', 'propose_roadmap', 'pose_exam_problem', 'conclude_problem', 'read_concept_note', 'suggest_mode', 'finish_diagnosis']
+    const universe = ['ask_check', 'ask_socratic', 'show_visual', 'roadmap_extend', 'read_material', 'propose_roadmap', 'pose_exam_problem', 'conclude_problem', 'read_concept_note', 'suggest_mode', 'flag_for_lecturer', 'finish_diagnosis']
     for (const [id, mode] of Object.entries(MODES) as Array<[ModeId, ModeModule]>) {
       const tools = new Set(mode.tools(ctxStub()).map((t) => t.name))
       for (const f of modePromptFiles(mode)) {
@@ -554,8 +554,8 @@ describe('mode wiring', () => {
       for (const t of tools) if (t.endsTurn && !t.persistResult) expect(t.onAnswer, `${t.name} needs onAnswer`).toBeTypeOf('function')
     }
     const names = (id: ModeId) => MODES[id].tools(ctxStub()).map((t) => t.name)
-    expect(names('visual')).toEqual(['show_visual', 'ask_check', 'roadmap_extend', 'read_material', 'read_concept_note', 'suggest_mode'])
-    expect(names('socratic')).toEqual(['ask_socratic', 'ask_check', 'read_material', 'read_concept_note', 'suggest_mode'])
+    expect(names('visual')).toEqual(['show_visual', 'ask_check', 'roadmap_extend', 'read_material', 'read_concept_note', 'suggest_mode', 'flag_for_lecturer'])
+    expect(names('socratic')).toEqual(['ask_socratic', 'ask_check', 'read_material', 'read_concept_note', 'suggest_mode', 'flag_for_lecturer'])
     expect(names('practice')).toEqual(['pose_exam_problem', 'conclude_problem', 'read_material', 'read_concept_note', 'suggest_mode'])
     expect(names('teacher-roadmap')).toEqual(['read_material', 'propose_roadmap'])
     expect(names('diagnose')).toEqual(['ask_check', 'read_material', 'read_concept_note', 'finish_diagnosis'])

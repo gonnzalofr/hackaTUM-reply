@@ -111,6 +111,27 @@ export interface TopicStats {
 export const REPORT_COHORTS = ['students', 'simulated'] as const
 export type ReportCohort = (typeof REPORT_COHORTS)[number]
 
+/** A flag the tutor raised for the lecturer: a student stuck on a concept after support. The tutor chose to name the student. */
+export interface TutorFlag {
+  studentName: string
+  reason: string
+  /** The wrong idea in the student's own words, when they wrote it. */
+  misconception: string | null
+  at: string
+}
+
+/**
+ * What the tutor adds per roadmap concept (only concepts with something to show). `misconceptions` are the wrong
+ * options picked in `ask_check` outside the foundational pipeline: id, the option text the students saw, distinct
+ * students; null when withheld (fewer than MIN_GROUP students answered).
+ */
+export interface LecturerSignal {
+  nodeId: string
+  title: string
+  flags: TutorFlag[]
+  misconceptions: Array<{ id: string; text: string | null; students: number }> | null
+}
+
 export interface SocraticReport {
   lectureId: string
   cohort: ReportCohort
@@ -131,6 +152,8 @@ export interface SocraticReport {
   /** Up to 5 hardest questions by first-try wrong rate (visible ones only). */
   hardest: string[]
   questions: QuestionStats[]
+  /** Real-students cohort only (absent in the simulated one): the tutor's flags and `ask_check` misconceptions per concept. */
+  lecturerSignals?: LecturerSignal[]
 }
 
 /** POST /api/lectures/:id/socratic-report/questions/:questionId/suggestion */

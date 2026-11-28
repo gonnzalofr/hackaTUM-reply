@@ -7,6 +7,7 @@ import type { NodeId, Session } from '../../shared/core'
 import type { EffectiveRoadmap } from '../../shared/roadmap'
 import type { DerivedState } from '../agent/core/contracts'
 import type { AnswerRow, DataStore, StoredMessage } from '../db/ports'
+import { FLAG_TOOL } from '../agent/shared/tools/flag-for-lecturer'
 import { noteDefinition } from './notes'
 import type { NoteJob } from './types'
 
@@ -33,6 +34,8 @@ function answerLine(a: AnswerRow): string {
 
 /** Tools whose calls are questions: only an answered, not dismissed one is evidence about the student. */
 const QUESTION_TOOLS = new Set(['ask_check', 'ask_socratic'])
+/** Tools whose purpose is teacher-only (a private remark about the student): never evidence, never shown to the extractor. */
+const TEACHER_ONLY_TOOLS = new Set([FLAG_TOOL])
 /** Fields that carry an answer key, a model solution or a hint ladder; never serialised into a note's slice. */
 const SECRET_KEYS = new Set([
   'correctAnswer', 'explanation', 'keyIdeas', 'modelSolution', 'solution', 'hints', 'misconceptionId', 'teacherSolution',
@@ -75,7 +78,7 @@ function liveCalls(messages: readonly StoredMessage[], answers: readonly AnswerR
   const evidence = answers.filter((a) => !SKIPPED_MODES.has(a.mode))
   const answered = new Set(evidence.map((a) => a.toolUseId))
   const live = (row: StoredMessage, b: { id: string; name: string }): boolean => {
-    if (SKIPPED_MODES.has(row.mode)) return false
+    if (SKIPPED_MODES.has(row.mode) || TEACHER_ONLY_TOOLS.has(b.name)) return false
     const result = results.get(b.id)
     if (result?.error || result?.dismissed) return false
     return !QUESTION_TOOLS.has(b.name) || answered.has(b.id)
@@ -94,7 +97,7 @@ export function sliceForNode(messages: readonly StoredMessage[], allAnswers: rea
   for (const row of messages) {
     if (SKIPPED_MODES.has(row.mode)) continue
     if (row.role === 'assistant') {
-      const tags = row.content.flatMap((b) => (b.type === 'tool_use' ? [tagOf(b.input)] : [])).filter((t): t is string => t !== null)
+      const tags = row.content.flatMap((b) => (b.type === 'tool_use' && !TEACHER_ONLY_TOOLS.has(b.name) ? [tagOf(b.input)] : [])).filter((t): t is string => t !== null)
       if (tags.length > 0) active = tags[tags.length - 1]!
       const mine = row.content.filter((b) => b.type === 'tool_use' && tagOf(b.input) === nodeId && live(row, b))
       if (mine.length === 0) continue

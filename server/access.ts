@@ -361,5 +361,22 @@ export function createAccess(store: DataStore, opts: AccessOptions) {
   const requireTeacherWrite: MiddlewareHandler<AppEnv> = async (c, next) =>
     visitorOf(c)?.tier === 'demo' && c.get('user').role === 'teacher' ? blockTeacherWrite(c) : next()
 
-  return { enabled, routes, guard, checkUser, turnGuard, requireTeacherWrite, guardSessionRead, ip }
+  /**
+   * Teacher upload, which may call the model (an exam PDF is segmented by one call, retried once). Mounted after
+   * `requireTeacherWrite`, which already stops the demo tier, so only the presenter tier (and the open mode, where
+   * nothing is limited) gets here. The upload counts against the visitor burst limit like a turn does (keyed by the
+   * lecture instead of a session); the model call itself asks for queue priority, so a full queue never refuses the
+   * team on stage. Students and other non-teachers pass through for the route's own 403.
+   */
+  const uploadGuard: MiddlewareHandler<AppEnv> = async (c, next) => {
+    const visitor = visitorOf(c)
+    if (!visitor || c.get('user').role !== 'teacher') return next()
+    if (visitor.tier === 'demo') return blockTeacherWrite(c)
+    const refusal = limits.admitTurn({ vid: visitor.vid, ip: ip(c), sessionId: `upload:${c.req.param('id') ?? ''}`, presenter: true })
+    if (!refusal) return next()
+    log({ event: 'rate_limited', scope: refusal.scope, ip: ip(c), vid: visitor.vid, path: c.req.path, retryAfterSec: refusal.retryAfterSec })
+    return tooMany(c, refusal.retryAfterSec, 'You are going a little fast. Wait a moment.')
+  }
+
+  return { enabled, routes, guard, checkUser, turnGuard, requireTeacherWrite, uploadGuard, guardSessionRead, ip }
 }

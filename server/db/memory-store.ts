@@ -90,6 +90,13 @@ export function createMemoryStore(seed: MemorySeed = {}): DataStore {
     async listDocuments(lectureId) {
       return [...documents.values()].filter((d) => d.lectureId === lectureId)
     },
+    async updateDocumentMeta(id, meta) {
+      const row = documents.get(id)
+      if (!row) return null
+      const next: DocumentRow = { ...row, meta }
+      documents.set(id, next)
+      return next
+    },
     async insertChunks(documentId, lectureId, newChunks) {
       chunks = chunks.filter((c) => c.documentId !== documentId)
       for (const c of newChunks) chunks.push({ ...c, id: crypto.randomUUID(), documentId, lectureId })
@@ -165,6 +172,9 @@ export function createMemoryStore(seed: MemorySeed = {}): DataStore {
     },
     async getSession(id) {
       return sessions.get(id) ?? null
+    },
+    async listSessionsForLecture(lectureId) {
+      return [...sessions.values()].filter((s) => s.lectureId === lectureId && s.kind === 'student')
     },
     async updateSession(id, patch) {
       const next: Session = {

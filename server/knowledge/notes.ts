@@ -34,15 +34,48 @@ export function noteState(note: ConceptNote): string {
   return typeof stored === 'string' && stored.trim() !== '' ? stored.trim() : 'unknown'
 }
 
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** A note's title or alias must be at least this long to count as "named" in a node's text ("map" in "mapping" is not a mention). */
+const MIN_PHRASE_CHARS = 4
+
+export interface RelatedNode {
+  id: string
+  title: string
+  summary: string
+}
+
 /**
- * The student's notes that relate to a lecture: a note whose slug or alias equals a roadmap node id, plus the notes
- * those notes list in `requires`. Sorted by slug so the rendered block is stable between turns.
+ * The student's notes that relate to a lecture. A note is related when
+ * - its slug or alias equals a roadmap node id (same concept, same lecture or an earlier one), or
+ * - its title or an alias is named, as a whole phrase, in a node's title or summary (a later lecture's roadmap says
+ *   "the tangent slope from lecture 1" and the earlier note is about exactly that; node ids differ between lectures), or
+ * - it is in the `requires` of a related note, followed all the way down.
+ * Sorted by slug so the rendered block is stable between turns.
  */
-export function relatedNotes(notes: readonly ConceptNote[], nodeIds: readonly string[]): ConceptNote[] {
-  const wanted = new Set(nodeIds.map(norm))
-  const direct = notes.filter((n) => wanted.has(norm(n.slug)) || n.aliases.some((a) => wanted.has(norm(a))))
-  const required = new Set(direct.flatMap((n) => n.requires.map(norm)))
-  return notes.filter((n) => direct.includes(n) || required.has(norm(n.slug))).sort((a, b) => a.slug.localeCompare(b.slug))
+export function relatedNotes(notes: readonly ConceptNote[], nodes: readonly RelatedNode[]): ConceptNote[] {
+  const wanted = new Set(nodes.map((n) => norm(n.id)))
+  const prose = nodes.map((n) => `${n.title} ${n.summary}`.toLowerCase())
+  const named = (phrase: string) => {
+    const p = norm(phrase)
+    if (p.length < MIN_PHRASE_CHARS) return false
+    const re = new RegExp(`(?<![a-z0-9])${escapeRe(p)}(?![a-z0-9])`)
+    return prose.some((t) => re.test(t))
+  }
+  const bySlug = new Map(notes.map((n) => [norm(n.slug), n]))
+  const related = new Set(
+    notes.filter((n) => wanted.has(norm(n.slug)) || n.aliases.some((a) => wanted.has(norm(a))) || [n.title, ...n.aliases].some(named)).map((n) => n.slug),
+  )
+  const queue = [...related]
+  for (let slug = queue.pop(); slug !== undefined; slug = queue.pop()) {
+    for (const req of bySlug.get(norm(slug))?.requires ?? []) {
+      const hit = bySlug.get(norm(req))
+      if (hit && !related.has(hit.slug)) {
+        related.add(hit.slug)
+        queue.push(hit.slug)
+      }
+    }
+  }
+  return notes.filter((n) => related.has(n.slug)).sort((a, b) => a.slug.localeCompare(b.slug))
 }
 
 export function conceptNotesBlock(notes: readonly ConceptNote[]): ContextBlock | null {
@@ -90,8 +123,10 @@ export async function conceptNotesForTurn(args: {
   if (session.kind !== 'student' || session.mode === 'teacher-roadmap' || !roadmap) return null
   const lecture = await store.getLecture(session.lectureId)
   if (!lecture) return null
-  const notes = await store.listConceptNotes(lecture.courseId, session.userId)
-  const block = conceptNotesBlock(relatedNotes(notes, roadmap.nodes.map((n) => n.id)))
+  // Notes from this very lecture are left out: the roadmap's node states already carry this lecture's progress, and a
+  // note's own state would let the tutor skip a concept the student is only now preparing. A note with no source stays.
+  const notes = (await store.listConceptNotes(lecture.courseId, session.userId)).filter((n) => n.meta.sourceLectureId !== session.lectureId)
+  const block = conceptNotesBlock(relatedNotes(notes, roadmap.nodes))
   if (!block) return null
   const text = wrap(block)
   return text === lastStoredConceptNotes(messages) ? null : text

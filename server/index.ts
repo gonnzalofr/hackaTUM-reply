@@ -15,6 +15,7 @@ import { createApp } from './app'
 import { getStore } from './db'
 import { createSeededMemoryStore } from './db/seed'
 import { env } from './env'
+import { createExamExtractor } from './ingestion/exam-extract'
 import { createIngestDocument } from './ingestion/ingest'
 import { createNoteExtractor } from './knowledge/extract'
 import type { QueuedModelFn } from './llm/client'
@@ -42,7 +43,8 @@ const store = process.env.DATABASE_URL ? getStore() : await createSeededMemorySt
 const app = createApp(
   {
     store,
-    ingestDocument: createIngestDocument(store),
+    // Exam uploads are segmented by one call through the tutor's own `model` (the shared pool and wait queue).
+    ingestDocument: createIngestDocument(store, undefined, createExamExtractor({ model, modelId: env.llmModel })),
     runTurn,
     turnDeps: { model, modelId: env.llmModel, modes: MODES, extractNotes: createNoteExtractor({ store, model: extractorModel, modelId: env.llmModel }) },
     info: { model: env.llmModel, provider: env.llmProvider },

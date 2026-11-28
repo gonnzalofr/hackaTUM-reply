@@ -1,6 +1,6 @@
 /**
  * Tools of the socratic mode: `ask_socratic` (multiple choice on the professor's foundational questions, v2),
- * `ask_check`, `read_material`, `read_concept_note`, `suggest_mode` (no `roadmap_extend`: decision C11).
+ * `ask_check`, `read_material`, `read_concept_note`, `suggest_mode`, `flag_for_lecturer` (no `roadmap_extend`: decision C11).
  * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md).
  *
  * `ask_socratic` (contract: shared/modes/socratic.ts):
@@ -23,6 +23,7 @@ import { anchorOf, knownMisconceptionIds } from '../../../socratic/lesson'
 import { liveFollowUpDeps } from '../../../socratic/llm'
 import { defineTool, TurnError, type ToolDef, type ToolRunResult, type TurnCtx } from '../../core/contracts'
 import { askCheckTool, invalidInput, nodeIdProblem } from '../../shared/tools/ask-check'
+import { flagForLecturerTool } from '../../shared/tools/flag-for-lecturer'
 import { readConceptNoteTool } from '../../shared/tools/read-concept-note'
 import { readMaterialTool } from '../../shared/tools/read-material'
 import { suggestModeTool } from '../../shared/tools/suggest-mode'
@@ -254,5 +255,5 @@ const socraticAskCheckTool: ToolDef = {
 
 export function socraticTools(_ctx: TurnCtx): ToolDef[] {
   // No roadmap_extend: in Socratic a struggling student gets the mode's own remedial path (decision C11).
-  return [askSocraticTool, socraticAskCheckTool, readMaterialTool, readConceptNoteTool, suggestModeTool]
+  return [askSocraticTool, socraticAskCheckTool, readMaterialTool, readConceptNoteTool, suggestModeTool, flagForLecturerTool]
 }

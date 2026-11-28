@@ -11,6 +11,7 @@ import { healthRoutes } from './health'
 import { sessionRoutes } from './sessions'
 import { studentRoutes } from './student'
 import { teacherRoutes } from './teacher'
+import { photoRoutes } from './transcribe'
 
 export interface AppDeps {
   store: DataStore
@@ -35,4 +36,5 @@ export function mountRoutes(app: Hono<AppEnv>, deps: AppDeps): void {
   app.route('/api', sessionRoutes(deps))
   app.route('/api', studentRoutes(deps))
   app.route('/api', teacherRoutes(deps))
+  app.route('/api', photoRoutes(deps))
 }

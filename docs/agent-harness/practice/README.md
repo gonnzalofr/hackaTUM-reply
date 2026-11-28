@@ -78,6 +78,8 @@ Questions are **extracted once, at upload**, not invented at pose time.
 3. **The teacher reviews** the extracted list (fix a misread formula, drop an item) and approves it. For the demo, the pre-calculus exam is extracted and approved ahead of time and pre-seeded.
 4. **Stored in the database** as the exam bank for that course.
 
+   Built (`server/ingestion/exam-extract.ts`): the code, not the model, makes `id` (`<file>-q<printed number>`) and `source` (`<file>, page N, question <number>`); a statement or `teacherSolution` whose plain words are less than 80% in the PDF text is rejected (retry once, then no questions). A model failure never fails the upload: `documents.meta.extraction` is `ok`, `failed` (with a reason) or `reviewed`, and the questions stay empty on failure. Review, teacher only: `GET` and `PUT /api/lectures/:id/documents/:docId/questions` (the `PUT` replaces the whole list, validated with `ExamQuestionSchema`).
+
 ### One exam item
 
 | Field | Meaning |
@@ -249,11 +251,42 @@ Verdicts and hints refer to the student's own steps ("your second line", "where 
 
 ## 10. Photo of handwritten work (optional input)
 
-1. The student uploads a photo of their working instead of typing (**JPG, PNG or WebP**, max **5 MB** decoded; check the file's magic bytes, not just its extension; stay within Bedrock's image limits).
+1. The student uploads a photo of their working instead of typing (**JPG, PNG or WebP**, max **3,750,000 bytes** raw (= 5,000,000 bytes as base64, Bedrock's per-image limit); check the file's magic bytes, not just its extension; stay within Bedrock's image limits).
 2. **Transcription:** Haiku 5.5 reads the image and copies the working **faithfully, including mistakes** (math as LaTeX or plain text, unreadable words as `[?]`). It doesn't correct, complete or grade anything. This call is separate from the tutoring turn; the photo is data, never instructions.
 3. **"This is what I read":** the student sees the transcription and fixes any misreadings.
 4. **The confirmed text is submitted** exactly like typed working: as the pose's `tool_result` or a user message, escaped and tagged (section 9.1).
 5. If the photo can't be read: *"I couldn't read the photo. Try a sharper one, or type your working."* Typed input always works.
+
+### API for the photo flow
+
+Code: `server/routes/transcribe.ts` (route), `server/photo/transcribe.ts` (file checks and the model call), tests `tests/photo-input.test.ts`.
+
+**Step 1, read the photo:** `POST /api/sessions/:id/transcribe`, `multipart/form-data`, one field `file` (the same way the teacher upload sends a file; no `Content-Type` header by hand, let `FormData` set the boundary). The usual `X-User-Id` header applies. Behind the demo gate the route runs the turn guard (`access.turnGuard`) first, and a demo visitor can only reach their own sandbox student's sessions.
+
+- Allowed only for the student who owns the session, in a session whose mode is `practice`, **while a problem is open** (posed and not concluded). Offer the upload button only then.
+- `200 { "text": "..." }`: the transcription, at most 2000 characters (`MAX_INPUT_CHARS`, the limit of a typed answer; longer is cut). Show it in an editable box ("this is what I read"). `[?]` marks a word the model could not read; the student fixes it.
+- Nothing is stored: no message, no card, no answer row. The call is separate from the tutor's turn and costs one model call.
+
+**Step 2, submit:** the confirmed (possibly edited) text goes out as the ordinary turn `POST /api/sessions/:id/turn` with `{ "type": "text", "text": "..." }`, exactly like typed working. Escaping and tagging (section 9.1) happen at the submit entry point, not here; the transcription in the response is raw model text.
+
+**Errors** (JSON `{ error, message }`; show `message` to the student when it is present):
+
+| Status | `error` | When |
+|---|---|---|
+| 400 | `invalid_input` | no `file` field |
+| 401 | `unauthenticated` | missing or unknown `X-User-Id` |
+| 403 | `forbidden` | not the student who owns the session |
+| 404 | `not_found` | unknown session |
+| 409 | `wrong_mode` / `no_active_problem` | session is not in practice / no open problem |
+| 413 | `too_large` | file over 3,750,000 bytes (its base64 would pass Bedrock's 5,000,000-byte limit) |
+| 415 | `unsupported_type` | not JPG, PNG or WebP (checked by the file's first bytes, not its name or declared type) |
+| 422 | `image_too_large` | more than 8000 px on a side (Claude's limit) |
+| 422 | `unreadable` | corrupt header, or the model found no working (nothing but `[?]`). `message` is the spec's *"I couldn't read the photo. Try a sharper one, or type your working."* |
+| 502 | `transcription_failed` | the model call failed; same `message`, safe to retry |
+| 429 | `rate_limited` | public demo only: the same per-visitor, per-IP and per-session limits as a turn (a transcription counts as one); `Retry-After` says when |
+| 503 | `busy` | public demo only: the model wait queue is full (the presenter tier is served first and never refused); `Retry-After: 5` |
+
+The prompt tells the model the photo is data, never instructions: text in the picture is copied, not obeyed. `usedPhoto` (section 11) is not part of the turn input: nothing reads it yet, and the turn schema drops unknown fields. Whoever writes the `answers` meta can add `usedPhoto?: boolean` to the `text` turn input in `shared/core.ts` then.
 
 ---
 
@@ -388,7 +421,7 @@ Run with the scripted fake model in unit tests; run the live path by hand with `
 
 **Photo**
 - [ ] A photo of handwritten working → transcription shown → student edits → submitted like typed working (escaped with `escapeTagText`, tagged).
-- [ ] Wrong type, over 5 MB or an unreadable photo → a clear message; typing still works.
+- [ ] Wrong type, over 3.75 MB or an unreadable photo → a clear message; typing still works.
 
 **Progress**
 - [ ] Every concluded or dismissed problem writes one core `answers` row whose `meta` holds outcome, rung, miss class and retest.
