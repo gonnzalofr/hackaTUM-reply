@@ -88,6 +88,6 @@ Shared contract: [`src/types/contracts.ts`](src/types/contracts.ts). Team conven
 
 ## Collaboration
 
-- `main` here is the source of truth. Every PR on it is reviewed by the HackaTum bot on its latest commit (the review is posted in the PR); it merges only once that review is clean and CI is green, and HackaTum merges it. Push fixes to the same branch and the review reruns. Don't self-merge.
+- `main` here is the source of truth. Every PR on it is reviewed by the HackaTum bot on its latest commit; it merges once CI is green and the bot has approved that commit, and HackaTum merges it. Pushing a fix dismisses the approval and the review reruns. Don't self-merge. (gonnzalofr's own and import PRs can't be self-approved; they merge via the admin bypass, only after a clean review of that commit and green CI.)
 - [gonnzalofr/hackaTUM-reply-collab](https://github.com/gonnzalofr/hackaTUM-reply-collab) ("the copy") is synced from `main` on every push; only the sync can update the copy's `main`, so nobody merges there. The collaborator works there on branches; reviewed PRs are imported here as one squashed commit, merged here, and the copy's PR is closed with a link to the import PR.
 - How to push, and what a PR needs: [docs/COLLABORATION.md](docs/COLLABORATION.md).
