@@ -33,6 +33,7 @@ Vitruvian is a web app for universities, used by individual teachers: the teache
 - **Agent tools:** `pnpm mode:repl <mode>` (talk to one mode live), `pnpm test:live` (live Bedrock smoke test; needs AWS keys in `.env`), `pnpm db:push`, `pnpm db:seed`
 
 ## Hard rules
+- **Every UI change uses the project's two design skills and nothing else.** Before building or restyling any page, card, chart or component, load `vitruvian-design` (the look: Linear's identity, the theme in `src/index.css`) and `coss` (the components in `src/components/ui/`; charts in `src/components/data/`). Do not use any other design, frontend or UI skill or plugin, any other component or chart library, or hand-picked colours (hex, `slate-*`, `white`): only the theme's classes. Check the result against `/debug/gallery` in dark and light.
 - **AI calls only on the server** (`server/`). Never put a key or secret in a `VITE_*` variable, in the repo or in a log. Never commit `.env`.
 - **Model:** Haiku 5.5 for every call (Current state). Any other model needs a decision line in `docs/decisions.md`.
 - **No canned model replies in the app.** Dev and prod always call live Bedrock. A scripted fake model exists only in unit tests (`pnpm test`, CI); `pnpm test:live` is the live smoke check. Precomputed demo material means seed content and scene JSON, never model replies.
