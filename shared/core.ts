@@ -87,7 +87,7 @@ export const AskCheckOptionSchema = z.object({
   value: z.string().optional().describe('Machine value returned for the option. Defaults to the label.'),
   misconceptionId: z
     .string()
-    .optional()
+    .nullish()
     .describe('For a wrong option: the id of the misconception that would make a student pick it. Never shown to the student.'),
 })
 export type AskCheckOption = z.infer<typeof AskCheckOptionSchema>

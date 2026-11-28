@@ -8,7 +8,7 @@ import { z } from 'zod'
 import type { LectureId } from '../../../../shared/core'
 import type { DataStore } from '../../../db/ports'
 
-const ExamQuestionSchema = z.object({
+export const ExamQuestionSchema = z.object({
   id: z.string().min(1),
   statement: z.string().min(1),
   topics: z.array(z.string()).optional(),

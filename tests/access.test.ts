@@ -299,6 +299,44 @@ describe('teacher read-only', () => {
     expect((await p.turn(SEED_IDS.teacher, sid)).status).toBe(200)
   })
 
+  it('blocks the demo tier from uploading an exam (the model-calling upload) and from replacing its extracted questions', async () => {
+    const { app, visit, ingest } = await setup()
+    const v = await visit()
+    const form = new FormData()
+    form.set('file', new File(['%PDF-'], 'exam.pdf', { type: 'application/pdf' }))
+    form.set('kind', 'exam')
+    const up = await post(v, app, `/api/lectures/${SEED_IDS.lecture}/documents`, form)
+    expect(up.status).toBe(403)
+    expect(((await up.json()) as { error: string }).error).toBe('demo_read_only')
+    expect(ingest).not.toHaveBeenCalled()
+    const put = await app.request(`/api/lectures/${SEED_IDS.lecture}/documents/any/questions`, {
+      method: 'PUT',
+      headers: { Cookie: v.cookie, 'X-User-Id': SEED_IDS.teacher, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ questions: [] }),
+    })
+    expect(put.status).toBe(403)
+    expect(((await put.json()) as { error: string }).error).toBe('demo_read_only')
+  })
+
+  it('counts a presenter upload against the visitor burst limit, so exam extraction cannot be spammed', async () => {
+    const { app, visit, ingest, logs } = await setup({ limits: { visitorTurnsPerMin: 2 } })
+    const p = await visit('presenter-code')
+    const exam = () => {
+      const form = new FormData()
+      form.set('file', new File(['%PDF-'], 'exam.pdf', { type: 'application/pdf' }))
+      form.set('kind', 'exam')
+      return form
+    }
+    const path = `/api/lectures/${SEED_IDS.lecture}/documents`
+    expect((await post(p, app, path, exam())).status).toBe(201)
+    expect((await post(p, app, path, exam())).status).toBe(201)
+    const third = await post(p, app, path, exam())
+    expect(third.status).toBe(429)
+    expect(third.headers.get('retry-after')).toBeTruthy()
+    expect(ingest).toHaveBeenCalledTimes(2)
+    expect(logs.some((l) => l.event === 'rate_limited' && l.scope === 'visitor_min')).toBe(true)
+  })
+
   it('still lets the demo teacher read (documents list, readiness)', async () => {
     const { visit } = await setup()
     const v = await visit()

@@ -9,6 +9,7 @@ import { Hono } from 'hono'
 import { createAccess, type AccessOptions } from './access'
 import { authMiddleware, userRoutes } from './auth'
 import { mountRoutes, type AppDeps, type AppEnv } from './routes'
+import { photoPrecheck } from './routes/transcribe'
 
 /** Reachable without the access cookie (and without a user). */
 const isOpen = (path: string) => path === '/api/health' || path.startsWith('/api/demo/')
@@ -23,13 +24,16 @@ export function createApp(deps: AppDeps, accessOptions: AccessOptions = { demoCo
   app.route('/api', access.routes)
   app.route('/api', userRoutes(deps.store))
   // Ahead of the route modules, after auth: demo tier cannot write as the teacher, turns are rate limited.
-  app.post('/api/lectures/:id/documents', access.requireTeacherWrite)
+  app.post('/api/lectures/:id/documents', access.requireTeacherWrite, access.uploadGuard)
+  app.put('/api/lectures/:id/documents/:docId/questions', access.requireTeacherWrite)
   app.post('/api/lectures/:id/roadmap/publish', access.requireTeacherWrite)
   app.post('/api/sessions', access.requireTeacherWrite)
   // Every change to a lesson plan: it spends model calls and there is one draft per lecture, shared by all visitors.
   app.on(['POST', 'PUT', 'DELETE'], ['/api/lectures/:id/lesson-plan', '/api/lectures/:id/lesson-plan/*'], access.requireTeacherWrite)
   app.get('/api/sessions/:id', access.guardSessionRead)
   app.post('/api/sessions/:id/turn', access.turnGuard)
+  // The photo transcription is one model call: the same queue pressure and turn limits as a turn.
+  app.post('/api/sessions/:id/transcribe', photoPrecheck(deps.store), access.turnGuard)
   mountRoutes(app, deps)
 
   // Unknown /api paths are JSON 404s (the SPA fallback added in index.ts must never answer them).

@@ -442,6 +442,19 @@ describe('slice of a node: no unearned answer key', () => {
     expect(slice(build())).toBe('')
   })
 
+  it('keeps the lecturer flag (reason, misconception, result line) out of the extractor input and out of tagged activity', () => {
+    const flag = [
+      row('assistant', 'socratic', [call('f1', 'flag_for_lecturer', { reason: 'PRIVATE-REASON', misconception: 'PRIVATE-MISC' })]),
+      row('user', 'socratic', [result('f1', 'Flagged "node-a" for the lecturer. The student is not told. PRIVATE-RESULT')]),
+    ]
+    expect(slice(flag)).toBe('')
+    expect(hasTaggedActivity(flag, [], 'node-a')).toBe(false)
+    // beside real evidence on the same node the flag still stays out
+    const mixed = [...flag, row('assistant', 'visual', [call('v1', 'show_visual', { caption: 'ok' })])]
+    expect(slice(mixed)).toContain('show_visual')
+    expect(slice(mixed)).not.toMatch(/PRIVATE|flag_for_lecturer/)
+  })
+
   it('does not count diagnose or practice rows, errored calls or abandoned questions as tagged activity', () => {
     for (const m of [
       [row('assistant', 'diagnose', [call('d1', 'ask_check', { question: 'Diag Q' })])],

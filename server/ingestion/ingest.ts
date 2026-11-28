@@ -4,6 +4,7 @@
  */
 import type { LectureId } from '../../shared/core'
 import type { DataStore, DocumentKind, DocumentRow, IngestDocument, NewChunk } from '../db/ports'
+import { extractionMeta, type ExamExtractor } from './exam-extract'
 import { createBlobStore, type BlobStore } from './blob-store'
 import { extractPdfPages, type ExtractedPage } from './pdf-extract'
 
@@ -70,6 +71,8 @@ export interface IngestInput {
   bytes: Uint8Array
   /** Stored in `documents.meta` (exam documents: `{ questions: [...] }`). */
   meta?: Record<string, unknown>
+  /** Exam documents only: segments the extracted text into the exam bank's questions. */
+  extractExam?: ExamExtractor
 }
 
 export interface IngestResult {
@@ -83,6 +86,9 @@ export interface IngestResult {
 export async function ingestPdf(input: IngestInput): Promise<IngestResult> {
   const pages = await extractPdfPages(input.bytes)
   const { chunks, truncated } = chunkPages(pages)
+  // Exam documents: segment the text into exam-bank questions before the row is written. The extractor never throws; a
+  // failure leaves the questions empty and the reason in `meta.extraction`, so the upload itself still works.
+  const examMeta = input.kind === 'exam' && input.extractExam ? extractionMeta(await input.extractExam({ filename: input.filename, pages })) : {}
   const safeName = input.filename.replace(/[^\w.-]+/g, '_').slice(0, 120) || 'document.pdf'
   const storageKey = `uploads/${input.lectureId}/${crypto.randomUUID()}-${safeName}`
   await input.blobs.put(storageKey, input.bytes)
@@ -92,7 +98,7 @@ export async function ingestPdf(input: IngestInput): Promise<IngestResult> {
     filename: input.filename,
     storageKey,
     status: 'ready',
-    meta: input.meta ?? {},
+    meta: { ...examMeta, ...input.meta },
   })
   await input.store.insertChunks(document.id, input.lectureId, chunks)
   return { document, chunkCount: chunks.length, truncated }
@@ -102,9 +108,9 @@ export async function ingestPdf(input: IngestInput): Promise<IngestResult> {
  * The frozen factory (server/index.ts wires it): uploads go to S3 or the local volume, per the server env.
  * `blobs` is only injectable so tests can point it at a temp directory.
  */
-export function createIngestDocument(store: DataStore, blobs: BlobStore = createBlobStore()): IngestDocument {
+export function createIngestDocument(store: DataStore, blobs: BlobStore = createBlobStore(), extractExam?: ExamExtractor): IngestDocument {
   return async ({ lectureId, kind, filename, bytes }) => {
-    const { document, chunkCount } = await ingestPdf({ store, blobs, lectureId, kind, filename, bytes })
+    const { document, chunkCount } = await ingestPdf({ store, blobs, lectureId, kind, filename, bytes, extractExam })
     return { document, chunkCount }
   }
 }

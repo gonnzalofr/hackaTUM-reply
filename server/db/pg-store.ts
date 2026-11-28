@@ -177,6 +177,10 @@ export function createPgStoreFromDb(db: Db): DataStore {
         .orderBy(asc(t.documents.createdAt), asc(t.documents.id))
       return rows.map(toDocument)
     },
+    async updateDocumentMeta(id, meta) {
+      const [row] = await db.update(t.documents).set({ meta }).where(eq(t.documents.id, id)).returning()
+      return row ? toDocument(row) : null
+    },
     async insertChunks(documentId, lectureId, chunks) {
       await db.transaction(async (tx) => {
         await tx.delete(t.documentChunks).where(eq(t.documentChunks.documentId, documentId))
@@ -253,6 +257,14 @@ export function createPgStoreFromDb(db: Db): DataStore {
     async getSession(id) {
       const [row] = await db.select().from(t.sessions).where(eq(t.sessions.id, id))
       return row ? toSession(row) : null
+    },
+    async listSessionsForLecture(lectureId) {
+      const rows = await db
+        .select()
+        .from(t.sessions)
+        .where(and(eq(t.sessions.lectureId, lectureId), eq(t.sessions.kind, 'student')))
+        .orderBy(asc(t.sessions.createdAt))
+      return rows.map(toSession)
     },
     async updateSession(id, patch) {
       const rows = await db

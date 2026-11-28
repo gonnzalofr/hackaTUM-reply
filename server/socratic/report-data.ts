@@ -10,6 +10,7 @@
  * - Suggestions cite slide excerpts from the lecture's documents, never past exams (as read_material does).
  */
 import type { ReportCohort } from '../../shared/modes/socratic'
+import { lecturerSignals } from '../report/lecturer-signals'
 import type { DataStore } from '../db/ports'
 import { loadPlan } from './authoring/store'
 import { simulatedClassAnswers, SIMULATED_STUDENTS } from './examples/demo-class'
@@ -48,7 +49,11 @@ export async function loadSocraticReport(store: DataStore, lectureId: string, re
   // Same roster as the readiness overview: students who worked on this lecture (a progress overlay or an answer).
   // There is no enrollment table, so activity on the teacher's lecture is the course boundary.
   const active = new Set([...overlays.map((o) => o.studentId), ...answers.map((a) => a.studentId)])
-  return buildSocraticReport({ ...shared, answers, roster: users.filter((u) => u.role === 'student' && active.has(u.id)).length })
+  const roster = users.filter((u) => u.role === 'student' && active.has(u.id))
+  const report = buildSocraticReport({ ...shared, answers, roster: roster.length })
+  // The tutor's flags and ask_check misconceptions, counted over the same visible, active students.
+  const signalNodes = roadmap ? roadmap.nodes.map((n) => ({ id: n.id, title: n.title })) : nodes
+  return { ...report, lecturerSignals: await lecturerSignals(store, lectureId, { nodes: signalNodes, students: roster, answers }) }
 }
 
 export async function loadQuestionSuggestion(

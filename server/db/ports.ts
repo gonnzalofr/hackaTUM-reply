@@ -198,6 +198,8 @@ export interface DataStore {
   createDocument(input: Omit<DocumentRow, 'id' | 'createdAt'>): Promise<DocumentRow>
   getDocument(id: string): Promise<DocumentRow | null>
   listDocuments(lectureId: LectureId): Promise<DocumentRow[]>
+  /** Replaces `documents.meta` (exam review writes the teacher's corrected questions here); null when the document does not exist. */
+  updateDocumentMeta(id: string, meta: Record<string, unknown>): Promise<DocumentRow | null>
   /** Replaces all chunks of the document. */
   insertChunks(documentId: string, lectureId: LectureId, chunks: NewChunk[]): Promise<void>
   /** Full-text search over the lecture's chunks, best first; falls back to substring match when FTS finds nothing. */
@@ -219,6 +221,8 @@ export interface DataStore {
   /** Idempotent: returns the existing session for (user, lecture, kind) or creates it. */
   getOrCreateSession(input: GetOrCreateSessionInput): Promise<Session>
   getSession(id: SessionId): Promise<Session | null>
+  /** Every student session of a lecture (teacher report: the lecturer flags live in their transcripts). */
+  listSessionsForLecture(lectureId: LectureId): Promise<Session[]>
   updateSession(id: SessionId, patch: { mode?: ModeId; currentNodeId?: NodeId | null }): Promise<Session>
   /**
    * Atomically take the turn lock. False when another turn holds it and it is younger than `ttlMs`.

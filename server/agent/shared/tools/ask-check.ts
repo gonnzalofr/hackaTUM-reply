@@ -119,16 +119,17 @@ function gradeAnswer(input: AskCheckInput, raw: unknown): AnswerOutcome {
   const isRight = selected.length === correct.length && selected.every((v) => correct.includes(v))
   const grade: AskCheckGrade = { correct: isRight, selected, correctAnswer: correct, explanation: input.explanation }
   // The misconceptions behind the wrong options picked (decision F3): stored on the answer and named to the model.
-  const misconceptionIds = input.options
-    .filter((o) => selected.includes(valueOf(o)) && !correct.includes(valueOf(o)) && o.misconceptionId)
-    .map((o) => o.misconceptionId!)
+  const picked = input.options.filter((o) => selected.includes(valueOf(o)) && !correct.includes(valueOf(o)) && o.misconceptionId)
+  const misconceptionIds = picked.map((o) => o.misconceptionId!)
+  // The id with the option text the student saw: what the lecturer report shows next to the count (never the answer key).
+  const misconceptions = picked.map((o) => ({ id: o.misconceptionId!, text: o.label }))
   return {
     ...base,
     correct: isRight,
     grade,
     meta: {
       selected,
-      ...(misconceptionIds.length > 0 ? { misconceptionIds } : {}),
+      ...(misconceptionIds.length > 0 ? { misconceptionIds, misconceptions } : {}),
       ...(answer.thinking ? { thinking: answer.thinking } : {}),
       ...(answer.thinkingWhileReading ? { thinkingWhileReading: answer.thinkingWhileReading } : {}),
     },

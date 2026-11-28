@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { NODE_STATES, type NodeState } from '../../shared/core'
 import { RoadmapEdgeSchema, RoadmapNodeSchema, type RoadmapEdge, type RoadmapNode } from '../../shared/roadmap'
 import { readinessRoster, type Visitor } from '../access'
+import { ExamQuestionSchema } from '../agent/modes/practice/exam-bank'
 import { lectureAccess, requireTeacher } from '../auth'
 import type { DocumentKind, DocumentRow } from '../db/ports'
 import { loadQuestionSuggestion, loadSocraticReport } from '../socratic/report-data'
@@ -20,6 +21,11 @@ function publicDocument({ storageKey: _storageKey, ...rest }: DocumentRow) {
 }
 
 const CohortSchema = z.enum(REPORT_COHORTS).optional()
+
+/** The teacher's corrected exam bank for one document: every question valid, ids unique. */
+const ReviewQuestionsSchema = z.object({
+  questions: z.array(ExamQuestionSchema).max(200).refine((qs) => new Set(qs.map((q) => q.id)).size === qs.length, { message: 'question ids must be unique' }),
+})
 
 const PublishSchema = z
   .object({ nodes: z.array(RoadmapNodeSchema).min(1), edges: z.array(RoadmapEdgeSchema) })
@@ -52,6 +58,7 @@ export const teacherRoutes: RouteFactory = (deps) => {
   const app = new Hono<AppEnv>()
   app.route('/', lessonPlanRoutes(deps))
   app.use('/lectures/:id/documents', requireTeacher)
+  app.use('/lectures/:id/documents/*', requireTeacher)
   app.use('/lectures/:id/roadmap/publish', requireTeacher)
   app.use('/lectures/:id/readiness', requireTeacher)
   app.use('/lectures/:id/socratic-report', requireTeacher)
@@ -88,6 +95,36 @@ export const teacherRoutes: RouteFactory = (deps) => {
     const access = await lectureAccess(store, c.get('user'), c.req.param('id'))
     if (!access.ok) return c.json({ error: access.error }, access.status)
     return c.json({ documents: (await store.listDocuments(access.lecture.id)).map(publicDocument) })
+  })
+
+  // Review of the questions extracted from an exam upload (documents.meta.questions). Teacher only: the questions carry
+  // the teacher's solutions, which a student must never receive before the problem is concluded.
+  const examDocument = async (lectureId: string, documentId: string) => {
+    const doc = await store.getDocument(documentId)
+    return doc && doc.lectureId === lectureId && doc.kind === 'exam' ? doc : null
+  }
+
+  app.get('/lectures/:id/documents/:docId/questions', async (c) => {
+    const access = await lectureAccess(store, c.get('user'), c.req.param('id'))
+    if (!access.ok) return c.json({ error: access.error }, access.status)
+    const doc = await examDocument(access.lecture.id, c.req.param('docId'))
+    if (!doc) return c.json({ error: 'not_found', message: 'no exam document with this id in this lecture' }, 404)
+    const { questions = [], extraction = null } = doc.meta as { questions?: unknown; extraction?: unknown }
+    return c.json({ documentId: doc.id, questions, extraction })
+  })
+
+  // Replaces the whole list with the teacher's corrected one; the extraction status becomes `reviewed`.
+  app.put('/lectures/:id/documents/:docId/questions', async (c) => {
+    const access = await lectureAccess(store, c.get('user'), c.req.param('id'))
+    if (!access.ok) return c.json({ error: access.error }, access.status)
+    const doc = await examDocument(access.lecture.id, c.req.param('docId'))
+    if (!doc) return c.json({ error: 'not_found', message: 'no exam document with this id in this lecture' }, 404)
+    const parsed = ReviewQuestionsSchema.safeParse(await c.req.json().catch(() => undefined))
+    if (!parsed.success) return c.json({ error: 'invalid_input', issues: parsed.error.issues }, 400)
+    const meta = { ...doc.meta, questions: parsed.data.questions, extraction: { status: 'reviewed', at: new Date().toISOString() } }
+    const updated = await store.updateDocumentMeta(doc.id, meta)
+    if (!updated) return c.json({ error: 'not_found' }, 404)
+    return c.json({ documentId: doc.id, questions: parsed.data.questions, extraction: meta.extraction })
   })
 
   // Publishes the draft, or the teacher's edited nodes/edges (isKey flags, titles) when the body carries them.

@@ -16,6 +16,18 @@
 		}
 	}
 
+	# Photo of handwritten working (practice): the app's file limit is 5 MiB; 6MiB leaves room for the multipart
+	# envelope. Its own handle ahead of /api/*, whose 64KB cap would refuse every photo.
+	handle /api/sessions/*/transcribe {
+		request_body {
+			max_size 6MiB
+		}
+		reverse_proxy app:8797 {
+			header_up X-Real-IP {remote_host}
+			flush_interval -1
+		}
+	}
+
 	# Every other API call is small JSON (a turn is at most a few KB).
 	handle /api/* {
 		request_body {
