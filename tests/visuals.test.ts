@@ -1,6 +1,10 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { visualContext } from '../server/agent/modes/visual'
+import { describeAsset, loadSceneCatalog } from '../server/agent/modes/visual/catalog'
+import { createSeededMemoryStore, DEMO_NODES, SEED_IDS } from '../server/db/seed'
+import { buildEffectiveRoadmap } from '../shared/roadmap'
 import {
   COMPOUND_RECIPES,
   LECTURE_RECIPES,
@@ -77,6 +81,56 @@ describe('pre-lecture visual manifest & assets', () => {
 
     // Reject malformed manifests via Zod schema
     expect(() => VisualManifestSchema.parse({ version: 1, assets: 'bad' })).toThrow()
+  })
+
+  it('wires all 4 seeded demo roadmap nodes to dedicated scenes and injects deduplicated LAB_PARAM_DOCS into <scene_catalog>', async () => {
+    const expected: Record<string, [string, string]> = {
+      'functions-and-graphs': ['precalc-functions-and-graphs', 'function-machine'],
+      'average-rate-of-change': ['precalc-average-rate-of-change', 'secant-interval'],
+      'limits-intuition': ['precalc-limits-intuition', 'limits-approach'],
+      'secant-to-tangent': ['calc-derivative-tangent', 'derivative'],
+    }
+    for (const [nodeId, sceneIds] of Object.entries(expected)) {
+      const node = DEMO_NODES.find((n) => n.id === nodeId)
+      expect(node?.sceneIds, `seed sceneIds for ${nodeId}`).toEqual(sceneIds)
+    }
+
+    const store = await createSeededMemoryStore()
+    const user = (await store.getUser(SEED_IDS.alex))!
+    const roadmap = (await store.getRoadmap(SEED_IDS.lecture, 'published'))!
+    const session = await store.getOrCreateSession({
+      userId: user.id,
+      lectureId: SEED_IDS.lecture,
+      kind: 'student',
+      mode: 'visual',
+    })
+
+    for (const [nodeId, [assetId, labId]] of Object.entries(expected)) {
+      const blocks = await visualContext({
+        store,
+        user,
+        session,
+        mode: 'visual',
+        roadmap: buildEffectiveRoadmap(roadmap, null, nodeId),
+        signal: new AbortController().signal,
+        now: () => new Date(),
+        scratch: new Map(),
+      })
+      const text = blocks.find((b) => b.id === 'scene_catalog')!.text
+      // Asset + lab pair in sceneIds should be deduplicated to exactly one bullet for that asset
+      expect(text.match(new RegExp(`- ${assetId} \\(lab: ${labId}\\)`, 'g'))).toHaveLength(1)
+      expect(text).toContain(`Lab params: ${LAB_PARAM_DOCS[labId as keyof typeof LAB_PARAM_DOCS]}.`)
+    }
+
+    // Visual doctrine prompt stays synchronized with every InteractiveLabId
+    const doctrine = readFileSync(resolve(process.cwd(), 'server/agent/modes/visual/prompts/10-visual-doctrine.md'), 'utf-8')
+    for (const labId of InteractiveLabIdSchema.options) {
+      expect(doctrine, `10-visual-doctrine.md missing ${labId}`).toContain(`\`${labId}\``)
+    }
+    // describeAsset includes Lab params for every catalog entry
+    for (const asset of loadSceneCatalog().assets) {
+      expect(describeAsset(asset)).toContain('Lab params:')
+    }
   })
 })
 

@@ -53,7 +53,7 @@ export function VisualResourceCard({
             <span className="rounded bg-[#08090A] px-1.5 py-0.5 font-mono font-semibold text-[#F7F8F8]">
               {asset.courseCode}
             </span>
-            <span className="truncate font-semibold text-[#0F1011]">{asset.title}</span>
+            <span className="font-semibold leading-snug text-[#0F1011]">{asset.title}</span>
           </div>
           {chapter && mode === 'video' && (
             <p className="mt-0.5 font-mono text-[11px] text-[#62666D]">

@@ -137,11 +137,11 @@ Follow these 7 steps to ship a new scene so the visual tutor (`show_visual`) can
 
 ## 7. Live Tuning Log (`pnpm mode:repl visual`)
 
-*(To be filled in PR 2 once Phase 0 lands on `main` and live Bedrock Haiku 5.5 tuning runs against all 4 seeded demo nodes.)*
+*(All 4 seeded demo nodes in `server/db/seed.ts`, `<scene_catalog>` + `LAB_PARAM_DOCS` injection in `server/agent/modes/visual/catalog.ts`, `10-visual-doctrine.md`, and compact `VisualCard` chrome in `src/features/visual/VisualCard.tsx` are wired and verified via `pnpm check`. Fill the table below once AWS Bedrock credentials are configured in `.env` and `pnpm mode:repl visual` runs live against Haiku 5.5.)*
 
 | Demo Node | Chosen `sceneId` / `focusStep` | `params` set by tutor | Followed by `ask_check`? | Offered Socratic after correct check? | Notes |
 |---|---|---|---|---|---|
-| `functions-and-graphs` | _pending Phase 0_ | — | — | — | — |
-| `average-rate-of-change` | _pending Phase 0_ | — | — | — | — |
-| `limits-intuition` | _pending Phase 0_ | — | — | — | — |
-| `secant-to-tangent` | _pending Phase 0_ | — | — | — | — |
+| `functions-and-graphs` | _pending `.env` AWS keys_ | — | — | — | — |
+| `average-rate-of-change` | _pending `.env` AWS keys_ | — | — | — | — |
+| `limits-intuition` | _pending `.env` AWS keys_ | — | — | — | — |
+| `secant-to-tangent` | _pending `.env` AWS keys_ | — | — | — | — |
