@@ -110,6 +110,12 @@ export interface FollowUpConfig {
   /** Word-overlap (Jaccard) at or above which a candidate counts as a repeat. */
   repeatSimilarity: number
   digression: DigressionConfig
+  /**
+   * Which judge verdicts may reject a candidate. `helps` (helpsUnderstanding) always vetoes. `target` and
+   * `difficulty` duplicate deterministic code checks (declared target among the wrong options; declared difficulty
+   * within ±1); with Haiku 5.5 live, the judge's versions contradicted their own reasons, so a caller may log them only.
+   */
+  judgeVetoes: { target: boolean; difficulty: boolean }
 }
 
 // PRELIMINARY values; see docs/socratic-to-revise.md.
@@ -118,6 +124,7 @@ export const DEFAULT_FOLLOWUP_CONFIG: FollowUpConfig = {
   maxRegenerations: 2,
   repeatSimilarity: 0.8,
   digression: DEFAULT_DIGRESSION_CONFIG,
+  judgeVetoes: { target: true, difficulty: true },
 }
 
 export type RejectReason =
@@ -291,11 +298,11 @@ export async function assessCandidate(
 
   if (!judge) return reject('judge_failed', 'could not judge the question', extra)
   if (!judge.helpsUnderstanding) return reject('judge_not_helpful', judge.reason, extra)
-  if (student.pickedMisconception && !judge.targetsStudentMistake) {
+  if (config.judgeVetoes.target && student.pickedMisconception && !judge.targetsStudentMistake) {
     return reject('judge_misses_student_mistake', judge.reason, extra)
   }
   // The judge rates difficulty against the same target the code check uses, so its veto applies in every state.
-  if (judge.difficultyFit !== 'right') {
+  if (config.judgeVetoes.difficulty && judge.difficultyFit !== 'right') {
     const off = offTarget(judge.difficultyFit, student, judge.reason)
     return reject(off.reason, off.detail, extra)
   }

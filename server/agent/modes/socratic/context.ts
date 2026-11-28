@@ -27,14 +27,19 @@ export function socraticDirective(s: SocraticNodeState): string {
 }
 
 export async function socraticNodeContext(ctx: TurnCtx): Promise<ContextBlock[]> {
-  const nodeId = ctx.roadmap?.currentNodeId ?? ctx.session.currentNodeId
-  if (!nodeId) return [{ id: 'socratic_node', text: 'No current node yet: start with the first roadmap node that has foundational questions.' }]
+  const current = ctx.roadmap?.currentNodeId ?? ctx.session.currentNodeId
+  // No current node yet: the first roadmap node that has the professor's foundational questions.
+  const nodeId = current ?? ctx.roadmap?.nodes.find((n) => foundationalFor(ctx.session.lectureId, n.id))?.id ?? null
+  if (!nodeId) return [{ id: 'socratic_node', text: 'No roadmap node has foundational questions from the professor: teach in prose, or use ask_check.' }]
   const lesson = foundationalFor(ctx.session.lectureId, nodeId)
   if (!lesson) return [{ id: 'socratic_node', text: `Node ${nodeId} has no foundational questions from the professor: teach it in prose, or use ask_check.` }]
 
   const answers = await ctx.store.listAnswers({ studentId: ctx.user.id, lectureId: ctx.session.lectureId, nodeId })
   const s = socraticNodeState(lesson, answers)
   const done = s.answeredFoundational.size
+  const start = !current && s.nextFoundational
+    ? `The session is just starting. Start now, in this turn: one short welcoming sentence, then call ask_socratic with nodeId "${nodeId}", source "foundational", questionId "${s.nextFoundational.id}". Do not offer a choice of modes: the student chose this one.`
+    : null
   const next = s.nextFoundational
     ? `Next foundational question: questionId "${s.nextFoundational.id}" (${done + 1} of ${lesson.pool.length}).`
     : `All ${lesson.pool.length} foundational questions are answered.`
@@ -49,7 +54,7 @@ export async function socraticNodeContext(ctx: TurnCtx): Promise<ContextBlock[]>
     next,
     followups,
     `Student state: ${s.engagement.zone.replace('_', ' ')}${s.engagement.level === 'none' ? '' : ` (${s.engagement.level})`}, ${s.engagement.correct} of ${s.engagement.answered} right on this node. Target difficulty for a follow-up: ${s.targetDifficulty} of 10 (±1).`,
-    socraticDirective(s),
+    start ?? socraticDirective(s),
     DIFFICULTY_SCALE,
   ]
   return [{ id: 'socratic_node', text: lines.join('\n') }]
