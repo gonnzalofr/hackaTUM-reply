@@ -12,7 +12,6 @@ import { practiceContext } from '../server/agent/modes/practice'
 import { poseExamProblemTool, concludeProblemTool } from '../server/agent/modes/practice/tools'
 import { foldPractice } from '../server/agent/modes/practice/gate'
 import { createProposeRoadmapTool } from '../server/agent/modes/teacher-roadmap/tools'
-import { askSocraticTool } from '../server/agent/modes/socratic/tools'
 import { askCheckTool, quizInputProblems } from '../server/agent/shared/tools/ask-check'
 import { readMaterialTool } from '../server/agent/shared/tools/read-material'
 import { roadmapExtendTool } from '../server/agent/shared/tools/roadmap-extend'
@@ -51,7 +50,7 @@ describe('prompt fragments', () => {
 
   it('keeps LearnHarness fragment names per mode', () => {
     const names = (id: ModeId) => modePromptFiles(MODES[id]).map((f) => f.split('/').pop())
-    expect(names('socratic')).toEqual(['05-method.md', '10-opening-probe.md', '20-teaching.md', '28-predictions.md', '30-question-principles.md'])
+    expect(names('socratic')).toEqual(['05-method.md', '10-foundational-questions.md', '20-teaching.md', '28-predictions.md', '30-question-principles.md'])
     expect(names('visual')).toEqual(['05-method.md', '10-visual-doctrine.md', '30-question-principles.md'])
     expect(names('practice')).toEqual(['00-base.md', '10-doctrine.md'])
     expect(names('teacher-roadmap')).toEqual(['10-roadmap-co-design.md'])
@@ -185,20 +184,7 @@ describe('ask_check', () => {
   })
 })
 
-describe('ask_socratic', () => {
-  it('commits keyIdeas server-side and carries free text and confidence back', async () => {
-    const { ctx } = await setup({ mode: 'socratic' })
-    const raw = { type: 'check', nodeId: 'limits', question: 'Why does the secant approach the tangent?', keyIdeas: ['h shrinks', 'slope converges'] }
-    const res = await run(askSocraticTool, raw, ctx)
-    expect(JSON.stringify(res.ui)).not.toContain('keyIdeas')
-    expect(JSON.stringify(res.ui)).not.toContain('slope converges')
-    const out = askSocraticTool.onAnswer!(askSocraticTool.input.parse(raw), { dontKnow: false, text: 'as h goes to 0', confidence: 70 }, ctx)
-    expect(out).toMatchObject({ questionKind: 'ask_socratic', nodeId: 'limits', correct: null, studentText: 'as h goes to 0' })
-    expect(JSON.parse(out.resultText)).toMatchObject({ kind: 'ask_socratic', text: 'as h goes to 0', confidence: 70 })
-    expect(() => askSocraticTool.onAnswer!(askSocraticTool.input.parse(raw), { dontKnow: false, values: ['a'], confidence: 70 }, ctx)).toThrow(TurnError)
-    expect((await run(askSocraticTool, { ...raw, nodeId: 'nope' }, ctx)).isError).toBe(true)
-  })
-})
+// ask_socratic (v2, multiple choice on the professor's foundational questions): tests/socratic-mode.test.ts
 
 // ---------------------------------------------------------------- show_visual
 describe('show_visual', () => {
@@ -417,7 +403,7 @@ describe('deriveNodeStates', () => {
 
 // ---------------------------------------------------------------- wiring
 describe('mode wiring', () => {
-  it('attaches derive to visual, socratic and practice, and keeps the pressure stub for the Socratic owner', () => {
+  it('attaches derive to visual, socratic and practice, and wires the Socratic pressure policy', () => {
     for (const id of ['visual', 'socratic', 'practice'] as const) expect(MODES[id].derive, id).toBe(deriveNodeStates)
     expect(MODES.socratic.evaluatePressure).toBe(socraticPressure)
     expect(socraticPressure({} as never)).toBeNull()

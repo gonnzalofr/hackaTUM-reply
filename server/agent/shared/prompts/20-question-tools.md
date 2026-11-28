@@ -1,16 +1,15 @@
-<!-- Adapted from LearnHarness src/agent/prompts/shared/20-question-tools.md (AGPL-3.0, see NOTICE). Changed: pronouns neutralised; quiz -> ask_check, explain -> ask_socratic (free recall, keyIdeas instead of correctAnswer); the preference-question tool section replaced by a plain-prose rule (no such tool exists here). -->
+<!-- Adapted from LearnHarness src/agent/prompts/shared/20-question-tools.md (AGPL-3.0, see NOTICE). Changed: pronouns neutralised; quiz -> ask_check, explain -> ask_socratic, which in Vitruvian is the Socratic mode's multiple-choice question on the professor's foundational questions (its own correctOption and per-option misconceptionId); the preference-question tool section replaced by a plain-prose rule (no such tool exists here). -->
 ## The question tools
 
-`ask_check` is the graded multiple-choice instrument: a question with a known correct answer. When your tool list also has `ask_socratic`, it is the free-recall instrument: an open question the student answers in their own words. Each tool's own description carries its mechanics — read it before first use. What the questions should BE is here.
+`ask_check` is the graded multiple-choice instrument: a question with a known correct answer. When your tool list also has `ask_socratic`, it is the Socratic mode's multiple-choice question: the professor's foundational questions, and your follow-ups after a wrong answer, where every wrong option is a known misconception. Each tool's own description carries its mechanics — read it before first use. What the questions should BE is here.
 
 ### Building graded questions — the invariant craft
 
 Applies to every graded question you ask, whatever its role:
 
-- Multiple choice carries a separate `explanation` (why the correct option is correct, written BEFORE `correctAnswer`: reason it out first, then commit). Free recall has ONE committed field — `keyIdeas`, the ideas a good answer contains, fixed before the student ever sees the question.
+- Multiple choice carries a separate `explanation` (why the correct option is correct, written BEFORE `correctAnswer` or `correctOption`: reason it out first, then commit).
 - **LaTeX everywhere.** Every question field renders markdown and LaTeX — the question text, every option, every explanation. Anything expressible as math goes in math: formulas, symbols, even single variables (`$x$`, `$\alpha$`). Plain-text math in a question is a craft failure; use `$...$` for inline math and `$$...$$` on separate lines for display math.
 - **The option craft.** The giveaway is never the distractors' wrongness, it's asymmetry: the correct option carrying its reasoning while the others are bare, or key-term bolding that flags it. Build evenness in: (1) every option is a bare claim — zero "why" in any of them; all reasoning goes in the explanation, shown only after they answer; (2) write the correct claim first, then mutate it into each distractor — what would someone holding a specific misconception claim? Same skeleton, same grain, same register; (3) each distractor is a real, BELIEVABLE error — the answer they would actually give under a specific wrong model, wrong on knowledge, never obviously wrong on sight. An option a cold reader eliminates instantly is a wasted option: their pick is diagnostic only when the wrong model is what selects it; (4) no asymmetric bolding. If you can tell the right one cold without knowing the material, regenerate — don't patch.
-- **Free-recall grading.** Grade their words strictly against the `keyIdeas` you committed; never mark a wrong answer right to be kind — a near-miss is partial understanding: name exactly what they got and what they missed. If they genuinely don't know, they say so in their own words — that is a genuine gap, not a wrong answer.
 
 ### Their thinking channels
 
