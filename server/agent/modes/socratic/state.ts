@@ -41,6 +41,8 @@ export interface SocraticNodeState {
   lastWrong: boolean
   /** Follow-ups answered since the last foundational question. */
   followUpsSinceFoundational: number
+  /** The last foundational question answered on this node (what the follow-ups since then were about). */
+  lastFoundational: Mcq | null
   engagement: EngagementState
   /** 1-10; starts at the node's first foundational question (reset per concept) and moves after every answer. */
   targetDifficulty: number
@@ -60,6 +62,9 @@ export function socraticNodeState(lesson: PrerequisiteLesson, answers: readonly 
   let followUpsSinceFoundational = 0
   for (let i = metas.length - 1; i >= 0 && metas[i].source === 'followup'; i--) followUpsSinceFoundational++
 
+  const lastFoundationalId = [...metas].reverse().find((m) => m.source === 'foundational')?.questionId ?? null
+  const lastFoundational = lesson.pool.find((q) => q.id === lastFoundationalId) ?? null
+
   const outcomes = history.map((a) => a.correct === true)
   const engagement = engagementFrom(outcomes)
   let targetDifficulty = lesson.pool[0]?.intendedDifficulty ?? 5
@@ -78,7 +83,7 @@ export function socraticNodeState(lesson: PrerequisiteLesson, answers: readonly 
     }),
   }
 
-  return { history, answeredFoundational, nextFoundational, lastWrong, followUpsSinceFoundational, engagement, targetDifficulty, student }
+  return { history, answeredFoundational, nextFoundational, lastWrong, followUpsSinceFoundational, lastFoundational, engagement, targetDifficulty, student }
 }
 
 /** Questions already asked on this node, for the repeat check: foundational ones from the pool, follow-ups by stem. */

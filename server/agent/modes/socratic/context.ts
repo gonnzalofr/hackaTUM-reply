@@ -17,8 +17,17 @@ import { MAX_FOLLOWUPS, socraticNodeState, type SocraticNodeState } from './stat
 export function socraticDirective(s: SocraticNodeState): string {
   const score = `${s.engagement.correct} of ${s.engagement.answered} right on this node`
   if (!s.nextFoundational && !s.lastWrong) return `Directive: move on. Every foundational question here is answered and the last answer was right (${score}); go to the next roadmap node.`
-  if (!s.nextFoundational && s.lastWrong && s.followUpsSinceFoundational >= MAX_FOLLOWUPS) {
-    return `Directive: move on. The follow-ups for the last foundational question are spent (${score}); explain the idea briefly, warmly, and go to the next roadmap node.`
+  // The second reveal exception: after MAX_FOLLOWUPS follow-ups without a right answer, reveal the answer to the
+  // foundational question they were about, with the professor's explanation (not model-written), then move on.
+  if (s.lastWrong && s.followUpsSinceFoundational >= MAX_FOLLOWUPS) {
+    const q = s.lastFoundational
+    const reveal = q
+      ? ` Now reveal the answer to the foundational question "${q.stem}": the correct option is "${q.options.find((o) => o.correct)?.text}". Explain it with the professor's explanation: ${q.explanation ?? ''} Say it warmly, as the resolution, not as a failure.`
+      : ' Explain the idea briefly and warmly.'
+    const then = s.nextFoundational
+      ? ` Then serve the next foundational question (questionId "${s.nextFoundational.id}").`
+      : ' Then go to the next roadmap node.'
+    return `Directive: explain and move on. ${MAX_FOLLOWUPS} follow-ups did not get a right answer (${score}).${reveal}${then}`
   }
   if (s.history.length === 0) return 'Directive: start with the first foundational question.'
   if (s.engagement.zone === 'frustration') return `Directive: ease off. The student is struggling (${score}): acknowledge that this one is tricky, keep the tone warm, and make any follow-up a smaller step (difficulty ${s.targetDifficulty} of 10).`

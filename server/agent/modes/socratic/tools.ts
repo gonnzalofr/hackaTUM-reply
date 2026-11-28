@@ -128,7 +128,9 @@ async function serveFollowup(input: AskSocraticInput, ctx: TurnCtx): Promise<Too
     : 'No foundational question is left on this node: explain the idea briefly and move on.'
 
   if (!state.lastWrong) return fail(`A follow-up comes only right after a WRONG answer on this node. ${useFoundational}`)
-  if (state.followUpsSinceFoundational >= MAX_FOLLOWUPS) return fail(`The follow-up budget (${MAX_FOLLOWUPS}) for this question is spent. ${useFoundational}`)
+  if (state.followUpsSinceFoundational >= MAX_FOLLOWUPS) {
+    return fail(`The follow-up budget (${MAX_FOLLOWUPS}) for this question is spent: explain and move on as the directive in <socratic_node> says (reveal the answer with the professor's explanation). ${useFoundational}`)
+  }
   const rejections = (ctx.scratch.get(rejectionsKey(input.nodeId)) as number | undefined) ?? 0
   if (rejections >= MAX_REGENERATIONS) return fail(`${MAX_REGENERATIONS} follow-ups were rejected this turn. ${useFoundational}`)
 

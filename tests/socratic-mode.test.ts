@@ -296,7 +296,19 @@ describe('state, pressure and context', () => {
     expect(d(allRight.slice(0, 2))).not.toMatch(/move on/)
     // follow-ups spent on the LAST foundational question: move on instead of easing off forever
     const spent = [rightOnFg1(), row({ source: 'foundational', questionId: 'fg-2' }, true), row({ source: 'foundational', questionId: 'fg-3' }, false), ...[1, 2, 3].map(() => row({ source: 'followup' }, false))]
-    expect(d(spent)).toMatch(/^Directive: move on\. The follow-ups/)
+    expect(d(spent)).toMatch(/^Directive: explain and move on\./)
+    expect(d(spent)).toContain('Then go to the next roadmap node')
+  })
+
+  it('after 3 follow-ups without a right answer on an EARLIER question: reveal it with the professor explanation, then the next one', () => {
+    const d = socraticDirective(socraticNodeState(lesson, [wrongOnFg1(), ...[1, 2, 3].map(() => row({ source: 'followup' }, false))]))
+    expect(d).toMatch(/^Directive: explain and move on\. 3 follow-ups/)
+    expect(d).toContain('$a^2 + 2ah + h^2 + 1$') // fg-1's correct option, from the bank
+    expect(d).toContain(lesson.pool[0].explanation!) // the professor's explanation, not model-written
+    expect(d).toContain('questionId "fg-2"')
+    // with fewer than 3 follow-ups, nothing is revealed
+    const early = socraticDirective(socraticNodeState(lesson, [wrongOnFg1(), row({ source: 'followup' }, false)]))
+    expect(early).not.toContain('$a^2 + 2ah + h^2 + 1$')
   })
 
   it('<socratic_node> names the next question, the misconceptions and the target', async () => {

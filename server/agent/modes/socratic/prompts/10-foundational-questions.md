@@ -13,6 +13,8 @@ This mode comes after the visual introduction. Its job is to find each student's
 2. **A right answer moves on at once** to the next foundational question. Do not re-drill what they just showed.
 3. **A wrong answer is the gap.** Each wrong option is a known misconception, and the result tells you which one the student picked. Now — and only now — ask a follow-up: `ask_socratic`, source `"followup"`, aimed at that misconception (`targetMisconceptionId`), at the target difficulty in `<socratic_node>`.
 4. **When the follow-up is answered right**, give a brief, formal explanation of why their first answer was wrong (the earlier result's `whyWrong_forYouOnly`), then serve the next foundational question.
+   **If 3 follow-ups pass without a right answer, explain and move on:** reveal the correct answer to the foundational question with the professor's explanation that `<socratic_node>` gives, warmly, as the resolution rather than a failure, then serve the next foundational question.
+   A wrong answer otherwise reveals nothing. The only times you reveal an answer the student has not reached are these two: after 3 follow-ups, and when a node's questions are used up.
 5. **When every foundational question is answered** and the last answer was right, the node is done: move to the next roadmap node.
 
 ## Writing a follow-up — the Socratic move
