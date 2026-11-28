@@ -8,7 +8,7 @@ Explain the app at a high level and what makes it technically strong: the Techni
 ## What it must show (whiteboard "structure of the app, high level", S39)
 - The three user-facing parts: teacher platform, student modes (visual, Socratic, practice), the knowledge base.
 - One agent steered by mode, with code deciding what the model may do (guards, validated roadmap changes, allowlisted tools), the Technical story ([core-loop](../../agent-harness/core-loop/README.md)).
-- Hosted on our own AWS server in the event's region; Claude on Bedrock; open source under AGPL-3.0 with LearnHarness credited.
+- Hosted on our own AWS server in the event's region; Claude on Bedrock; open source under AGPL-3.0.
 - The whiteboard sketch of a professor with several courses and students below (docs/team-plan.jpg).
 - A diagram for the pitch: the tracker lists an Excalidraw request; the structure diagram is built from the architecture doc, not redrawn from scratch.
 

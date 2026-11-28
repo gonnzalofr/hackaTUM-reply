@@ -133,6 +133,10 @@ export function inputPersisted(input: TurnInput, session: { mode: ModeId }, item
       return session.mode === input.targetMode
     case 'next':
       return false
+    case 'start':
+      return true // a stored Start row is re-run by retry
+    case 'continue':
+      return true // a stored Continue row is re-run by retry; if it was not stored, retry finds nothing and the session reloads
   }
 }
 
@@ -150,4 +154,5 @@ export const MODE_LABEL: Record<ModeId, string> = {
   socratic: 'Socratic',
   practice: 'Practice',
   'teacher-roadmap': 'Roadmap',
+  diagnose: 'Quick check-in',
 }

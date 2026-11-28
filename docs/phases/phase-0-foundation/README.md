@@ -21,7 +21,7 @@ Rule for every task: one branch, one PR, `pnpm check` green; a task is done only
 | Persona-test hooks: JSON turn API, `X-User-Id` header auth, `turn_logs`, `/debug/visual/:id` stub | the collaborator + Claude | each hook has a call or a row that proves it | Done: on main (#38): `X-User-Id` auth, JSON turn API, `turn_logs`, `/debug/visual/:id` |
 | Design-system base: tokens, dark and light theme, coss primitives, app shell with role switch | the collaborator | shell renders in both themes; teacher and student buttons on the entry page | Done: on main (#50): coss primitives on Linear's tokens, dark and light, gallery at `/debug/gallery` |
 | All agreed packages installed once (`mafs`, `katex`, `mathjs`, `drizzle-orm`, `postgres`, `pdfjs-dist`, `lucide-react`, coss deps) | the collaborator | one PR touching `package.json` and the lockfile; lanes add none | Mostly done (#38, #50); `mafs` is not installed yet |
-| `LICENSE` (AGPL-3.0) with LearnHarness credit; `.env.example` rewritten (no `DEMO_MODE`, add `DATABASE_URL`) | the collaborator | file present; `.env.example` matches `server/env.ts` | Done: on main (#38) |
+| `LICENSE` (AGPL-3.0) and `NOTICE`; `.env.example` rewritten (no `DEMO_MODE`, add `DATABASE_URL`) | the collaborator | file present; `.env.example` matches `server/env.ts` | Done: on main (#38) |
 | Mafs real-browser spike on React 19.3 (drag and resize; pnpm override for `use-resize-observer` peer) | Gonzalo | a page with a draggable point works in Chrome; result noted in [visual](../../agent-harness/visual/README.md) | open |
 
 Status "open" means no report reached the tracker; it does not mean untouched.
@@ -43,4 +43,4 @@ Decisions that shaped this phase (hosting, database, mode folders, persona hooks
 - **Tool round trip with streaming on Haiku 5.5:** the tool call arrives in 2.8 s in total (first event 2.5 s); the answer after the tool result takes 1.6 s. `output_config.effort` is accepted.
 
 ### Decided (18:00): Claude Haiku 5.5
-The model is `eu.anthropic.claude-haiku-5-5` through the `AnthropicBedrock` client on `bedrock-runtime`, for every call: the only Claude model the event account allows ([`../../decisions.md`](../../decisions.md), 18:00). `.env.example` and `server/llm.ts` now use `BEDROCK_MODEL` and `AnthropicBedrock` on `main`.
+The model is `eu.anthropic.claude-haiku-5-5` through the `AnthropicBedrock` client on `bedrock-runtime`, for every call: the only Claude model the event account allows ([`../../decisions.md`](../../decisions.md), 18:00). `.env.example` and `server/llm.ts` now use `BEDROCK_MODEL` and `AnthropicBedrock` on `main` (the variable is `LLM_MODEL` since 2026-11-29, see [`../../decisions.md`](../../decisions.md)).

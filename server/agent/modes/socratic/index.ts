@@ -8,7 +8,7 @@ import { socraticTools } from './tools'
 export const socraticMode: ModeModule = {
   id: 'socratic',
   promptDir: fileURLToPath(new URL('./prompts', import.meta.url)),
-  sharedPrompts: ['00-base', '10-voice', '15-accuracy', '16-mental-model', '20-question-tools', '25-confidence', '40-formatting', '45-untrusted-material'],
+  sharedPrompts: ['00-stance', '05-session-blocks', '10-voice', '15-accuracy', '20-teaching-method', '25-reading-answers', '30-question-craft', '35-turn-shape', '36-continuity', '40-formatting', '45-untrusted-material'],
   tools: socraticTools,
   derive: deriveNodeStates,
   context: socraticContext,

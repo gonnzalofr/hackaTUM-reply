@@ -179,7 +179,7 @@ export function createMemoryStore(seed: MemorySeed = {}): DataStore {
     async tryLockSession(id, ttlMs, token) {
       requireSession(id)
       const held = locks.get(id)
-      if (held !== undefined && Date.now() - held.at < ttlMs) return false
+      if (held !== undefined && Date.now() - held.at < ttlMs && !(token !== undefined && held.token === token)) return false // the holder renews its own lock
       locks.set(id, { at: Date.now(), token })
       return true
     },

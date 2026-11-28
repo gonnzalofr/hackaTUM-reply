@@ -1,55 +1,38 @@
-/**
- * System prompt composition. Derived from LearnHarness `src/agent/prompt-segments.ts` (`listSourceSegments`) and
- * `composeInstructions` (`teacher-agent.ts`): only numeric-prefix `NN-name.md` files load (`^\d+-[\w.-]+\.md$`, so a
- * README in the folder never leaks into the prompt), sorted by filename; the mode's own fragments lead and the shared
- * fragments its `sharedPrompts` allowlist names trail as an appendix; joined with `\n\n---\n\n`. Dropped: the user
- * override files (LearnHarness settings); one composed string is cached per mode at first use.
- */
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { TextBlockParam } from '@anthropic-ai/sdk/resources/messages'
 import type { ModeModule } from './contracts'
 
+/** A mode's own prompt fragment: numeric prefix, a name, `.md` (so a README next to them is never composed). */
 export const FRAGMENT_RE = /^\d+-[\w.-]+\.md$/
 export const SHARED_PROMPTS_DIR = fileURLToPath(new URL('../shared/prompts', import.meta.url))
+
 const SEPARATOR = '\n\n---\n\n'
+const composed = new Map<string, TextBlockParam[]>()
 
-const cache = new Map<string, string>()
-
-function listFragments(dir: string): string[] {
+function readOwnFragments(dir: string): string[] {
+  if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) throw new Error(`prompt directory not found: ${dir}`)
   return fs
     .readdirSync(dir)
-    .filter((f) => FRAGMENT_RE.test(f))
+    .filter((name) => FRAGMENT_RE.test(name))
     .sort()
-    .map((f) => path.join(dir, f))
+    .map((name) => fs.readFileSync(path.join(dir, name), 'utf8').trim())
 }
 
-function composeText(mode: ModeModule): string {
-  if (!fs.existsSync(mode.promptDir)) throw new Error(`mode "${mode.id}": prompt directory not found: ${mode.promptDir}`)
-  const own = listFragments(mode.promptDir)
-  if (own.length === 0) throw new Error(`mode "${mode.id}": no NN-name.md prompt fragments in ${mode.promptDir}`)
-  const shared = mode.sharedPrompts
-    .map((name) => path.join(SHARED_PROMPTS_DIR, `${name}.md`))
-    .sort((a, b) => path.basename(a).localeCompare(path.basename(b)))
-  for (const file of shared) {
-    if (!FRAGMENT_RE.test(path.basename(file)) || !fs.existsSync(file)) {
-      throw new Error(`mode "${mode.id}": shared prompt fragment not found: ${path.basename(file)} (in ${SHARED_PROMPTS_DIR})`)
-    }
-  }
-  return [...own, ...shared]
-    .map((f) => fs.readFileSync(f, 'utf-8').trim())
-    .filter(Boolean)
-    .join(SEPARATOR)
+function readSharedFragment(name: string): string {
+  const file = path.join(SHARED_PROMPTS_DIR, `${name}.md`)
+  if (!fs.existsSync(file)) throw new Error(`shared prompt fragment not found: ${name}`)
+  return fs.readFileSync(file, 'utf8').trim()
 }
 
-/** The mode's composed system prompt as one text block (the client puts the cache breakpoint on it). */
+/** The mode's system prompt: its own fragments in numeric order, then its shared fragments in declared order. */
 export function composeSystem(mode: ModeModule): TextBlockParam[] {
-  const key = `${mode.id}|${mode.promptDir}|${mode.sharedPrompts.join(',')}`
-  let text = cache.get(key)
-  if (text === undefined) {
-    text = composeText(mode)
-    cache.set(key, text)
-  }
-  return [{ type: 'text', text }]
+  const key = JSON.stringify([mode.promptDir, mode.sharedPrompts])
+  const hit = composed.get(key)
+  if (hit) return hit
+  const parts = [...readOwnFragments(mode.promptDir), ...mode.sharedPrompts.map(readSharedFragment)]
+  const blocks: TextBlockParam[] = [{ type: 'text', text: parts.join(SEPARATOR) }]
+  composed.set(key, blocks)
+  return blocks
 }

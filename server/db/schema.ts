@@ -111,7 +111,7 @@ export const sessions = pgTable(
     userId: text('user_id').notNull().references(() => users.id),
     lectureId: text('lecture_id').notNull().references(() => lectures.id),
     kind: text('kind', { enum: ['student', 'teacher_roadmap'] }).notNull(),
-    mode: text('mode', { enum: ['visual', 'socratic', 'practice', 'teacher-roadmap'] }).notNull(),
+    mode: text('mode', { enum: ['visual', 'socratic', 'practice', 'teacher-roadmap', 'diagnose'] }).notNull(),
     currentConceptId: text('current_concept_id'),
     /** Set while a turn runs; a lock older than the TTL is stale (see DataStore.tryLockSession). */
     turnLockedAt: timestamp('turn_locked_at', { withTimezone: true }),
@@ -134,8 +134,8 @@ export const sessionMessages = pgTable(
     id: id(),
     sessionId: text('session_id').notNull().references(() => sessions.id, { onDelete: 'cascade' }),
     seq: integer('seq').notNull(),
-    role: text('role', { enum: ['user', 'assistant', 'marker'] }).notNull(),
-    mode: text('mode', { enum: ['visual', 'socratic', 'practice', 'teacher-roadmap'] }).notNull(),
+    role: text('role', { enum: ['user', 'assistant', 'marker', 'note'] }).notNull(),
+    mode: text('mode', { enum: ['visual', 'socratic', 'practice', 'teacher-roadmap', 'diagnose'] }).notNull(),
     modelId: text('model_id'),
     /** Exact Anthropic content blocks (text, tool_use, tool_result, thinking). */
     content: jsonb('content').$type<unknown[]>().notNull(),
@@ -156,7 +156,7 @@ export const answers = pgTable(
     lectureId: text('lecture_id').notNull().references(() => lectures.id),
     nodeId: text('node_id'),
     toolUseId: text('tool_use_id').notNull(),
-    mode: text('mode', { enum: ['visual', 'socratic', 'practice', 'teacher-roadmap'] }).notNull(),
+    mode: text('mode', { enum: ['visual', 'socratic', 'practice', 'teacher-roadmap', 'diagnose'] }).notNull(),
     questionKind: text('question_kind', { enum: ['ask_check', 'ask_socratic'] }).notNull(),
     /** null when not machine-graded (free-recall). */
     correct: boolean('correct'),
@@ -195,7 +195,7 @@ export const turnLogs = pgTable('turn_logs', {
   id: id(),
   sessionId: text('session_id').notNull().references(() => sessions.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull().references(() => users.id),
-  mode: text('mode', { enum: ['visual', 'socratic', 'practice', 'teacher-roadmap'] }).notNull(),
+  mode: text('mode', { enum: ['visual', 'socratic', 'practice', 'teacher-roadmap', 'diagnose'] }).notNull(),
   conceptId: text('concept_id'),
   modelId: text('model_id').notNull(),
   toolCalls: jsonb('tool_calls').$type<unknown[]>().notNull().default([]),

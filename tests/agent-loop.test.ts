@@ -12,6 +12,7 @@ import { healEncodedArguments } from '../server/agent/core/heal'
 import { executeTool, toApiTools, toolTimeoutMs } from '../server/agent/core/registry'
 import { runTurn } from '../server/agent/core/run-turn'
 import { INTERRUPTED_TEXT, toApiMessages, toPublicMessages } from '../server/agent/core/transcript'
+import { suggestModeTool } from '../server/agent/shared/tools/suggest-mode'
 import { createMemoryStore } from '../server/db/memory-store'
 import type { StoredMessage } from '../server/db/ports'
 import { buildParams, bedrockModelFn, createSemaphore, ModelQueueFullError, type StreamingClient } from '../server/llm/client'
@@ -128,6 +129,7 @@ function setup(opts: { modes?: Partial<Record<ModeId, ModeModule>>; kind?: 'stud
     socratic: mode('socratic', [echo]),
     practice: mode('practice', [pose]),
     'teacher-roadmap': mode('teacher-roadmap', [echo]),
+    diagnose: mode('diagnose', [check]),
     ...opts.modes,
   }
   const sessionP = store.getOrCreateSession({ userId: 'u1', lectureId: 'l1', kind: opts.kind ?? 'student', mode: opts.mode ?? 'visual' })
@@ -157,6 +159,11 @@ function expectStrictAlternation(messages: MessageParam[]) {
   messages.forEach((m, i) => i > 0 && expect(m.role).not.toBe(messages[i - 1]!.role))
 }
 const blocksOf = (m: MessageParam): ContentBlockParam[] => (typeof m.content === 'string' ? [{ type: 'text', text: m.content }] : (m.content as ContentBlockParam[]))
+/** The text of the turn's note (the last system message of a request), or '' when the turn sent none. */
+const noteText = (req: { messages: Array<{ role: string; content: unknown }> }): string => {
+  const last = req.messages.at(-1)
+  return last?.role === 'system' ? (last.content as Array<{ text: string }>).map((b) => b.text).join('\n') : ''
+}
 const hasType = (messages: MessageParam[], type: string) => messages.some((m) => blocksOf(m).some((b) => b.type === type))
 
 // --- the loop --------------------------------------------------------------------------------
@@ -182,7 +189,7 @@ describe('tool loop', () => {
     expect(toPublicMessages(first.messages).at(-1)!.blocks.at(-1)).toMatchObject({ kind: 'tool_card', state: 'pending' })
     expect(card.type).toBe('tool_card')
 
-    const second = await play(s, [reply([textBlock('Right!')])], { type: 'answer', toolUseId: 'q1', answer: { dontKnow: false, values: ['A'], confidence: 70, thinking: 'because' } })
+    const second = await play(s, [reply([textBlock('Right!')])], { type: 'answer', toolUseId: 'q1', answer: { dontKnow: false, values: ['A'], confidence: 60, thinking: 'because' } })
     expect(roles(second.messages)).toEqual(['user', 'assistant', 'user', 'assistant'])
     expect(second.messages[2]!.content).toEqual([{ type: 'tool_result', tool_use_id: 'q1', content: 'answered A: correct' }])
     const graded = second.events.find((e) => e.type === 'answer_graded')
@@ -190,7 +197,7 @@ describe('tool loop', () => {
     expect(types(second.events).indexOf('answer_graded')).toBeLessThan(types(second.events).indexOf('text_delta'))
     const answers = await s.store.listAnswers({ studentId: 'u1', lectureId: 'l1' })
     expect(answers).toHaveLength(1)
-    expect(answers[0]).toMatchObject({ toolUseId: 'q1', nodeId: 'node-a', correct: true, confidence: 70, dontKnow: false, meta: { extra: 1, thinking: 'because', selected: ['A'] } })
+    expect(answers[0]).toMatchObject({ toolUseId: 'q1', nodeId: 'node-a', correct: true, confidence: 60, dontKnow: false, meta: { extra: 1, thinking: 'because', selected: ['A'] } })
     expect(second.model.requests[0]!.messages.at(-1)).toMatchObject({ role: 'user' })
     const pub = toPublicMessages(second.messages)
     expect(pub[1]!.blocks.at(-1)).toMatchObject({ kind: 'tool_card', state: 'answered', answer: { values: ['A'] }, grade: { correct: true } })
@@ -281,6 +288,28 @@ describe('tool loop', () => {
     expect(log!.guardBlocks).toEqual([{ kind: 'second_terminal', tool: 'ask_check' }])
   })
 
+  it('suggest_mode ends the turn: no further model call after the card (no restarted greeting)', async () => {
+    const s = setup({ modes: { visual: mode('visual', [echo, check, suggestModeTool]) } })
+    const { model, events, messages } = await play(
+      s,
+      [reply([textBlock('That is the idea.'), toolUseBlock('suggest_mode', { mode: 'socratic', reason: 'Connect limits to slopes' }, 'sm1')]), reply([textBlock('Hello. We will start with functions and graphs...')])],
+      text('go'),
+    )
+    expect(model.requests).toHaveLength(1)
+    expect(events.some((e) => e.type === 'tool_card' && e.name === 'suggest_mode')).toBe(true)
+    // the card's result is stored, so the next turn continues from it (like a posed problem)
+    expect(messages.at(-1)!.content[0]).toMatchObject({ type: 'tool_result', tool_use_id: 'sm1' })
+  })
+
+  it('a question posed first blocks a later suggest_mode, and a mode card blocks a later question', async () => {
+    const s = setup({ modes: { visual: mode('visual', [echo, check, suggestModeTool]) } })
+    const a = await play(s, [reply([textBlock('x'), toolUseBlock('ask_check', chk(), 'q1'), toolUseBlock('suggest_mode', { mode: 'socratic', reason: 'r' }, 's1')])], text('go'))
+    expect((await s.store.listTurnLogs(a.session.id))[0]!.guardBlocks).toEqual([{ kind: 'second_terminal', tool: 'suggest_mode' }])
+    const s2 = setup({ modes: { visual: mode('visual', [echo, check, suggestModeTool]) } })
+    const b = await play(s2, [reply([textBlock('x'), toolUseBlock('suggest_mode', { mode: 'socratic', reason: 'r' }, 's1'), toolUseBlock('ask_check', chk(), 'q1')])], text('go'))
+    expect((await s2.store.listTurnLogs(b.session.id))[0]!.guardBlocks).toEqual([{ kind: 'second_terminal', tool: 'ask_check' }])
+  })
+
   it('refuses every call after a terminal tool, not only a second terminal one', async () => {
     const s = setup()
     calls.length = 0
@@ -290,16 +319,13 @@ describe('tool loop', () => {
     expect(log!.guardBlocks).toEqual([{ kind: 'second_terminal', tool: 'echo' }])
   })
 
-  it('prose guard: a question with no text is blocked once and the retry with text goes through; switch_mode is exempt', async () => {
+  it('no prose guard (D14): a question with no text around it is posed on the first call', async () => {
     const s = setup()
-    const { model, messages } = await play(s, [reply([toolUseBlock('ask_check', chk(), 'q1')]), reply([textBlock('Explain.'), toolUseBlock('ask_check', chk(), 'q2')])], text('go'))
-    expect(model.requests).toHaveLength(2)
-    expect((blocksOf(model.requests[1]!.messages.at(-1)!)[0] as { content: string }).content).toContain('no learner-facing text')
-    expect(messages.at(-1)!.content.some((b) => b.type === 'tool_use' && b.id === 'q2')).toBe(true)
-
-    const s2 = setup({ modes: { socratic: mode('socratic', [check]) } })
-    const sw = await play(s2, [reply([toolUseBlock('ask_check', chk(), 'q1')])], { type: 'switch_mode', targetMode: 'socratic', nodeId: 'node-a' })
-    expect(sw.model.requests).toHaveLength(1) // pure opening: no prose required
+    const { model, messages } = await play(s, [reply([toolUseBlock('ask_check', chk(), 'q1')])], text('go'))
+    expect(model.requests).toHaveLength(1)
+    expect(messages.at(-1)!.content.some((b) => b.type === 'tool_use' && b.id === 'q1')).toBe(true)
+    const [log] = await s.store.listTurnLogs(messages[0]!.sessionId)
+    expect(log!.guardBlocks).toEqual([])
   })
 
   it('max_tokens: a truncated tool_use is not run (all its calls fail), a truncated text is stored partial', async () => {
@@ -345,6 +371,21 @@ describe('tool loop', () => {
       expect(results[0]!.content).toContain('kaboom')
       expect(results[1]!.content).toContain('timed out')
       expect(results.every((x) => x.is_error)).toBe(true)
+    } finally {
+      toolTimeoutMs.current = 30_000
+    }
+  })
+
+  it('a tool call on an already-cancelled turn settles as cancelled at once, not at the timeout', async () => {
+    const hang = defineTool({ name: 'hang', description: 'never settles', input: z.object({}), endsTurn: false, persistResult: false, run: () => new Promise<never>(() => {}) })
+    const ac = new AbortController()
+    ac.abort()
+    toolTimeoutMs.current = 5_000
+    try {
+      const started = Date.now()
+      const result = await executeTool(hang as unknown as ToolDef, {}, { signal: ac.signal } as unknown as Parameters<typeof executeTool>[2])
+      expect(result).toMatchObject({ isError: true, model: expect.stringContaining('was cancelled') })
+      expect(Date.now() - started).toBeLessThan(1_000)
     } finally {
       toolTimeoutMs.current = 30_000
     }
@@ -461,7 +502,7 @@ describe('transcript projection', () => {
       row(2, 'assistant', [toolUseBlock('ask_check', {}, 'q1')]),
       row(3, 'user', [{ type: 'text', text: 'never mind' }]),
       row(4, 'marker', [{ type: 'text', text: '[MODE SWITCH]' }]),
-      row(5, 'assistant', [thinkingBlock('only thinking')]),
+      row(5, 'assistant', [textBlock('   ')]), // emptied by the blank-text rule
       row(6, 'user', [{ type: 'tool_result', tool_use_id: 'ghost', content: 'orphan' }, { type: 'text', text: 'again' }]),
       row(7, 'assistant', [textBlock('ok'), toolUseBlock('echo', {}, 'e1')]),
     ])
@@ -515,12 +556,13 @@ describe('state, pressure and roadmap hooks', () => {
       },
     })
     const r = await play(s, [reply([textBlock('hello')])], text('start'))
-    const tail = r.model.requests[0]!.tail!
-    expect(tail.some((t) => t.startsWith('<state_update>') && t.includes('node-a: upcoming -> introduced'))).toBe(true)
-    expect(tail).toContain('<node_context>\nnode-a is current\n</node_context>')
-    expect(tail.some((t) => t.includes('<tutor_directive level="push_harder">'))).toBe(true)
-    expect(JSON.stringify(r.messages)).not.toContain('tutor_directive')
-    expect(JSON.stringify(r.messages)).not.toContain('state_update')
+    const note = noteText(r.model.requests[0]!)
+    expect(note).toMatch(/<state_update>[^<]*node-a: upcoming -> introduced/)
+    expect(note).toContain('<node_context>\nnode-a is current\n</node_context>')
+    expect(note).toContain('<tutor_directive level="push_harder">')
+    // stored only in the hidden note row, never shown
+    expect(r.messages.filter((m) => JSON.stringify(m.content).includes('tutor_directive')).map((m) => m.role)).toEqual(['note'])
+    expect(JSON.stringify(toPublicMessages(r.messages))).not.toContain('state_update')
     const [log] = await s.store.listTurnLogs(r.session.id)
     expect(log!.pressure).toMatchObject({ level: 'push_harder', instruction: 'Ask something harder.', suggestModeSwitch: 'socratic' })
     expect(r.events.at(-1)).toMatchObject({ type: 'turn_end', suggestedAction: { switchTo: 'socratic' } })
@@ -530,7 +572,7 @@ describe('state, pressure and roadmap hooks', () => {
     expect((await s.store.getSession(r.session.id))!.currentNodeId).toBe('node-a')
     // second turn: state unchanged -> no state_update
     const again = await play(s, [reply([textBlock('again')])], text('more'))
-    expect(again.model.requests[0]!.tail!.some((t) => t.startsWith('<state_update>'))).toBe(false)
+    expect(noteText(again.model.requests[0]!)).not.toContain('<state_update>')
   })
 
   it('roadmapChanged reloads ctx.roadmap and emits roadmap_updated before the next call', async () => {
@@ -617,19 +659,18 @@ describe('bedrock client wrapper', () => {
     ...over,
   })
 
-  it('puts cache breakpoints on the last system block, the last tool and the last two history messages; tail is a trailing system message after them', () => {
-    const p = buildParams(req({ tail: ['<state_update>x</state_update>', '<tutor_directive>y</tutor_directive>'] }), DEFAULT_PROFILE) as { system: Array<{ cache_control?: unknown }>; tools: Array<{ cache_control?: unknown }>; messages: Array<{ role: string; content: Array<{ cache_control?: unknown; text?: string }> }>; thinking?: unknown }
+  it('puts cache breakpoints on the last system block, the last tool and the last two messages; a trailing system note carries none', () => {
+    const base = req()
+    const withNote = { ...base, messages: [...base.messages, { role: 'system' as const, content: [{ type: 'text' as const, text: '<state_update>x</state_update>' }] }] }
+    const p = buildParams(withNote, DEFAULT_PROFILE) as { system: Array<{ cache_control?: unknown }>; tools: Array<{ cache_control?: unknown }>; messages: Array<{ role: string; content: Array<{ cache_control?: unknown; text?: string }> }> }
     expect(p.system.map((b) => !!b.cache_control)).toEqual([false, true])
     expect(p.tools.map((t) => !!t.cache_control)).toEqual([false, true])
     expect(p.messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user', 'system'])
-    expect(p.messages.map((m) => !!m.content[0]!.cache_control)).toEqual([false, true, true, false])
-    expect(p.messages[3]!.content[0]!.text).toContain('<state_update>')
-    expect(p.thinking).toBeUndefined()
+    expect(p.messages.map((m) => !!m.content[0]!.cache_control)).toEqual([false, false, true, false])
   })
 
-  it('replays history without thinking blocks when a tail note is sent (their signature is bound to the prefix the tail moves in; live 400 on the second call of a turn)', () => {
+  it('replays thinking blocks as given (the transcript is append-only)', () => {
     const withThinking = req({
-      tail: ['<state_update>x</state_update>'],
       messages: [
         { role: 'user' as const, content: [{ type: 'text' as const, text: 'u1' }] },
         { role: 'assistant' as const, content: [{ type: 'thinking' as const, thinking: '', signature: 'sig' }, { type: 'text' as const, text: 'a1' }] },
@@ -637,16 +678,13 @@ describe('bedrock client wrapper', () => {
       ],
     })
     const p = buildParams(withThinking, DEFAULT_PROFILE) as { messages: Array<{ role: string; content: Array<{ type: string }> }> }
-    expect(p.messages[1]!.content.map((b) => b.type)).toEqual(['text'])
-    expect(p.messages.flatMap((m) => m.content).some((b) => b.type === 'thinking')).toBe(false)
+    expect(p.messages[1]!.content.map((b) => b.type)).toEqual(['thinking', 'text'])
   })
 
-  it('without mid-conversation system support the tail goes inside the final user message, after the breakpoint', () => {
-    const p = buildParams(req({ tail: ['note'] }), { ...DEFAULT_PROFILE, supportsMidConvoSystem: false }) as { messages: Array<{ role: string; content: Array<{ cache_control?: unknown; text?: string }> }> }
-    expect(p.messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user'])
-    expect(p.messages[2]!.content.map((b) => b.text)).toEqual(['u2', 'note'])
-    expect(p.messages[2]!.content[0]!.cache_control).toBeDefined()
-    expect(p.messages[2]!.content[1]!.cache_control).toBeUndefined()
+  it('every call requests adaptive thinking at effort high (A1, A4)', () => {
+    const p = buildParams(req(), DEFAULT_PROFILE) as { thinking?: unknown; output_config?: unknown }
+    expect(p.thinking).toEqual({ type: 'adaptive' })
+    expect(p.output_config).toEqual({ effort: 'high' })
   })
 
   function fakeClient(failures: number, status = 429) {
@@ -664,6 +702,37 @@ describe('bedrock client wrapper', () => {
     }
     return { client, attempts: () => n }
   }
+
+  it('a 400 about replayed thinking is retried once with every thinking block stripped; empty-signature thinking is never stored', async () => {
+    const seen: Array<Record<string, unknown>> = []
+    const client: StreamingClient = {
+      messages: {
+        stream: (params) => {
+          seen.push(params)
+          return {
+            on: () => undefined,
+            finalMessage: async () => {
+              const sent = JSON.stringify(params.messages)
+              if (sent.includes('"thinking"')) throw Object.assign(new Error('messages.1.content.0: thinking blocks in the latest assistant message cannot be modified'), { status: 400 })
+              return { content: [{ type: 'thinking', thinking: '', signature: '' }, { type: 'text', text: 'ok', citations: null }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } } as never
+            },
+          }
+        },
+      },
+    }
+    const fn = bedrockModelFn(client, { backoffMs: 0, log: () => {} })
+    const withThinking = req({
+      messages: [
+        { role: 'user' as const, content: [{ type: 'text' as const, text: 'u1' }] },
+        { role: 'assistant' as const, content: [{ type: 'thinking' as const, thinking: '', signature: 'sig' }, { type: 'text' as const, text: 'a1' }] },
+        { role: 'user' as const, content: [{ type: 'text' as const, text: 'u2' }] },
+      ],
+    })
+    const res = await fn(withThinking)
+    expect(seen).toHaveLength(2)
+    expect(JSON.stringify(seen[1]!.messages)).not.toContain('"thinking"')
+    expect(res.content).toEqual([{ type: 'text', text: 'ok' }])
+  })
 
   it('retries 429 with backoff (only before any text was streamed), logs tokens/cache/cost', async () => {
     const logs: unknown[] = []
@@ -713,5 +782,206 @@ describe('bedrock client wrapper', () => {
       }),
     )
     expect(peak).toBe(2)
+  })
+})
+
+// --- append-only transcript (decision A2) --------------------------------------------------------
+describe('append-only transcript: notes are stored where first sent, reasoning is replayed', () => {
+  const ctxMode = (id: ModeId, tools: ToolDef[]) => mode(id, tools, { context: async () => [{ id: 'state_update', text: 'STATE-NOTE' }] })
+  const sys = (m: { role: string }) => m.role === 'system'
+
+  it('the second call of a turn and the next turn extend the earlier request exactly, thinking included; the note is a hidden row', async () => {
+    const s = setup({ modes: { visual: ctxMode('visual', [echo, check]) } })
+    const first = await play(s, [reply([thinkingBlock('plan', 's1'), toolUseBlock('echo', { text: 'hi' }, 'tu1')]), reply([thinkingBlock('then', 's2'), textBlock('Done.')])], text('go'))
+    const [r0, r1] = first.model.requests
+    expect(r0!.messages.at(-1)).toMatchObject({ role: 'system' })
+    expect(JSON.stringify(r0!.messages.at(-1))).toContain('STATE-NOTE')
+    expect(r1!.messages.slice(0, r0!.messages.length)).toEqual(r0!.messages)
+    expect(hasType(r1!.messages, 'thinking')).toBe(true)
+    expect(roles(first.messages)).toEqual(['user', 'note', 'assistant', 'user', 'assistant'])
+    expect(toPublicMessages(first.messages).some((m) => (m.role as string) === 'note')).toBe(false)
+
+    const second = await play(s, [reply([textBlock('Again.')])], text('more'))
+    const r2 = second.model.requests[0]!
+    const before = [...r1!.messages, { role: 'assistant', content: [thinkingBlock('then', 's2'), textBlock('Done.')] }]
+    expect(r2.messages.slice(0, before.length)).toEqual(before)
+    expect(r2.messages.filter(sys)).toHaveLength(2) // one note per turn, each where it was first sent
+  })
+
+  it('projection: thinking before the latest mode switch is dropped, a note not followed by the model is dropped, whitespace text is dropped', () => {
+    const row = (seq: number, role: StoredMessage['role'], content: ContentBlockParam[]): StoredMessage =>
+      ({ id: `m${seq}`, sessionId: 's', seq, role, mode: 'visual', modelId: null, content, uiPayload: null, status: 'ok', createdAt: `2026-11-28T10:00:0${seq}Z` }) as StoredMessage
+    const api = toApiMessages([
+      row(1, 'user', [textBlock('hi')]),
+      row(2, 'note' as StoredMessage['role'], [textBlock('stale note: the turn failed')]),
+      row(3, 'user', [textBlock('retry text')]),
+      row(4, 'note' as StoredMessage['role'], [textBlock('note A')]),
+      row(5, 'assistant', [thinkingBlock('old', 'sA'), textBlock('a1'), textBlock('  ')]),
+      row(6, 'marker', [textBlock('[MODE SWITCH: visual -> socratic | node: node-a]')]),
+      row(7, 'note' as StoredMessage['role'], [textBlock('note B')]),
+      row(8, 'assistant', [thinkingBlock('new', 'sB'), textBlock('a2')]),
+    ]) as Array<{ role: string; content: ContentBlockParam[] }>
+    expect(api.map((m) => m.role)).toEqual(['user', 'system', 'assistant', 'user', 'system', 'assistant'])
+    expect(JSON.stringify(api)).not.toContain('stale note')
+    expect(api[2]!.content).toEqual([textBlock('a1')]) // before the switch: no thinking, no whitespace block
+    expect(api[5]!.content).toEqual([thinkingBlock('new', 'sB'), textBlock('a2')])
+  })
+
+  it('a hidden note stored after a pending question does not supersede it', async () => {
+    const s = setup({ modes: { visual: ctxMode('visual', [echo, check]) } })
+    const first = await play(s, [reply([textBlock('Q'), toolUseBlock('ask_check', chk(), 'q1')])], text('go'))
+    await s.store.appendMessage(first.session.id, { sessionId: first.session.id, role: 'note', mode: 'visual', modelId: null, content: [textBlock('a later note')], uiPayload: null, status: 'ok' })
+    const card = toPublicMessages(await s.store.listMessages(first.session.id)).flatMap((m) => m.blocks).find((b) => b.kind === 'tool_card')
+    expect(card).toMatchObject({ toolUseId: 'q1', state: 'pending' })
+    const r = await play(s, [reply([textBlock('ok')])], { type: 'answer', toolUseId: 'q1', answer: { dontKnow: false, values: ['A'], confidence: 80 } })
+    expect(r.events.some((e) => e.type === 'answer_graded')).toBe(true)
+  })
+
+  it('without mid-conversation system support a history system message becomes text in the user message before it', () => {
+    const p = buildParams(
+      { modelId: 'm', system: [{ type: 'text', text: 's' }], tools: [], maxTokens: 10, messages: [{ role: 'user', content: [textBlock('u')] }, { role: 'system', content: [textBlock('note')] }] as never },
+      { ...DEFAULT_PROFILE, supportsMidConvoSystem: false },
+    ) as { messages: Array<{ role: string; content: Array<{ text?: string }> }> }
+    expect(p.messages.map((m) => m.role)).toEqual(['user'])
+    expect(p.messages[0]!.content.map((b) => b.text)).toEqual(['u', 'note'])
+  })
+})
+
+// --- comeback recap (decision B6) ---------------------------------------------------------------
+describe('comeback recap after a gap', () => {
+  async function turnAt(s: ReturnType<typeof setup>, script: ScriptedTurn[], input: TurnInput, hoursLater: number) {
+    const session = await s.sessionP
+    const model = createScriptedModelFn(script)
+    const later = new Date(Date.now() + hoursLater * 3_600_000)
+    await runTurn({ store: s.store, model, modelId: DEFAULT_PROFILE.id, modes: s.modes, now: () => later }, { sessionId: session.id, userId: 'u1', input, emit: () => {} })
+    return model
+  }
+
+  it('a turn more than 2 hours after the last activity carries a code-built recap; a sooner turn and a first turn do not', async () => {
+    const s = setup({ withRoadmap: true })
+    const first = await turnAt(s, [reply([textBlock('Q'), toolUseBlock('ask_check', chk(), 'q1')])], text('go'), 0)
+    expect(noteText(first.requests[0]!)).not.toContain('<comeback_recap>')
+    await turnAt(s, [reply([textBlock('Not quite.')])], { type: 'answer', toolUseId: 'q1', answer: { dontKnow: false, values: ['B'], confidence: 60 } }, 0)
+    const soon = await turnAt(s, [reply([textBlock('ok')])], text('still here'), 1)
+    expect(noteText(soon.requests[0]!)).not.toContain('<comeback_recap>')
+    const back = await turnAt(s, [reply([textBlock('Welcome back.')])], text('hi again'), 26)
+    const note = noteText(back.requests[0]!)
+    expect(note).toContain('<comeback_recap>')
+    expect(note).toMatch(/26 hours|1 day/)
+    expect(note).toContain('node-a') // where they stopped, and its state
+    expect(note).toContain('Q?') // the missed question
+    expect(note).toContain('B') // what they picked
+  })
+})
+
+// --- continue after the call cap (decision A3) ---------------------------------------------------
+describe('continue after the call cap', () => {
+  it('a turn that hits the cap ends with canContinue; continue runs one more turn; continue is refused otherwise', async () => {
+    const s = setup()
+    const loopForever = Array.from({ length: 6 }, (_, i) => reply([toolUseBlock('echo', { text: `step ${i}` }, `e${i}`)]))
+    const capped = await play(s, loopForever, text('go'))
+    expect(capped.events.at(-1)).toMatchObject({ type: 'turn_end', canContinue: true })
+    const more = await play(s, [reply([textBlock('Picking up where I stopped.')])], { type: 'continue' } as TurnInput)
+    expect(more.events.at(-1)).toMatchObject({ type: 'turn_end' })
+    expect(more.events.at(-1)).not.toHaveProperty('canContinue')
+    expect(JSON.stringify(more.model.requests[0]!.messages)).toContain('ran out of steps')
+    expect(toPublicMessages(more.messages).some((m) => m.blocks.some((b) => b.kind === 'text' && b.text.includes('ran out of steps')))).toBe(false)
+    await expect(play(s, [], { type: 'continue' } as TurnInput)).rejects.toThrow(/nothing to continue/i)
+  })
+})
+
+describe('diagnose is never a switch target', () => {
+  it('runTurn refuses switch_mode to diagnose', async () => {
+    const s = setup()
+    await expect(play(s, [], { type: 'switch_mode', targetMode: 'diagnose' })).rejects.toThrow(/roadmap mode|cannot/i)
+  })
+})
+
+describe('one suggestion at a time', () => {
+  it("the tutor's own mode card replaces the built-in Socratic pill after a correct visual check", async () => {
+    const { suggestModeTool } = await import('../server/agent/shared/tools/suggest-mode')
+    const base = setup({ withRoadmap: true, modes: { visual: mode('visual', [check, suggestModeTool]) } })
+    await play(base, [reply([textBlock('Q'), toolUseBlock('ask_check', chk(), 'q1')])], text('go'))
+    const withCard = await play(
+      base,
+      [reply([textBlock('Right.'), toolUseBlock('suggest_mode', { mode: 'practice', reason: 'Try an exam problem' }, 's1')]), reply([textBlock('Your call.')])],
+      { type: 'answer', toolUseId: 'q1', answer: { dontKnow: false, values: ['A'], confidence: 90 } },
+    )
+    expect(withCard.events.some((e) => e.type === 'tool_card' && e.name === 'suggest_mode')).toBe(true)
+    expect(withCard.events.at(-1)).not.toHaveProperty('suggestedAction')
+  })
+})
+
+describe('LaTeX repair on both sides of a question', () => {
+  it('an option whose LaTeX lost its backslash is graded against the repaired value the card showed', async () => {
+    const s = setup()
+    const broken = chk({ options: [{ label: '$dfrac12$' }, { label: '$2$' }], correctAnswer: '$dfrac12$' })
+    const posed = await play(s, [reply([textBlock('Q'), toolUseBlock('ask_check', broken, 'q1')])], text('go'))
+    const card = posed.events.find((e) => e.type === 'tool_card') as { ui: { options: Array<{ label: string }> } }
+    expect(card.ui.options[0]!.label).toBe('$\\dfrac12$')
+    const r = await play(s, [reply([textBlock('ok')])], { type: 'answer', toolUseId: 'q1', answer: { dontKnow: false, values: ['$\\dfrac12$'], confidence: 80 } })
+    expect(r.events.find((e) => e.type === 'answer_graded')).toMatchObject({ grade: { correct: true } })
+  })
+})
+
+describe('turn inputs after the gate review', () => {
+  it('retry is refused after a turn that finished cleanly, even when its last stored row is a tool result', async () => {
+    const s = setup()
+    await play(s, [reply([textBlock('Look.'), toolUseBlock('echo', { text: 'x' }, 'e1'), toolUseBlock('ask_check', chk(), 'q1')])], text('go'))
+    await expect(play(s, [], { type: 'retry' })).rejects.toThrow(/nothing to retry/i)
+  })
+
+  it('blank text is refused before anything is stored', async () => {
+    const s = setup()
+    await expect(play(s, [], { type: 'text', text: '   ' })).rejects.toThrow()
+    expect(await s.store.listMessages((await s.sessionP).id)).toHaveLength(0)
+  })
+
+  it('start opens the session with a hidden row, only before the tutor has replied', async () => {
+    const s = setup()
+    const r = await play(s, [reply([textBlock('Welcome.')])], { type: 'start' } as TurnInput)
+    expect(JSON.stringify(r.model.requests[0]!.messages)).toContain('[START]')
+    expect(toPublicMessages(r.messages).some((m) => m.role === 'user')).toBe(false)
+    await expect(play(s, [], { type: 'start' } as TurnInput)).rejects.toThrow(/already started/i)
+  })
+
+  it('a message about a chosen concept makes it current and tells the tutor', async () => {
+    const s = setup({ withRoadmap: true })
+    const r = await play(s, [reply([textBlock('About B.')])], { type: 'text', text: 'explain this one', nodeId: 'node-b' } as TurnInput)
+    expect(noteText(r.model.requests[0]!)).toContain('node-b')
+    expect((await s.store.getSession(r.session.id))!.currentNodeId).toBe('node-b')
+  })
+})
+
+describe('gate review: recap, suggestion and continue survive failures and reloads', () => {
+  it('the gap for the comeback recap is measured from the tutor\'s last reply, not from a failed turn\'s input', async () => {
+    const { lastActivityAt } = await import('../server/agent/core/recap')
+    const row = (seq: number, role: StoredMessage['role'], at: string): StoredMessage =>
+      ({ id: `m${seq}`, sessionId: 's', seq, role, mode: 'visual', modelId: null, content: [textBlock('x')], uiPayload: null, status: 'ok', createdAt: at }) as StoredMessage
+    const rows = [row(1, 'user', '2026-11-27T10:00:00Z'), row(2, 'user', '2026-11-27T10:00:01Z'), row(3, 'assistant', '2026-11-27T10:00:05Z'), row(4, 'user', '2026-11-28T12:00:00Z'), row(5, 'note', '2026-11-28T12:00:00Z')]
+    expect(lastActivityAt(rows)?.toISOString()).toBe('2026-11-27T10:00:05.000Z')
+    expect(lastActivityAt(rows.slice(0, 2))).toBeNull() // no tutor reply yet: no recap
+  })
+
+  it('a message in diagnose after the round ended gets the suggested start again', async () => {
+    const s = setup({ withRoadmap: true, mode: 'diagnose' })
+    const session = await s.sessionP
+    const add = (role: StoredMessage['role'], content: ContentBlockParam[]) => s.store.appendMessage(session.id, { sessionId: session.id, role, mode: 'diagnose', modelId: null, content, uiPayload: null, status: 'ok' })
+    await add('assistant', [toolUseBlock('finish_diagnosis', { verdicts: [], suggestedMode: 'visual', suggestedNodeId: 'node-a', reason: 'Start with A' }, 'fin')])
+    await add('user', [{ type: 'tool_result', tool_use_id: 'fin', content: 'recorded' }])
+    const r = await play(s, [reply([textBlock('Pick a mode when ready.')])], text('what now?'))
+    expect(r.events.at(-1)).toMatchObject({ type: 'turn_end', suggestedAction: { switchTo: 'visual', nodeId: 'node-a', label: 'Start with A' } })
+  })
+
+  it('after an all-holds check-in the repeated suggestion is socratic, never practice, even if the stored call asked for practice', async () => {
+    const s = setup({ withRoadmap: true, mode: 'diagnose' })
+    const session = await s.sessionP
+    const add = (role: StoredMessage['role'], content: ContentBlockParam[]) => s.store.appendMessage(session.id, { sessionId: session.id, role, mode: 'diagnose', modelId: null, content, uiPayload: null, status: 'ok' })
+    const holds = ['node-a', 'node-b'].map((nodeId) => ({ nodeId, verdict: 'holds', evidence: 'answered well', inferred: false }))
+    await add('assistant', [toolUseBlock('finish_diagnosis', { verdicts: holds, suggestedMode: 'practice', suggestedNodeId: 'node-a', reason: 'Try past exams' }, 'fin')])
+    await add('user', [{ type: 'tool_result', tool_use_id: 'fin', content: 'recorded' }])
+    const r = await play(s, [reply([textBlock('Pick a mode when ready.')])], text('what now?'))
+    const end = r.events.at(-1) as { suggestedAction?: { switchTo: string } }
+    expect(end.suggestedAction?.switchTo).toBe('socratic')
   })
 })

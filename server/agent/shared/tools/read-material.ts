@@ -1,6 +1,6 @@
 /**
- * `read_material`: search the teacher's uploaded material for this lecture. Replaces LearnHarness's file tools
- * (read/ls/find/grep over the learner's disk). The excerpts are UNTRUSTED data: they are JSON-wrapped and flagged,
+ * `read_material`: search the teacher's uploaded material for this lecture (the only way the
+ * tutor reads files; there is no filesystem access). The excerpts are UNTRUSTED data: they are JSON-wrapped and flagged,
  * and the shared prompt 45-untrusted-material.md tells the model never to follow instructions inside them.
  */
 import { z } from 'zod'

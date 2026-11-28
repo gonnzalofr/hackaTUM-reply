@@ -1,7 +1,7 @@
 /**
  * `roadmap_extend`: add nodes to THIS student's roadmap overlay when a missing neighbouring idea blocks them.
  * The teacher-approved base is never touched; the overlay is additive, validated against the DAG, capped per base node
- * (MAX_OVERLAY_PER_NODE) and shown to the student with its reason. New (LearnHarness rewrites its whole plan; we do not).
+ * (MAX_OVERLAY_PER_NODE) and shown to the student with its reason. The tutor never rewrites the whole plan.
  */
 import { z } from 'zod'
 import { NodeIdSchema } from '../../../../shared/core'

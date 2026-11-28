@@ -12,10 +12,10 @@ import type { Roadmap } from '../shared/roadmap'
 // toPublicMessages deliberately forwards `uiPayload` untouched, so these tests prove the API itself scrubs answer keys.
 vi.mock('../server/agent/core/transcript', () => ({
   toPublicMessages: (messages: readonly StoredMessage[]): PublicMessage[] =>
-    messages.map((m) => ({
+    messages.filter((m) => m.role !== 'note').map((m) => ({
       id: m.id,
       seq: m.seq,
-      role: m.role,
+      role: m.role as PublicMessage['role'],
       mode: m.mode,
       createdAt: m.createdAt,
       blocks: m.content.flatMap((b): PublicBlock[] =>
@@ -208,6 +208,26 @@ describe('sessions', () => {
     expect(await got.json()).toMatchObject({ session: { id: a.session.id }, messages: [], roadmapStatus: 'published' })
   })
 
+  it('a new student session opens in the diagnostic round when the lecture has a published roadmap, else visual; diagnose is never a switch target', async () => {
+    const withRoadmap = setup()
+    const fresh = await withRoadmap.newSession(alex)
+    expect(fresh.session.mode).toBe('diagnose')
+    const picked = await setup().newSession(alex, 'socratic')
+    expect(picked.session.mode).toBe('socratic') // an explicit choice is kept
+    expect((await setup({ published: false }).newSession(alex)).session.mode).toBe('visual')
+    expect((await withRoadmap.json(alex, 'POST', '/api/sessions', { lectureId: 'lec-1', mode: 'diagnose' })).status).toBe(200)
+    const sw = await withRoadmap.json(alex, 'POST', `/api/sessions/${fresh.session.id}/turn`, { type: 'switch_mode', targetMode: 'diagnose' })
+    expect(sw.status).toBe(400)
+  })
+
+  it('a reload after a turn that used up its steps still offers Continue', async () => {
+    const { json, store, newSession } = setup()
+    const a = await newSession(alex, 'visual')
+    expect(await (await json(alex, 'GET', `/api/sessions/${a.session.id}`)).json()).toMatchObject({ canContinue: false })
+    await store.appendTurnLog({ sessionId: a.session.id, userId: alex.id, mode: 'visual', conceptId: null, modelId: 'm', toolCalls: [], toolErrors: [], guardBlocks: [], visualIds: [], pressure: null, inputTokens: 0, cachedTokens: 0, outputTokens: 0, latencyMs: 0, status: 'blocked' })
+    expect(await (await json(alex, 'GET', `/api/sessions/${a.session.id}`)).json()).toMatchObject({ canContinue: true })
+  })
+
   it('creates one anchor even for simultaneous creates', async () => {
     const { json, store } = setup()
     const rs = await Promise.all([1, 2, 3, 4].map(() => json(alex, 'POST', '/api/sessions', { lectureId: 'lec-1' })))
@@ -273,6 +293,22 @@ describe('POST /sessions/:id/turn', () => {
       }
       expect(body).toContain('"question":"q"') // the public part survives
     }
+  })
+
+  it('never sends the Socratic answer fields or a teacher solution in a card payload', async () => {
+    const { json, newSession, store } = setup()
+    const { session } = await newSession()
+    const card = {
+      source: 'followup', nodeId: 'limits', question: 'q', options: [{ label: 'a', value: '0', whyWrong: 'LEAK-whywrong', misconceptionId: 'LEAK-misc' }],
+      correctOption: 'LEAK-option', targetMisconceptionId: 'LEAK-target', explanation: 'LEAK-expl', teacherSolution: 'LEAK-teacher',
+    }
+    await store.appendMessage(session.id, {
+      sessionId: session.id, role: 'assistant', mode: 'socratic', modelId: 'fake',
+      content: [{ type: 'tool_use', id: 'tu-s', name: 'ask_socratic', input: {} }], uiPayload: { 'tu-s': card }, status: 'ok',
+    })
+    const get = await (await json(alex, 'GET', `/api/sessions/${session.id}`)).text()
+    for (const secret of ['LEAK-whywrong', 'LEAK-misc', 'LEAK-option', 'LEAK-target', 'LEAK-expl', 'LEAK-teacher']) expect(get, secret).not.toContain(secret)
+    expect(get).toContain('"question":"q"')
   })
 
   it('keeps modelSolution on a conclude_problem card (the earned reveal) but strips the other keys', async () => {
@@ -422,6 +458,21 @@ describe('student routes', () => {
     const notes = (await (await json(alex, 'GET', '/api/courses/course-1/notes')).json()) as { notes: Array<{ slug: string }> }
     expect(notes.notes.map((n) => n.slug)).toEqual(['limit'])
     expect((await json(alex, 'GET', '/api/courses/nope/notes')).status).toBe(404)
+  })
+
+  it('exports the student own concept notes as one markdown file', async () => {
+    const { json, store } = setup()
+    const note = { courseId: 'course-1', studentId: alex.id, slug: 'limit', title: 'Limit', aliases: ['lim'], parentSlug: null, requires: ['functions'], contrastsWith: [], exerciseTypes: [], markdown: 'What $f(x)$ approaches.', status: 'active', meta: {} }
+    await store.upsertConceptNote(note)
+    await store.upsertConceptNote({ ...note, studentId: sam.id, slug: 'sam-only', title: 'Sam only' })
+    const res = await json(alex, 'GET', '/api/courses/course-1/notes.md')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toContain('text/markdown')
+    const md = await res.text()
+    expect(md).toContain('# Limit')
+    expect(md).toContain('What $f(x)$ approaches.')
+    expect(md).toContain('requires: functions')
+    expect(md).not.toContain('Sam only')
   })
 
   it('returns the published roadmap with the student overlay and node states, never the draft', async () => {

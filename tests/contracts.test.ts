@@ -119,3 +119,17 @@ describe('memory store', () => {
     expect(await store.tryLockSession(s.id, 120_000)).toBe(true)
   })
 })
+
+describe('mode groups (presentation of the stored modes)', () => {
+  it('puts every stored mode in exactly one group, except the teacher roadmap mode', async () => {
+    const { MODE_IDS, MODE_GROUPS, modeGroupOf } = await import('../shared/core')
+    for (const mode of MODE_IDS) {
+      const groups = Object.values(MODE_GROUPS).filter((modes) => (modes as readonly string[]).includes(mode))
+      expect(groups.length, mode).toBe(mode === 'teacher-roadmap' ? 0 : 1)
+    }
+    expect(modeGroupOf('socratic')).toBe('prepare')
+    expect(modeGroupOf('diagnose')).toBe('prepare')
+    expect(modeGroupOf('practice')).toBe('practice')
+    expect(modeGroupOf('teacher-roadmap')).toBeNull()
+  })
+})

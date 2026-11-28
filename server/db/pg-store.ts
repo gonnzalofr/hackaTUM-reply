@@ -274,7 +274,8 @@ export function createPgStoreFromDb(db: Db): DataStore {
         .where(
           and(
             eq(t.sessions.id, id),
-            sql`(${t.sessions.turnLockedAt} is null or ${t.sessions.turnLockedAt} < now() - ${ttlMs}::double precision * interval '1 millisecond')`,
+            // free, stale, or already held by this token (the holder renewing its own lock)
+            sql`(${t.sessions.turnLockedAt} is null or ${t.sessions.turnLockedAt} < now() - ${ttlMs}::double precision * interval '1 millisecond'${token === undefined ? sql`` : sql` or ${t.sessions.turnLockToken} = ${token}`})`,
           ),
         )
         .returning({ id: t.sessions.id })

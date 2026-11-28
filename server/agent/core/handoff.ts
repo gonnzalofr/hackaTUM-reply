@@ -13,9 +13,10 @@ const SWITCH_INSTRUCTIONS: Record<ModeId, string> = {
     'The learner chose to see it. Show one scene for this node that addresses what the earlier work left shaky, then check understanding with one question.',
   practice: 'The learner chose to practise. Pose one exam-style problem on this node, then wait for their reply.',
   'teacher-roadmap': 'Continue the roadmap conversation.',
+  diagnose: 'Run the diagnostic round.', // never a switch target; present for completeness
 }
 
-const MODE_NAMES: Record<ModeId, string> = { visual: 'Visual', socratic: 'Socratic', practice: 'Practice', 'teacher-roadmap': 'Roadmap' }
+const MODE_NAMES: Record<ModeId, string> = { visual: 'Visual', socratic: 'Socratic', practice: 'Practice', 'teacher-roadmap': 'Roadmap', diagnose: 'Check-in' }
 
 /** The only text of a mode switch the learner sees (stored in the marker row's `uiPayload.label`). */
 export function switchLabel(to: ModeId): string {
