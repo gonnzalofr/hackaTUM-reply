@@ -1,6 +1,6 @@
 /**
  * Generated Socratic follow-up pipeline: generate → check → regenerate (max 2) → professor pool → explain & move on.
- * OWNER: Socratic mode (role to be assigned, see PR #27).
+ * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md).
  *
  * The Socratic element lives in the multiple-choice design: every wrong option maps to a known
  * misconception, and a follow-up attacks the misconception the student just picked.
@@ -19,12 +19,14 @@
  *                 and rejects if another option is also defensible.
  *      Both can only veto. Errors fail closed (reject).
  *
- * Fallback when all attempts fail: the first UNUSED professor question of the concept (anchor + twins).
+ * Fallback when all attempts fail: an UNUSED professor question of the concept (anchor + twins): one within the student's difficulty cap if
+ * possible, then the closest to their target difficulty, then the professor's order.
  * Pool empty → 'explain_and_move_on': show the explanation, flag the concept for the lecturer.
  *
  * ⚠ PRELIMINARY thresholds: listed in docs/socratic-to-revise.md.
  */
 import { normaliseText as normalise } from './text'
+import { desiredDifficulty, DIFFICULTY_TOLERANCE, difficultyGap, isValidDifficulty } from './difficulty'
 import type { EngagementState } from './engagement'
 import {
   checkDigression,
@@ -55,8 +57,8 @@ export interface Mcq {
   options: McqOption[]
   /** The student mistake this question attacks (null for neutral anchor questions). */
   targetMisconceptionId: string | null
-  /** 1 = easier step towards the idea, 2 = same level, 3 = harder / edge case. */
-  intendedDifficulty: 1 | 2 | 3
+  /** 1–10 on the shared scale (difficulty.ts DIFFICULTY_SCALE): the author's or generator's estimate. */
+  intendedDifficulty: number
   /** Short formal explanation of the correct answer, shown only after the student gets it right. */
   explanation?: string
 }
@@ -67,8 +69,13 @@ export interface StudentContext {
   engagement: Pick<EngagementState, 'zone' | 'level'>
   /** Last 1–2 exchanges, oldest first, for the judge. */
   recent: Array<{ question: string; answer: string; correct: boolean }>
-  /** Cap on the next question's difficulty, e.g. 1 after a slip ("quick confirmation"). */
-  maxDifficulty?: 1 | 2 | 3
+  /**
+   * Target difficulty (1–10). Starts at the concept's foundational question and moves by the
+   * engagement state after each answer (difficulty.ts nextTargetDifficulty).
+   */
+  targetDifficulty: number
+  /** Cap on the next question's difficulty, e.g. CONFIRMATION_DIFFICULTY after a slip. */
+  maxDifficulty?: number
 }
 
 export interface SolverAnswer {
@@ -119,6 +126,7 @@ export type RejectReason =
   | 'over_max_difficulty'
   | 'too_hard_for_frustrated'
   | 'too_easy_for_bored'
+  | 'difficulty_off_target'
   | 'repeats_previous'
   | 'digression'
   | 'judge_not_helpful'
@@ -171,7 +179,16 @@ export function checkStructure(q: Mcq, knownMisconceptionIds: ReadonlySet<string
   if (q.targetMisconceptionId !== null && !q.options.some((o) => o.misconceptionId === q.targetMisconceptionId)) {
     return 'the target misconception must be one of the wrong options'
   }
+  if (!isValidDifficulty(q.intendedDifficulty)) return `difficulty must be an integer from 1 to 10, is ${q.intendedDifficulty}`
   return null
+}
+
+/** Reject reason for a question that is too hard or too easy for the student's desired difficulty. */
+function offTarget(direction: 'too_hard' | 'too_easy', student: StudentContext, detail: string): { reason: RejectReason; detail: string } {
+  const { zone } = student.engagement
+  if (direction === 'too_hard' && zone === 'frustration') return { reason: 'too_hard_for_frustrated', detail }
+  if (direction === 'too_easy' && zone === 'boredom') return { reason: 'too_easy_for_bored', detail }
+  return { reason: 'difficulty_off_target', detail }
 }
 
 /** Code-level student fit, from the generator's declarations. Returns a reject reason or null. */
@@ -181,15 +198,12 @@ export function checkStudentFit(q: Mcq, student: StudentContext): { reason: Reje
     return { reason: 'wrong_target', detail: `must target the student's misconception "${picked.id}"` }
   }
   if (student.maxDifficulty !== undefined && q.intendedDifficulty > student.maxDifficulty) {
-    return { reason: 'over_max_difficulty', detail: `keep it at difficulty ${student.maxDifficulty}: a quick confirmation` }
+    return { reason: 'over_max_difficulty', detail: `keep it at difficulty ${student.maxDifficulty} or below: a quick confirmation` }
   }
-  const { zone, level } = student.engagement
-  const strong = level === 'moderate' || level === 'high'
-  if (zone === 'frustration' && strong && q.intendedDifficulty === 3) {
-    return { reason: 'too_hard_for_frustrated', detail: 'student is frustrated: use an easier step, not a harder case' }
-  }
-  if (zone === 'boredom' && strong && q.intendedDifficulty === 1) {
-    return { reason: 'too_easy_for_bored', detail: 'student is bored: raise the challenge' }
+  const want = desiredDifficulty(student)
+  const gap = difficultyGap(q.intendedDifficulty, want)
+  if (Math.abs(gap) > DIFFICULTY_TOLERANCE) {
+    return offTarget(gap > 0 ? 'too_hard' : 'too_easy', student, `difficulty ${q.intendedDifficulty} is off target: aim for ${want} (±${DIFFICULTY_TOLERANCE})`)
   }
   return null
 }
@@ -280,14 +294,10 @@ export async function assessCandidate(
   if (student.pickedMisconception && !judge.targetsStudentMistake) {
     return reject('judge_misses_student_mistake', judge.reason, extra)
   }
-  // Same rule as the code check: only a moderately or highly frustrated/bored student vetoes on difficulty.
-  const { zone, level } = student.engagement
-  const strong = level === 'moderate' || level === 'high'
-  if (zone === 'frustration' && strong && judge.difficultyFit === 'too_hard') {
-    return reject('too_hard_for_frustrated', judge.reason, extra)
-  }
-  if (zone === 'boredom' && strong && judge.difficultyFit === 'too_easy') {
-    return reject('too_easy_for_bored', judge.reason, extra)
+  // The judge rates difficulty against the same target the code check uses, so its veto applies in every state.
+  if (judge.difficultyFit !== 'right') {
+    const off = offTarget(judge.difficultyFit, student, judge.reason)
+    return reject(off.reason, off.detail, extra)
   }
 
   return { verdict: 'approve', reason: 'approved', detail: judge.reason, ...extra }
@@ -316,7 +326,7 @@ export async function nextFollowUp(
     followUpsSoFar: number
     /** Questions already asked in this concept, by id and content. */
     asked: ReadonlyArray<Mcq>
-    /** Professor-approved questions for this concept (anchor + twins), in preferred order. */
+    /** Professor-approved questions for this concept (anchor + twins); their order only breaks ties. */
     pool: ReadonlyArray<Mcq>
     knownMisconceptionIds: ReadonlySet<string>
   },
@@ -327,7 +337,18 @@ export async function nextFollowUp(
   const attempts: CandidateReport[] = []
   const askedIds = new Set(input.asked.map((q) => q.id))
   const fallback = (): FollowUpResult => {
-    const unused = input.pool.find((q) => !askedIds.has(q.id))
+    // An unused professor question: within the student's cap if possible, then closest to their target, then pool order.
+    const want = desiredDifficulty(input.student)
+    const cap = input.student.maxDifficulty ?? Number.POSITIVE_INFINITY
+    const unused = input.pool
+      .map((q, order) => ({ q, order }))
+      .filter(({ q }) => !askedIds.has(q.id))
+      .sort(
+        (a, b) =>
+          Number(a.q.intendedDifficulty > cap) - Number(b.q.intendedDifficulty > cap) ||
+          Math.abs(a.q.intendedDifficulty - want) - Math.abs(b.q.intendedDifficulty - want) ||
+          a.order - b.order,
+      )[0]?.q
     return unused ? { kind: 'professor', question: unused, attempts } : { kind: 'explain_and_move_on', attempts }
   }
 

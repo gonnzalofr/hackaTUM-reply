@@ -34,6 +34,7 @@ const keyConcept = 'Dijkstra finalises a node when it is popped; a negative edge
 const student: StudentContext = {
   pickedMisconception: { id: 'neg-edges-ok', text: 'Dijkstra works fine with negative edges' },
   engagement: { zone: 'frustration', level: 'low' },
+  targetDifficulty: 4,
   recent: [],
 }
 
@@ -135,7 +136,7 @@ describe('handleExplanation', () => {
     const r = await run(raw({ category: 'slip', misconceptionId: null, evidence: 'always finds the shortest one' }))
     expect(r).toMatchObject({ outcome: 'slip', targetMisconceptionId: null })
     expect(r.student.pickedMisconception).toBeNull()
-    const hardOne = { ...question, intendedDifficulty: 2 as const }
+    const hardOne = { ...question, intendedDifficulty: 3 } // above the confirmation cap (2)
     expect(checkStudentFit(hardOne, r.student)?.reason).toBe('over_max_difficulty')
   })
 

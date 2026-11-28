@@ -1,32 +1,56 @@
 # Socratic mode
 
-Owner: Bart. Mode id `socratic`. Loop, tools and `ModeModule`: [core-loop](../core-loop/README.md).
+Owner: Bart. Mode id `socratic`. Multiple-choice logic today: [`server/socratic/`](../../../server/socratic/). Loop, tools and `ModeModule`: [core-loop](../core-loop/README.md).
 
 ## Purpose
-Once a student understands concepts separately, build practical, connected knowledge by asking questions. It is for lecture content and prior content only, not for exploring beyond the lecture (meeting notes).
+After the visual introduction, find each student's gaps in the lecture's prerequisites with **multiple-choice questions built on the professor's foundational questions**, and close them with short, targeted follow-ups. It covers the professor's lesson plan only, not exploring beyond it.
 
-## Settled
-- Socratic is **not** for shaky concepts; it comes after the concepts are understood on their own (S5). The student chooses the mode; visual introduces and Socratic fills gaps (S37).
-- No time limit; the only limit is not re-reviewing what the student already masters. The goal is levelling students before the lecture and teaching what the professor wants, not going further. A student who already knows answers about 3 questions and is done; the one who does not is the main focus. The student can ask for a higher or lower level (meeting notes).
-- Reuse LearnHarness prompts, copied verbatim where they fit: `teacher/{05-method,20-teaching,28-predictions,30-question-principles}.md` with the "check after every step" rule softened (it is prompt-only in LearnHarness and causes question spam), plus the shared fragments (voice, accuracy, mental model, question tools, confidence, formatting) (S11, S13).
-- Socratic is almost done by replication of LearnHarness, adapted to pre-lecture content (meeting notes).
-- **Prototype on main (PR #27) and its proposed design:** `server/socratic/` and `tests/socratic-*.test.ts` already implement multiple-choice follow-ups where each wrong option maps to a known misconception, an AI judge plus a blind solver checking every generated follow-up (code guards first, AI failures fail closed), and engagement measured from answer accuracy only (85% sweet spot). The decision entry ([17:58, upstream](../../decisions.md)) is marked **proposed**; preliminary thresholds are in [`docs/socratic-to-revise.md`](../../socratic-to-revise.md); the evidence behind the method is in [`docs/research/socratic/`](../../research/socratic/README.md) (start with its `summary.md`).
+## Settled (Bart, 2026-11-28 18:30; see [decisions](../../decisions.md))
+- **Order: Socratic runs after the visuals and the introduction, and it is where the gaps are found.** It does not "fill gaps" found elsewhere; its questions are what identify them. (Replaces "visual introduces, Socratic fills the gaps" (S37) and "Socratic is not for shaky concepts" (S5).)
+- **Approach: multiple choice only, no free-text Socratic questions** (team confirmed). The lesson must follow the professor's lesson plan, so the questions come from the professor's foundational questions. This is a teacher-driven lesson-preparation tool.
+  - Every wrong option maps to a misconception the professor approved.
+  - A wrong answer starts follow-ups that attack the misconception the student picked.
+  - The professor gets a class-level wrong-answer report.
+- **No time limit** (14:31, still holds): the only limit is not re-reviewing what the student already masters.
+- **Opening: every student answers every foundational question.** The professor wants all students to go through all of them, so there is no separate ~3-question diagnosis. Students should be slightly challenged, but they don't need to learn the whole lesson. A right answer moves on to the next foundational question; a wrong one starts the adaptive follow-ups. (Replaces "a student who knows answers about 3 questions and is done".)
+- **Code decides, AI only scores, judges, solves blind and phrases** (#27). Each generated follow-up passes code checks (structure, student fit, repeats, digression), then an AI judge that knows the student and a blind solver without the answer key. At most 2 regenerations, then an unused professor question, then explain and move on. AI failures fail closed.
+- **Adaptivity from accuracy only.** Engagement is a recency-weighted share of correct answers (85% sweet spot). The difficulty target (1–10) moves by the student's state after every answer and resets per concept (#36, merged; step sizes and tolerance preliminary, `docs/socratic-to-revise.md`).
+- **Confidence:** each multiple-choice answer carries the student's confidence (0–100), as the core's answer payload requires (`AskCheckAnswerSchema`). Engagement and difficulty use accuracy only; confidence is recorded for calibration and the lecturer report (#40, open).
+- **"Explain my thinking"** after a wrong answer: optional, nudged after 2 wrong in a row. The diagnosis redirects the next question; misconceptions not on the professor's list go to the lecturer report.
+- **What a wrong answer reveals: nothing** (team confirmed). The answer key, `whyWrong`, the explanation and misconception ids stay on the server **until the student gets the question right**, so the follow-up still means something. After a right answer following a wrong one, a short formal explanation of why the first answer was wrong. Two exceptions: "explain and move on" when a node's follow-ups and the professor's questions are used up; and after **3 follow-ups** on a foundational question without a right answer (the follow-up budget), the tutor reveals that question's answer with the professor's explanation from the bank, then moves on to the next foundational question.
+- **Model:** the same model as every other mode (Claude Haiku 5.5 via `AnthropicBedrock`), configured by the shared `BEDROCK_MODEL` env var.
+
+Preliminary thresholds and their open questions: [`docs/socratic-to-revise.md`](../../socratic-to-revise.md). Evidence behind the method: [`docs/research/socratic/`](../../research/socratic/README.md) (start with `summary.md`).
+
+## What exists
+| Piece | File | PR |
+|---|---|---|
+| Engagement (frustrated / sweet spot / bored) | `engagement.ts` | #27 |
+| Digression score | `digression.ts` | #27 |
+| Follow-up checks, regeneration, professor pool | `followup.ts` | #27 |
+| "Explain my thinking" | `explain.ts` | #27 |
+| Bedrock calls (drift, judge, solver, diagnosis, generator) | `llm.ts` | #27, #36 |
+| Lesson-plan format | `lesson.ts` | #27 |
+| Follow-up generator (bank + live) | `generator.ts` | #36 |
+| 1–10 difficulty target | `difficulty.ts` | #36 |
+| The mode in the Phase 0 skeleton: `ask_socratic` v2 (multiple choice), `<socratic_node>`, card, the professor's 13 demo questions, live runs | `server/agent/modes/socratic/`, `shared/modes/socratic.ts`, `src/features/socratic/`, `server/socratic/examples/precalc-demo.ts` | #40 (open, into #38) |
+| Example content | `examples/` | #27, #36; the professor's material in #40 |
 
 ## Interface with the core loop
-- Folders: `server/agent/modes/socratic/` (prompts `NN-*.md`, tools), `shared/modes/socratic.ts`, `src/features/socratic/` (card).
-- Tools: `ask_socratic` (terminal; the model commits `correctAnswer` or a rubric before it sees the reply), `read_concept_note`, shared tools. Extra tools such as a hint are allowed in this folder.
-- UI card: `SocraticCard` in `TOOL_CARD_RENDERERS`.
-- Code guards that apply here: one question per turn, narration before the question, no key text in the reply (proposed).
+- Folders from the core loop (`docs/roles.md`, Phase 0 skeleton #38): `server/agent/modes/socratic/` (prompts, tools), `shared/modes/socratic.ts`, `src/features/socratic/` (card).
+- **Proposed (Bart):** keep the multiple-choice logic in `server/socratic/` and call it from `server/agent/modes/socratic/`: an `ask_socratic`-style tool serves the next multiple-choice question and takes the student's pick, and a `SocraticCard` in `TOOL_CARD_RENDERERS` shows it. To agree with the core-loop owner.
+- Code guards that apply here: one question per turn; no answer key, `whyWrong`, explanation or misconception ids sent to the client until the student gets the question right; no key text in the reply **(proposed)**: today only the "explain my thinking" reply is leak-checked (17:58), and generated stems are not.
 
-## First tasks
-1. Copy and adapt the prompt fragments; write the opening diagnosis (about 3 questions).
-2. `ask_socratic` and its card; run full sessions with `pnpm mode:repl socratic` against live Bedrock.
-3. Test with a strong and a struggling student; note results here.
+## Next tasks
+1. Content: foundational questions, misconceptions and follow-ups from the professor's precalculus material (done in #40: 13 questions from TU/e Calculus 2WBB0, Week 3 Lecture 1).
+2. Session loop: foundational question → right/wrong → engagement and difficulty → explain / follow-up → twin → next concept.
+3. A terminal script to play a student through a lesson, then live runs against Bedrock (done in #40 with scripted students: `live-runs.md` there).
+4. Test with real students; note results here.
 
 ## Open questions
-- **Which approach does Socratic follow?** The LearnHarness replication above (free-text Socratic questions through `ask_socratic`) or #27's multiple-choice design with a judge and blind solver, or a combination (for example #27's guards on `ask_socratic`). The #27 decision is proposed, not adopted; Bart and the core-loop owner to decide, and the Phase 0 skeleton replaces or absorbs `server/socratic/` accordingly.
-- Proposed, not settled: fold LearnHarness's prober (diagnosis) into this mode's prompt as a short opening of about 3 questions instead of a separate agent. The diagnostic round was left open on Friday.
-- Meeting notes: in per-user question testing, "approach 3 didn't work well and approach 1 gave poor results". The approaches are not named in any source; Bart to say which they were.
-- What the model may see: a lecture tutor needs the material to ask good questions, so hiding the key is not enough; the leak check is proposed, not agreed.
-- How the student asks to raise or lower the level (a control, or free text the prompt handles).
-- Who asks for the switch from Socratic to another mode when a concept turns out to be unseen.
+- **Where the code lives and how it plugs into the core loop** (proposal above), with the core-loop owner. #38 ships LearnHarness free-text Socratic prompts with an opening probe of about 3 questions; that and the decisions here need one design and a merge order.
+- Meeting notes: in per-user question testing, "approach 3 didn't work well and approach 1 gave poor results". Bart to say which approaches those were.
+- How the student asks for a higher or lower level (a control, or free text). The student can ask (14:31); the adaptive target comes on top.
+- Who asks for the switch to another mode when a concept turns out to be unseen.
+- Whether the leak check covers every Socratic reply and generated stem (proposed, not agreed; a core-loop integration question).
+- Whether the demo may use the hand-written follow-up bank (offline) or only live generation. `CLAUDE.md` forbids canned **model** replies in the app; the bank is hand-written content, so whether that rule covers it is the open part.
