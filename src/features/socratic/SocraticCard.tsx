@@ -12,6 +12,7 @@ import { Markdown } from '../../components/Markdown'
 import { ConfidencePicker } from '../session/cards/ConfidencePicker'
 import { JsonCard } from '../session/JsonCard'
 import type { ToolCardProps } from '../session/types'
+import { cheer } from './encouragement'
 
 export function SocraticCard(props: ToolCardProps) {
   const parsed = AskSocraticPublicSchema.safeParse(props.ui)
@@ -38,6 +39,7 @@ function SocraticBody({ q, state, grade, answer, onAnswer }: ToolCardProps & { q
         <span>{heading}</span>
         {state === 'dismissed' && <span>Skipped</span>}
       </div>
+      {pending && q.source === 'followup' && <p className="text-xs text-text-secondary">{cheer('followup_open', q.question)}</p>}
       <Markdown className="font-medium text-foreground">{q.question}</Markdown>
 
       <ul className="space-y-1.5">
@@ -103,10 +105,14 @@ function SocraticBody({ q, state, grade, answer, onAnswer }: ToolCardProps & { q
             grade.correct ? (
               <>
                 <p className="font-medium text-success-foreground">Correct</p>
+                <p className="text-text-secondary">{cheer(q.source === 'followup' ? 'right_followup' : 'right', q.question)}</p>
                 <Markdown className="text-text-secondary">{grade.explanation}</Markdown>
               </>
             ) : (
-              <p className="font-medium text-warning-foreground">Not quite yet. Let's look at it from another angle.</p>
+              <>
+                <p className="font-medium text-warning-foreground">Not quite yet. Let's look at it from another angle.</p>
+                {!answer?.dontKnow && <p className="text-text-secondary">{cheer(q.source === 'followup' ? 'wrong_followup' : 'wrong', q.question)}</p>}
+              </>
             )
           ) : (
             <p className="text-xs text-muted-foreground">Checking your answer…</p>
