@@ -19,8 +19,8 @@ Rule for every task: one branch, one PR, `pnpm check` green; a task is done only
 | [Design](../../design/design-system/README.md) | Linear design system (tokens, components, gallery; PR #20), then a prototype of every page, approved before it is built | the collaborator | components in a gallery page in both themes; each page's prototype approved |
 | [Marketing](../../marketing/problem-pain/README.md) | Problem and pain with statistics; app structure; decision making | Bart | drafts reviewed by the collaborator |
 | Content | Pre-seed one pre-calculus course: real slides, one past exam, seed script | Unassigned | `pnpm db:seed` rebuilds the course on an empty database |
-| [Teacher platform](../../agent-harness/teacher-platform/README.md) | Course and lecture pages, upload, roadmap co-design UI, readiness overview | Unassigned | the teacher completes the [phase 2](../phase-2-integration/README.md) path in the UI |
-| [Student app](../../agent-harness/student-app/README.md) | Linear sidebar, student dashboard (bento), course page, roadmap view, mode switcher, session view, knowledge-graph page, "lecture in N h, x/y ready" badge | Unassigned | the student completes the phase 2 path in the UI |
+| [Teacher platform](../../agent-harness/teacher-platform/README.md) | Course and lecture pages, upload, roadmap co-design UI, readiness overview | Bart | the teacher completes the [phase 2](../phase-2-integration/README.md) path in the UI |
+| [Student app](../../agent-harness/student-app/README.md) | Linear sidebar, student dashboard (bento), course page, roadmap view, mode switcher, session view, knowledge-graph page, "lecture in N h, x/y ready" badge | the collaborator (with Claude) | the student completes the phase 2 path in the UI |
 
 ## Decisions and results
 
@@ -29,6 +29,6 @@ Decisions that set the lanes: the owners board (15:50) and the later owner entri
 Unresolved at the start of the phase, each recorded in the lane's README:
 - Practice: Jaime's spec (Teach Kai engine, teacher-authored exercises) and the tracker's plan (LearnHarness port on uploaded past exams) differ; neither is chosen ([practice](../../agent-harness/practice/README.md)).
 - Visual: who writes the SOP and the demo component library, Bart (14:55) or Gonzalo (15:50) ([visual](../../agent-harness/visual/README.md)).
-- Unassigned lanes on the critical path: teacher platform, student app, content.
+- Teacher platform: Bart; student app: the collaborator (both decided 2026-11-28, about 22:40). Content is still unassigned.
 
 Results: none yet.
