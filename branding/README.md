@@ -1,0 +1,107 @@
+# Branding
+
+This folder holds the visual identity of the web app: name, logo, slogan, colours, type and the Kai mascot.
+
+> **Name: Vitruvian** (settled; see `docs/decisions.md`, "name is Vitruvian").
+
+The logo, slogan, colours and type are final. The Kai mascot is still a draft. Nothing in the app uses these files yet. Replacing `public/favicon.svg` or putting the logo in the header is Teammate B's area (UI), so agree with them first.
+
+## Logo
+
+The logo is a **golden-ratio spiral** next to the name **Vitruvian**, in the colours of the Linear website (linear.app).
+
+- **Symbol:** a golden rectangle split into squares, with the spiral running through them in an indigo-to-lavender gradient and a soft glow. The largest square is tinted lavender. It stands for proportion and understanding, which ties to Da Vinci without drawing a person.
+- **Wordmark:** "Vitruvian" in Inter Semibold, sentence case, tight tracking, with Linear's white-to-grey headline gradient (black-to-grey on light backgrounds).
+
+### Logo files (`logo/`)
+
+| File | Use |
+|---|---|
+| `logo-dark.svg` / `logo-light.svg` | **Main logo**: symbol + wordmark. App header, landing page, slides. |
+| `logo-slogan-dark.svg` / `logo-slogan-light.svg` | Main logo with "Prepare to learn." underneath. Title slide, landing page hero. |
+| `logo-animated-dark.svg` / `logo-animated-light.svg` | The main logo being drawn: the golden rectangle and its dividers draw in, the spiral traces through them, then "Vitruvian" is revealed left to right. Plays once, in about 1.7 seconds. For the loading screen, the app start or the pitch. |
+| `logo-slogan-animated-dark.svg` / `logo-slogan-animated-light.svg` | The same, with "Prepare to learn." revealed last. Good as the opening slide. |
+| `symbol-dark.svg` / `symbol-light.svg` | The spiral alone, where the name is already visible. |
+| `icon-dark.svg` / `icon-light.svg` | App icon and favicon: the spiral on a rounded square with a hairline border. |
+
+The animations respect `prefers-reduced-motion` (they show the finished logo straight away) and run when the SVG is used as an `<img>` or inline. To replay one, re-insert the element.
+
+The logo and symbol files have a **transparent background**. Use the `-dark` files on dark surfaces and the `-light` files on light ones. The icons include their own background.
+
+**Fonts:** the wordmark is live text set in Inter. A browser can't load web fonts inside an SVG used as an `<img>`, so there it falls back to the system font (Segoe UI on Windows, SF on macOS) and looks slightly different. For an exact match, do one of these:
+- Inline the SVG in a page that loads Inter.
+- Set the name as HTML text in Inter next to `symbol-*.svg`.
+- Convert the text to outlines before exporting for slides or print.
+
+## Illustration (`illustration/`)
+
+Da Vinci's *Vitruvian Man* drawn as an **architect's technical drawing**. It isn't the logo, but it is part of the identity: use it as a hero image, for the loading screen or as the pitch opener.
+
+- **The figure** is one continuous body outline, inked twice with a slight offset like a pen sketch, with light hatching on its right half. Its proportions are fixed (see Regenerating).
+- **Construction lines** run through the canon landmarks (top of head, chin, shoulders, navel, groin, knees, feet) and overshoot the square. The square's corners overshoot too, and the circle is drawn twice, like two compass passes.
+- **The second pose** (arms raised, legs spread) is traced in faint lavender behind the figure.
+- **Proportion notes:** a tick scale divides the height into eight heads, a dimension line reads "h = span", and "fig. 1" sits in the corner.
+- **The centre stays empty.** There is no mark at the navel.
+
+| File | Use |
+|---|---|
+| `vitruvian-dark.svg` / `vitruvian-light.svg` | Static drawing. |
+| `vitruvian-animated-dark.svg` / `vitruvian-animated-light.svg` | Draws itself in once, in under 2 seconds. It respects `prefers-reduced-motion`. |
+
+These files include their own background, because the figure is filled with the background colour to hide the construction lines behind it.
+
+## Slogan
+
+**Slogan: "Prepare to learn."**
+
+Earlier candidates, kept for reference: "Know it before you need it.", "Teach it, and you know it." and "Prepared, not memorised."
+
+In the pitch, pair the slogan with Reply's track lines rather than repeating them: *"Show Your Reasoning, Not Just Your Output"* (Assessment) and *"Don't Just Solve It. Learn It!"* (Learning).
+
+## Colour
+
+A Linear-style palette: a near-black base, greyscale linework and a single indigo/lavender accent.
+
+| Role | Dark | Light |
+|---|---|---|
+| Background | `#08090A` | `#FBFBFC` |
+| Hairline / border | `#1C1D21` | `#E6E7EA` |
+| Construction lines | `#2A2C33` | `#D3D5DA` |
+| Figure / text | `#F7F8F8` | `#0F1011` |
+| Muted (spiral grid, square, hatching, labels, slogan) | `#8A8F98` | `#62666D` |
+| Accent: spiral and circle gradient | `#828FFF` → `#5E6AD2` | same |
+| Accent: spiral square tint, second pose, "fig. 1" | `#828FFF` lavender | same |
+
+Indigo is the only brand colour. Keep everything else greyscale.
+
+## Type
+
+- **Wordmark:** Inter Semibold (600), sentence case, tight tracking (-0.035 em), with the vertical white-to-grey gradient Linear uses on its headlines. Inter is the free font closest to what Linear uses on its website.
+- **Slogan:** Inter Regular, muted grey.
+- **Labels on the illustration:** JetBrains Mono, like annotations on a drawing.
+
+## Mascot: Kai (`mascot/`)
+
+Kai is the classmate who is confidently wrong. In this identity, **Kai is the apprentice's copy of the master drawing**: the same figure in the same lines, but slightly off. His circle doesn't quite close, his square is tilted, and one limb is at the wrong angle. That wrong limb is his misconception.
+
+| File | State | When it shows in the app |
+|---|---|---|
+| `kai-confident.svg` | Wrong limb in coral | Kai opens the round with his misconception, or doubles down |
+| `kai-confused.svg` | Wrong limb plus a blue "?" | Kai asks his follow-up about the weakest link |
+| `kai-corrected.svg` | Wrong limb struck through, correct limb in green | The student set Kai straight (matches the struck-through mistake in Kai's notes) |
+
+The states follow the assessment the code already computes (`server/assess.ts`), so the UI can choose the picture without asking the model.
+
+**Kai is still in the earlier solid-pictogram style and the old 3Blue1Brown colours.** Redraw him in the technical style and the Linear palette once the mascot is agreed (keep coral for wrong and green for corrected).
+
+Kai is our own character. Don't borrow 3Blue1Brown's "pi creatures" or any other existing character.
+
+## Regenerating
+
+All SVGs come from `generate.mjs`, which draws them from shared geometry: a 200×200 viewBox for the illustration, with the circle centred on the navel at (100, 96), r = 84, the square from 30 to 170, the head from y = 37 and the feet at y = 180. To change colours, the slogan or a pose, edit the script and rerun it from the repo root:
+
+```sh
+node branding/generate.mjs branding
+```
+
+This overwrites the files in `logo/`, `illustration/` and `mascot/`.
