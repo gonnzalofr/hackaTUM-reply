@@ -375,6 +375,34 @@
 }
 
 /*
+ * KaTeX math: shield formulas from the theme's negative tracking, Inter glyph features, and legibility ligatures,
+ * which otherwise squeeze operators and TeX spacing commands. KaTeX's own line-height (1.2 on .katex, 0 on
+ * .katex-smash) is left intact so tall fractions and roots neither clip nor inflate compact option rows.
+ */
+.katex,
+.katex * {
+  letter-spacing: normal;
+  word-spacing: normal;
+  font-feature-settings: normal;
+  font-variation-settings: normal;
+  text-rendering: auto;
+}
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.2em;
+}
+.vit-md .katex-display {
+  margin: 0.75em 0;
+}
+.vit-md .katex-display:first-child {
+  margin-top: 0;
+}
+.vit-md .katex-display:last-child {
+  margin-bottom: 0;
+}
+
+/*
  * Diagrams (Pele, Mermaid syntax) in an academic LaTeX/TikZ style, not the Linear look (decision 2026-11-28 21:00):
  * Computer Modern (KaTeX_Main, already loaded with KaTeX's CSS), ink lines in the text colour, unfilled square nodes,
  * thin strokes. Bound to our tokens, so both themes work without re-rendering.

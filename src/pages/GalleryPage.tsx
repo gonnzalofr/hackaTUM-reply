@@ -90,13 +90,28 @@ const ROADMAP_EDGES: RoadmapEdge[] = [
   { from: 'avg', to: 'slope', kind: 'remedial' },
 ]
 
-const MATH_SAMPLE = String.raw`The secant slope over a gap $h$ is the average rate of change:
+const MATH_PROSE_SAMPLE = String.raw`The derivative at $x_0$ is $f'(x_0) = \lim_{h \to 0} \frac{f(x_0 + h) - f(x_0)}{h}$; for $f(x) = \sqrt{x}$ this gives $\frac{1}{2\sqrt{x_0}}$ when $x_0 > 0$.
+
+TeX spacing: $a\,b \; c\:d \! e \ f \quad g \qquad h$ and units $9.8\ \text{m/s}^2$.
 
 $$
-\frac{\Delta y}{\Delta x} = \frac{f(x_0 + h) - f(x_0)}{h}
-$$
+\begin{aligned}
+\frac{\Delta y}{\Delta x} &= \frac{\sqrt{x_0 + h} - \sqrt{x_0}}{h} \\
+f'(x_0) &= \lim_{h \to 0} \frac{1}{\sqrt{x_0 + h} + \sqrt{x_0}} = \frac{1}{2\sqrt{x_0}}
+\end{aligned}
+$$`
 
-As $h \to 0$ it settles toward $f'(x_0)$, the slope of the tangent.`
+const MATH_OPTIONS = [
+  String.raw`Instantaneous slope: $\lim_{h \to 0} \frac{f(x_0 + h) - f(x_0)}{h}$`,
+  String.raw`Average rate over $h \neq 0$: $\frac{\sqrt{x_0 + h} - \sqrt{x_0}}{h}$`,
+  String.raw`Piecewise form: $g(x) = \begin{cases} x^2 & x \ge 0 \\ -x & x < 0 \end{cases}$`,
+]
+
+const MATH_TABLE_SAMPLE = String.raw`| Quantity | Expression | Limit as $h \to 0$ |
+|---|---|---|
+| Secant slope | $\frac{f(x_0 + h) - f(x_0)}{h}$ | $f'(x_0)$ |
+| Square root | $\frac{\sqrt{x_0 + h} - \sqrt{x_0}}{h}$ | $\frac{1}{2\sqrt{x_0}}$ |
+| Units & spacing | $9.8\ \text{m/s}^2 \quad (t > 0)$ | $a\,t$ |`
 
 const DIAGRAM_SAMPLE = [
   '```mermaid',
@@ -285,6 +300,7 @@ export function GalleryPage() {
   const [confIdx, setConfIdx] = useState(3)
   const [dontKnow, setDontKnow] = useState(false)
   const [picked, setPicked] = useState<number | null>(1)
+  const [mathPicked, setMathPicked] = useState<number>(0)
   const [mood, setMood] = useState<OrbMood>('idle')
   const [selected, setSelected] = useState(1)
 
@@ -557,11 +573,42 @@ export function GalleryPage() {
           </div>
         </Section>
 
-        <Section title="Math and diagrams" note="KaTeX in every text; Mermaid syntax drawn by Pele, LaTeX in labels">
-          <div className="grid grid-cols-2 gap-8">
-            <Markdown className="text-base text-text-secondary">{MATH_SAMPLE}</Markdown>
-            <Markdown className="text-base text-text-secondary">{DIAGRAM_SAMPLE}</Markdown>
+        <Section title="Math" note="KaTeX spacing reset across prose, display blocks, options and tables in both themes">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card className="p-4">
+              <Markdown className="text-base text-text-secondary">{MATH_PROSE_SAMPLE}</Markdown>
+            </Card>
+            <div className="flex flex-col gap-4">
+              <Card className="gap-2 p-4">
+                <p className="text-xs font-medium text-muted-foreground">Multiple-choice options</p>
+                <div className="flex flex-col gap-1" role="radiogroup" aria-label="Math option sample">
+                  {MATH_OPTIONS.map((opt, i) => (
+                    <Row
+                      key={opt}
+                      size="md"
+                      selected={mathPicked === i}
+                      role="radio"
+                      aria-checked={mathPicked === i}
+                      onClick={() => setMathPicked(i)}
+                      className="h-auto min-h-8 items-start py-1.5"
+                    >
+                      <Kbd className="mt-px">{i + 1}</Kbd>
+                      <Markdown className="flex-1 space-y-0 text-sm">{opt}</Markdown>
+                      {mathPicked === i && <Check className="mt-0.5 text-foreground" />}
+                    </Row>
+                  ))}
+                </div>
+              </Card>
+              <Card className="p-4">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">Table cells</p>
+                <Markdown className="text-sm text-text-secondary">{MATH_TABLE_SAMPLE}</Markdown>
+              </Card>
+            </div>
           </div>
+        </Section>
+
+        <Section title="Diagrams" note="Mermaid syntax drawn by Pele, academic LaTeX/TikZ style with math in labels">
+          <Markdown className="max-w-[560px] text-base text-text-secondary">{DIAGRAM_SAMPLE}</Markdown>
         </Section>
 
         <Section title="Overlays" note="Menus, dialog, toast">
