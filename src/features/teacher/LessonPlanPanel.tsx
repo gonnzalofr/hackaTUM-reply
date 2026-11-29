@@ -700,7 +700,7 @@ export function LessonPlanView({
                                         <Badge variant={o.correct ? 'success' : 'secondary'} size="sm">
                                           {o.correct ? `${o.id} · Correct` : o.id}
                                         </Badge>
-                                        <Markdown className="min-w-0 text-foreground">{o.text}</Markdown>
+                                        <Markdown keepInlineMath className="min-w-0 text-foreground">{o.text}</Markdown>
                                         {!o.correct && o.misconceptionId && <Tag>{o.misconceptionId}</Tag>}
                                       </li>
                                     ))}

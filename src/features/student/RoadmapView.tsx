@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { Eye, MessageCircleQuestion, Minus, Plus, Star } from 'lucide-react'
 import type { ModeId } from '@shared/core'
 import type { EffectiveRoadmap } from '@shared/roadmap'
+import { Markdown } from '@/components/Markdown'
 import { RoadmapGraph } from '@/components/roadmap/RoadmapGraph'
 import { Button } from '@/components/ui/button'
 import { StatusIcon } from '@/components/ui/status-icon'
@@ -45,8 +46,8 @@ export function RoadmapDetail({ roadmap, nodeId, onStudy, disabled }: { roadmap:
         <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{n.title}</p>
         {n.isKey && <Star className="size-3 fill-yellow text-yellow" aria-label="Key concept" />}
       </div>
-      {n.origin === 'student' && n.reason && <p className="text-xs text-info-foreground">Added for you: {n.reason}</p>}
-      {n.summary && <p className="text-xs leading-relaxed text-muted-foreground">{n.summary}</p>}
+      {n.origin === 'student' && n.reason && <Markdown className="text-xs text-info-foreground">{`Added for you: ${n.reason}`}</Markdown>}
+      {n.summary && <Markdown className="text-xs leading-relaxed text-muted-foreground">{n.summary}</Markdown>}
       {onStudy && (
         <div className="flex gap-1.5">
           <Button size="xs" disabled={disabled} onClick={() => onStudy('visual', n.id)}>

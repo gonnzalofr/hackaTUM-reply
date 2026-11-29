@@ -222,10 +222,10 @@ function CheckDock({ q, label, lead, busy, concept, onSubmit, explain }: { q: Re
         {q.options.map((o, i) => {
           const on = picked.includes(o.value)
           return (
-            <Row key={o.value} size="md" selected={on} role={q.multiSelect ? 'checkbox' : 'radio'} aria-checked={on} onClick={() => pick(o.value)} className="h-auto min-h-8 items-start py-1.5">
-              <Kbd className="mt-px">{i + 1}</Kbd>
-              <Markdown className="flex-1 space-y-0 text-sm">{o.label}</Markdown>
-              {on && <Check className="mt-0.5 text-foreground" />}
+            <Row key={o.value} size="md" selected={on} role={q.multiSelect ? 'checkbox' : 'radio'} aria-checked={on} onClick={() => pick(o.value)} className="h-auto min-h-8 items-center py-1.5">
+              <Kbd>{i + 1}</Kbd>
+              <Markdown keepInlineMath className="flex-1 space-y-0 text-sm">{o.label}</Markdown>
+              {on && <Check className="text-foreground" />}
             </Row>
           )
         })}

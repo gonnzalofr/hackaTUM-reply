@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { renderDiagram } from '../src/components/diagram/render'
 
 describe('renderDiagram (Pele)', () => {
-  it('draws a Mermaid flowchart as SVG, with TeX labels as MathML', () => {
+  it('draws a Mermaid flowchart as SVG, with TeX labels typeset by KaTeX', () => {
+    // KaTeX, not MathML: its Computer Modern fonts ship with the app, while MathML needs a system math font that
+    // most Linux machines lack (the fallback drew a sans face and a tiny, floating prime).
     const r = renderDiagram('flowchart LR\n  A["Limits"] --> B["$$f\'(x_0)$$"]')
     expect(r.error).toBeNull()
     expect(r.svg).toContain('<svg')
     expect(r.svg).toContain('Limits')
-    expect(r.svg).toContain('<math')
+    expect(r.svg).toContain('class="katex"')
+    expect(r.svg).toContain('katex-html')
   })
 
   it('returns the error instead of an SVG for invalid source', () => {

@@ -174,7 +174,7 @@ function StepFormula({
         className,
       )}
     >
-      <Markdown className="inline-block space-y-0 [&_p]:inline">{md}</Markdown>
+      <Markdown keepInlineMath className="inline-block space-y-0 [&_p]:inline">{md}</Markdown>
     </div>
   )
 }

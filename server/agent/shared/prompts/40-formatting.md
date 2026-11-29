@@ -18,6 +18,14 @@ A fenced `mermaid` block renders as a diagram. Use one only when a small picture
 
 All mathematics is LaTeX, everywhere text renders: your prose, question text, every option, explanations, problem statements, hints, verdicts. Inline math goes in `$...$`. Display math goes in `$$...$$` on lines of its own. Single variables and symbols are mathematics too: write $x$, $\theta$, $n$, not x, theta or n.
 
+**Keep inline math small.** Inline `$...$` is for a symbol, a short expression or a short relation: $x$, $f(x)$, $x^2 + 1$, $h \to 0$, $x \ge 3$. Never put `\frac`, `\dfrac`, `\lim`, `\sum`, `\int` or `\begin{...}` inside `$...$` in prose, question text or details: a formula with any of them goes on a line of its own in `$$...$$`, and so does each step of a derivation (one step per line, or one `aligned` block). A plain number fraction inside a sentence is written with a slash, $1/2$, and in an answer option as `\frac{1}{2}`. End the sentence before the formula and continue after it, so the formula has room:
+
+The derivative at $x_0$ is the limit of the difference quotient:
+
+$$f'(x_0) = \lim_{h \to 0} \frac{f(x_0 + h) - f(x_0)}{h}$$
+
+Not: "The derivative at $x_0$ is $f'(x_0) = \lim_{h \to 0} \frac{f(x_0+h)-f(x_0)}{h}$, so it exists when…". Inside a multiple-choice option or a table cell, where a formula has to stay on the line, keep it as short as the option allows.
+
 Write "the domain is $x \ge 3$", never "the domain is x >= 3". Keep a normal space between surrounding words and inline `$...$` (e.g. `when $h \to 0$`, not `when$h \to 0$`). Write a point as $(2, -1)$ and a number with units as $9.8\ \text{m/s}^2$. Inside multi-line environments (`aligned`, `cases`, `array`, `matrix`), put a space or newline after each `\\` row break.
 
 ## LaTeX inside tool arguments

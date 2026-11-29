@@ -590,11 +590,11 @@ export function GalleryPage() {
                       role="radio"
                       aria-checked={mathPicked === i}
                       onClick={() => setMathPicked(i)}
-                      className="h-auto min-h-8 items-start py-1.5"
+                      className="h-auto min-h-8 items-center py-1.5"
                     >
-                      <Kbd className="mt-px">{i + 1}</Kbd>
-                      <Markdown className="flex-1 space-y-0 text-sm">{opt}</Markdown>
-                      {mathPicked === i && <Check className="mt-0.5 text-foreground" />}
+                      <Kbd>{i + 1}</Kbd>
+                      <Markdown keepInlineMath className="flex-1 space-y-0 text-sm">{opt}</Markdown>
+                      {mathPicked === i && <Check className="text-foreground" />}
                     </Row>
                   ))}
                 </div>

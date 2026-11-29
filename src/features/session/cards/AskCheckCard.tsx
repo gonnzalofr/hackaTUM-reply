@@ -55,11 +55,11 @@ function AnsweredCard({ q, state, answer, grade }: ToolCardProps & { q: AskCheck
           const isCorrect = grade?.correctAnswer.includes(o.value) ?? false
           const tint = grade ? (isCorrect ? 'bg-green/10 text-foreground' : isPicked ? 'bg-red/10 text-foreground' : 'text-muted-foreground') : isPicked ? 'bg-selected text-foreground' : 'text-muted-foreground'
           return (
-            <li key={o.value} className={cn('flex min-h-8 items-start gap-2 rounded-lg px-2 py-1.5 text-sm', tint)}>
-              <span className="mt-0.5 flex size-3.5 shrink-0 items-center justify-center">
+            <li key={o.value} className={cn('flex min-h-8 items-center gap-2 rounded-lg px-2 py-1.5 text-sm', tint)}>
+              <span className="flex size-3.5 shrink-0 items-center justify-center">
                 {grade && isCorrect ? <Check className="size-3.5 text-green" /> : grade && isPicked ? <X className="size-3.5 text-red" /> : isPicked ? <Check className="size-3.5" /> : null}
               </span>
-              <Markdown className="flex-1 space-y-0">{o.label}</Markdown>
+              <Markdown keepInlineMath className="flex-1 space-y-0">{o.label}</Markdown>
             </li>
           )
         })}
