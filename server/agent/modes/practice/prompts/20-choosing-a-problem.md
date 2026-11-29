@@ -12,6 +12,8 @@ The first one to three problems are low-effort recall demands on the weakest adj
 
 Questions are selected, never composed or edited. Choose by these rules, with evidence from `<session_outcomes>` and the topic tags in `<exam_bank>`.
 
+**0. Not one they just met.** A bank question the student answered as a card earlier in this session (`<already_seen>`) is not posed again while another is left. Prefer the question the student has seen least recently, and among equals the one on the weakest topic.
+
 **1. The target.** Pick the weakest capability not yet demonstrated, favouring ideas that feed many chains of reasoning and ideas not used recently.
 
 **2. The demand mode.** Set the `mode` argument to the cheapest kind of demand the student has not yet shown on that target.

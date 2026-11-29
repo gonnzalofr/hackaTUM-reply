@@ -2,12 +2,14 @@
  * Tools of the `diagnose` mode (decision F1): multiple-choice questions across the roadmap, then `finish_diagnosis`,
  * which records one verdict per concept and suggests where to start. Code caps the round and checks the verdicts.
  */
+import type { AskCheckInput } from '../../../../shared/core'
 import { FinishDiagnosisInputSchema, type FinishDiagnosisUi } from '../../../../shared/modes/diagnose'
 import type { StoredMessage } from '../../../db/ports'
 import { defineTool, type ToolDef, type TurnCtx } from '../../core/contracts'
 import { askCheckTool, invalidInput, nodeIdProblem } from '../../shared/tools/ask-check'
 import { readConceptNoteTool } from '../../shared/tools/read-concept-note'
 import { readMaterialTool } from '../../shared/tools/read-material'
+import { loadExamBank, sameProblem } from '../practice/exam-bank'
 import { routeFromCheckIn } from './routing'
 
 /** The most diagnostic questions one round may ask before it must finish. */
@@ -31,6 +33,15 @@ export function diagnosisFinished(messages: readonly StoredMessage[]): boolean {
   return messages.some((r) => r.role === 'assistant' && r.content.some((b) => b.type === 'tool_use' && b.name === 'finish_diagnosis' && ok.has(b.id)))
 }
 
+/** The refusal text of a check-in question that repeats an exam problem; also what earlier refusals are counted by. */
+export const EXAM_REPEAT_MARKER = 'This question repeats a past-exam problem'
+export const MAX_EXAM_REPEAT_REFUSALS = 2
+
+/** How many `ask_check` calls of this session came back as errors that contain `marker` (earlier turns included). */
+function countRefusals(messages: readonly StoredMessage[], marker: string): number {
+  return messages.reduce((n, r) => n + r.content.filter((b) => b.type === 'tool_result' && b.is_error && JSON.stringify(b.content).includes(marker)).length, 0)
+}
+
 /** `ask_check` with the round's cap in front of it, refused once the round has ended. */
 const diagnoseAskCheck: ToolDef = {
   ...askCheckTool,
@@ -41,6 +52,12 @@ const diagnoseAskCheck: ToolDef = {
     }
     if (cleanDiagnoseQuestions(messages) >= DIAGNOSE_QUESTION_CAP) {
       return invalidInput('ask_check', [`The diagnostic round has used its ${DIAGNOSE_QUESTION_CAP} questions. Call finish_diagnosis now, inferring the remaining verdicts.`])
+    }
+    // The check-in writes its own questions: a past-exam problem asked here would be asked again, word for word, in Practice.
+    // After two refusals earlier in the session the check lapses, so a model that keeps reusing the example cannot stall the round.
+    const exams = await loadExamBank(ctx.store, ctx.session.lectureId)
+    if (countRefusals(messages, EXAM_REPEAT_MARKER) < MAX_EXAM_REPEAT_REFUSALS && exams.some((e) => sameProblem((input as AskCheckInput).question, e.statement))) {
+      return invalidInput('ask_check', [`${EXAM_REPEAT_MARKER}. Write your own question on the concept, with different numbers and a different function or situation; never reuse an exam problem or a worked example from the slides as it stands.`])
     }
     return askCheckTool.run(input, ctx)
   },

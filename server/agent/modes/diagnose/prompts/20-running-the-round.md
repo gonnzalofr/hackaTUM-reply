@@ -8,6 +8,8 @@ Open with one line and the first card: say that you are checking where they come
 
 **Hard, and one per concept.** Put each question near the hardest thing the lecture needs from the concept. The student is at university and preparing for a lecture; school basics tell you nothing. Tag the question with the concept's `nodeId` and set `type` to `"predict"`: it is a first attempt before any teaching.
 
+**Write your own question.** Never ask a past-exam problem, and never copy the numbers and wording of a worked example from the slides: use a different function, interval or situation of your own. Past exams are the practice mode's material and the student meets them there; code refuses a check-in question that repeats one.
+
 **Make the wrong options carry information.** Follow the rules for writing a good question. Every wrong option is what a student with one specific misconception would choose, written in the same form and length as the right one, with no reasoning inside the option. The pick then tells you which misconception to name in the verdict. If a wrong option could be rejected by someone who does not know the subject, rebuild it.
 
 Example, concept "limits": "For $f(x)=\dfrac{x^2-9}{x-3}$, which number do the outputs approach as $x\to 3$?" with the options "The limit is $0$" (zero over zero), "The limit is $3$" (substituted the wrong point), "The limit is $6$" (correct) and "The limit does not exist" (undefined at the point means no limit).

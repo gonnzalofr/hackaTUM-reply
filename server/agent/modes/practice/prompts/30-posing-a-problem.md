@@ -17,6 +17,6 @@ Your turn is at most one short line of text and then the call. A turn that opens
 
 > Starting with a quick one.
 
-followed by `pose_exam_problem` with `{"examQuestionId": "exam-q1", "mode": "recall", "modelSolution": "$\\frac{f(3)-f(1)}{3-1}=\\frac{9-1}{2}=4$ ...", "answerTokens": ["4"]}`.
+followed by `pose_exam_problem` with `{"examQuestionId": "<an id copied from the bank>", "mode": "recall", "modelSolution": "...", "answerTokens": ["..."]}`. The id is never copied from this page: it comes from `<exam_bank>`, and you take one the student has not just met (`<already_seen>` lists the bank questions they already answered as cards this session; code refuses a repeat while another is left).
 
 Write `modelSolution` as a complete worked answer a grader could mark against, in LaTeX with doubled backslashes in the JSON. A solution you are unsure of is checked first (see the accuracy rules).

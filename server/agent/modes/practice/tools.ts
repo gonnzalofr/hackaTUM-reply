@@ -14,7 +14,7 @@ import { defineTool, type ToolDef, type TurnCtx } from '../../core/contracts'
 import { invalidInput, nodeIdProblem } from '../../shared/tools/ask-check'
 import { readConceptNoteTool } from '../../shared/tools/read-concept-note'
 import { readMaterialTool } from '../../shared/tools/read-material'
-import { loadExamBank } from './exam-bank'
+import { loadExamBank, practisedBankIds, seenBankIds } from './exam-bank'
 import { getGate, learnerRepliedSincePose } from './gate'
 import { CONCLUDE_ACK_TEXT, POSE_ACK_TEXT, withoutRungNames } from './texts'
 import { suggestModeTool } from '../../shared/tools/suggest-mode'
@@ -44,6 +44,15 @@ export const poseExamProblemTool = defineTool({
     if (!question) {
       const hint = bank.length === 0 ? 'the exam bank is empty: no past exam has been uploaded for this lecture' : `no question has the id "${input.examQuestionId}". Valid ids: ${bank.map((q) => q.id).join(', ')}`
       return invalidInput('pose_exam_problem', [hint])
+    }
+    // The student answered this very problem as a card minutes ago (the check-in): pose another, unless nothing else is left.
+    const history = await ctx.store.listMessages(ctx.session.id)
+    const seen = seenBankIds(bank, history)
+    const practised = practisedBankIds(history)
+    // Redirect only to a question that is neither a card the student met nor a problem they already practised.
+    const fresh = bank.filter((q) => !seen.has(q.id) && !practised.has(q.id) && q.id !== question.id)
+    if (seen.has(question.id) && fresh.length > 0) {
+      return invalidInput('pose_exam_problem', [`the student has already answered "${question.id}" as a question card in this session. Pick one they have not met: ${fresh.map((q) => q.id).join(', ')}`])
     }
     if (input.nodeId) {
       const problem = nodeIdProblem(ctx.roadmap, input.nodeId, 'pose_exam_problem')
