@@ -14,14 +14,20 @@ export interface FunctionMachineLabParams {
 }
 
 export interface SecantIntervalLabParams {
-  fnId?: 'x2' | 'cubic' | 'sin' | 'sqrt'
+  fnId?: 'x2' | 'cubic' | 'sin' | 'sqrt' | 'custom'
+  /** The student's own f(x), a safe 1D math expression in x, used when fnId is 'custom' or omitted. */
+  expr?: string
   a?: number
   b?: number
   showChordGap?: boolean
 }
 
 export interface LimitsLabParams {
-  preset?: 'hole' | 'secant-quotient' | 'sinc' | 'jump'
+  preset?: 'hole' | 'secant-quotient' | 'sinc' | 'jump' | 'custom'
+  /** The student's own g(x), a safe 1D math expression in x, used when preset is 'custom' or omitted. */
+  expr?: string
+  /** The point x approaches for a custom expression (default 0). */
+  c?: number
   delta?: number
   showBothSides?: boolean
   /** Optional isolated point value g(c) to show that redefining g(c) does not change the limit. */
@@ -111,9 +117,9 @@ export const LAB_PARAM_DOCS: Record<InteractiveLabId, string> = {
   'function-machine':
     '`fnId` (`quad` = ½x²−1, `x2` = x², `cubic`, `sin`, `linear`, `custom`), `expr` (safe 1D math string when `custom`), `x` (-2.8..2.8), `showSlopeRegime` (UI: "Slope regime"), `showVerticalLine` (UI: "Vertical-line test"); button: "▶ Animate x"',
   'secant-interval':
-    '`fnId` (`x2` = x², `cubic`, `sin`, `sqrt`), `a` (first endpoint), `b` (second endpoint), `showChordGap` (UI: "Gap"); buttons: "▶ Animate b → a", "Exam Q1: [1, 3]", "Zero avg: [−2, 2]", "Swap a ↔ b"',
+    '`fnId` (`x2` = x², `cubic`, `sin`, `sqrt`, `custom`), `expr` (safe 1D math string in x for the student\'s own function, e.g. `1/x` or `2^x`; the window frames [a, b]), `a` (first endpoint), `b` (second endpoint), `showChordGap` (UI: "Gap"); buttons: "▶ Animate b → a", "Exam Q1: [1, 3]", "Zero avg: [−2, 2]", "Swap a ↔ b"',
   'limits-approach':
-    '`preset` (`hole` = (x²−1)/(x−1), `secant-quotient` = [(2+h)²−4]/h, `sinc` = sin(x)/x, `jump` = "Jump step at c = 1"), `delta` (0.001..1.2 distance from c), `showBothSides` (UI: "Both sides"), `overrideValue` (number | null, UI: "Redefine g(c)"); button: "▶ Animate δ → 0"',
+    '`preset` (`hole` = (x²−1)/(x−1), `secant-quotient` = [(2+h)²−4]/h, `sinc` = sin(x)/x, `jump` = "Jump step at c = 1", `custom`), `expr` (safe 1D math string in x for the student\'s own function, e.g. `(x^2-4)/(x-2)`), `c` (the point x approaches, with `expr`), `delta` (0.001..1.2 distance from c), `showBothSides` (UI: "Both sides"), `overrideValue` (number | null, UI: "Redefine g(c)"); button: "▶ Animate δ → 0"',
   'unit-circle': '`thetaDeg` (-360..360), `radius` (0.3..1.4); button: "▶ Animate θ"',
   derivative:
     '`fnId` (`cubic`, `x2` = x², `quad` = 0.45x²+0.3, `sin`, `exp`, `custom`), `customCoeffs` `[c0,c1,c2,c3]`, `x0` (-2.2..2.5), `h` (0.002..2.0), `showDeriv` (UI: "Show f\'(x)"); button: "▶ Animate h → 0"',
