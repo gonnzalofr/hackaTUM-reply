@@ -2,8 +2,11 @@
 
 Append-only, newest first. One line of what, one line of why. A new decision goes at the top; a changed decision gets a new entry, never an edit. Entries that stopped holding after the pivot sit in the "Superseded" section at the end. Ids like (S19) are the item numbers in the Saturday tracker, [`discuss/2026-11-28-direction.md`](discuss/2026-11-28-direction.md), and are only a lookup aid. What is true now, by topic, is in [`product/`](product/).
 
-## 2026-11-29 19:00
+## 2026-11-29 18:20
 - **The collab copy is retired: all work happens on branches in this repo, as PRs into `main`; the sync, import and issue-mirror workflows and scripts are removed.** Why: the owner's call; everyone now works directly in this repo.
+
+## 2026-11-29 09:00
+- **An unknown-idea summary in `lecturerSignals` is listed only when at least `MIN_GROUP = 3` students share it** (was 2); the per-concept count keeps its own `MIN_GROUP` bar. Why: the owner's call (issue #51): idea summaries follow the same minimum group size as every other class-level figure.
 
 ## 2026-11-29 07:00
 - **Professor statistics are class-level only:** `/api/lectures/:id/readiness` and `/api/lectures/:id/socratic-report` (including `lecturerSignals`) show no student name, ID, per-student row or student quote, and any group, bucket or complement under `MIN_GROUP = 3` students is withheld (`null` / `hidden`) (#55, #74, #76). Why: the teacher sees the class, never an individual student.

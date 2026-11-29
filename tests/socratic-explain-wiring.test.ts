@@ -336,18 +336,31 @@ describe('a spent follow-up budget', () => {
 
 describe('unknown ideas in the report: privacy', () => {
   const summaries: Record<string, string> = { alex: 'Treats f(a+h) as a times h', sam: 'Treats f(a+h) as a times h', kim: 'Thinks h is a constant' }
-  it('counts the students, and lists only summaries that at least 2 of them share', async () => {
+  it('hides a summary only 2 students share, but still counts them', async () => {
     const store = seeded([alex, student('sam'), student('kim')])
     for (const who of ['alex', 'sam', 'kim']) {
       setDiagnoser(async () => raw({ category: 'unknown', misconceptionId: null, unknownSummary: summaries[who], evidence: 'added h to the whole function value' }))
       await playToExplanation(store, student(who), [reply([textBlock('ok')])])
     }
     const report = await loadSocraticReport(store, L, 'students')
-    expect(report.lecturerSignals).toMatchObject([{ nodeId: NODE, unknownIdeas: { students: 3, ideas: ['Treats f(a+h) as a times h'] } }])
+    expect(report.lecturerSignals).toMatchObject([{ nodeId: NODE, unknownIdeas: { students: 3, ideas: [] } }])
+    expect(JSON.stringify(report)).not.toContain('Treats f(a+h)')
     expect(JSON.stringify(report)).not.toContain('Thinks h is a constant')
   })
 
-  it('lists no idea when no two students share one, but still counts them', async () => {
+  it('lists a summary once MIN_GROUP (3) students share it, and only that one', async () => {
+    const four: Record<string, string> = { ...summaries, kim: 'Treats f(a+h) as a times h', zoe: 'Thinks h is a constant' }
+    const store = seeded([alex, student('sam'), student('kim'), student('zoe')])
+    for (const who of ['alex', 'sam', 'kim', 'zoe']) {
+      setDiagnoser(async () => raw({ category: 'unknown', misconceptionId: null, unknownSummary: four[who], evidence: 'added h to the whole function value' }))
+      await playToExplanation(store, student(who), [reply([textBlock('ok')])])
+    }
+    const report = await loadSocraticReport(store, L, 'students')
+    expect(report.lecturerSignals).toMatchObject([{ nodeId: NODE, unknownIdeas: { students: 4, ideas: ['Treats f(a+h) as a times h'] } }])
+    expect(JSON.stringify(report)).not.toContain('Thinks h is a constant')
+  })
+
+  it('lists no idea when no students share one, but still counts them', async () => {
     const store = seeded([alex, student('sam'), student('kim')])
     const own: Record<string, string> = { alex: 'idea one', sam: 'idea two', kim: 'idea three' }
     for (const who of ['alex', 'sam', 'kim']) {
