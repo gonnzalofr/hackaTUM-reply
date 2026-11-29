@@ -3,12 +3,14 @@
  * through the frozen ToolCard registry, and mode changes as small centred divider pills. The thinking state is the
  * orb with a shimmering label; after the turn, "Worked for N sec".
  */
-import { RotateCw } from 'lucide-react'
+import { ChevronRight, RotateCw } from 'lucide-react'
 import type { AnswerPayload, ModeId, SuggestedAction } from '@shared/core'
 import { Markdown } from '@/components/Markdown'
 import { Orb } from '@/components/brand/Orb'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogPopup, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { SuggestionButton } from './cards/SuggestModeCard'
+import { splitPhotoMessage } from './photo'
 import { ToolCard } from './ToolCardRegistry'
 import type { TurnError } from './useSession'
 import type { Item } from './transcript'
@@ -37,6 +39,7 @@ export function DividerPill({ children }: { children: string }) {
 export function Transcript({
   items,
   busy,
+  locked,
   mode,
   worked,
   canContinue,
@@ -49,6 +52,8 @@ export function Transcript({
 }: {
   items: Item[]
   busy: boolean
+  /** A reply runs or a photo is being read: no control may start a turn. `busy` alone drives the thinking line. */
+  locked: boolean
   mode: ModeId | null
   worked: { sec: number } | null
   canContinue: boolean
@@ -70,7 +75,7 @@ export function Transcript({
     <div className="mx-auto flex w-full max-w-[52rem] flex-col gap-5 px-6 pb-8 pt-6">
       {opensWithCheckIn && <DividerPill>Check-in</DividerPill>}
       {items.map((it) => (
-        <ItemView key={it.id} item={it} showWorked={!busy && worked !== null && it === lastAssistant ? worked.sec : null} onAnswer={onAnswer} onSwitchMode={busy ? undefined : onSwitchMode} activeMode={mode ?? undefined} />
+        <ItemView key={it.id} item={it} showWorked={!busy && worked !== null && it === lastAssistant ? worked.sec : null} onAnswer={onAnswer} onSwitchMode={locked ? undefined : onSwitchMode} activeMode={mode ?? undefined} />
       ))}
       {thinking && (
         <div role="status" aria-label="The tutor is thinking" className="flex items-center gap-2.5">
@@ -78,19 +83,19 @@ export function Transcript({
           <span className="text-shimmer text-sm font-medium">Thinking…</span>
         </div>
       )}
-      {canContinue && !busy && (
+      {canContinue && !locked && (
         <div>
           <Button variant="ghost" size="sm" onClick={onContinue}>
             Continue
           </Button>
         </div>
       )}
-      {suggestion && !busy && <SuggestionButton ui={suggestion} onSwitchMode={onSwitchMode} activeMode={mode ?? undefined} />}
+      {suggestion && !locked && <SuggestionButton ui={suggestion} onSwitchMode={onSwitchMode} activeMode={mode ?? undefined} />}
       {error && (
         <div role="alert" className="flex items-center gap-3 text-sm text-destructive-foreground">
           <span className="min-w-0">{error.message}</span>
           {error.retryable && (
-            <Button variant="ghost" size="sm" onClick={onRetry} disabled={busy} className="shrink-0 text-foreground">
+            <Button variant="ghost" size="sm" onClick={onRetry} disabled={locked} className="shrink-0 text-foreground">
               <RotateCw /> Retry
             </Button>
           )}
@@ -117,11 +122,7 @@ function ItemView({
   if (item.role === 'user') {
     const text = item.blocks.map((b) => (b.kind === 'text' ? b.text : '')).join('')
     if (!text) return null
-    return (
-      <div className="flex justify-end">
-        <p className="max-w-[80%] whitespace-pre-wrap rounded-xl bg-surface-2 px-3.5 py-2 text-sm text-foreground surface-ring">{text}</p>
-      </div>
-    )
+    return <StudentBubble text={text} photoUrl={item.photoUrl} />
   }
   return (
     <div className="flex flex-col gap-3">
@@ -146,6 +147,38 @@ function ItemView({
           />
         )
       })}
+    </div>
+  )
+}
+
+/** The student's message: the attached image above their words, and what the tutor read off it collapsed under a disclosure. */
+function StudentBubble({ text, photoUrl }: { text: string; photoUrl?: string }) {
+  const { typed, transcription } = splitPhotoMessage(text)
+  return (
+    <div className="flex justify-end">
+      <div className="flex max-w-[80%] flex-col gap-2 rounded-xl bg-surface-2 px-3.5 py-2 text-sm text-foreground surface-ring">
+        {photoUrl && (
+          <Dialog>
+            <DialogTrigger render={<button type="button" aria-label="Open the attached photo" className="w-fit cursor-zoom-in overflow-hidden rounded-lg surface-ring outline-none focus-visible:ring-2 focus-visible:ring-ring" />}>
+              <img src={photoUrl} alt="Photo of my handwritten working" className="max-h-40 max-w-full object-cover" />
+            </DialogTrigger>
+            <DialogPopup className="max-w-3xl p-2" closeProps={{ className: 'absolute end-3 top-3 bg-popover/80 hover:bg-popover' }}>
+              <DialogTitle className="sr-only">Photo of my handwritten working</DialogTitle>
+              <img src={photoUrl} alt="Photo of my handwritten working, enlarged" className="max-h-[80vh] w-full rounded-lg object-contain" />
+            </DialogPopup>
+          </Dialog>
+        )}
+        {typed && <p className="whitespace-pre-wrap">{typed}</p>}
+        {transcription !== null && (
+          <details className="group text-xs text-muted-foreground">
+            <summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <ChevronRight className="size-3 transition-transform group-open:rotate-90" />
+              What the tutor read
+            </summary>
+            <Markdown className="mt-1.5 space-y-1 text-sm text-text-secondary">{transcription}</Markdown>
+          </details>
+        )}
+      </div>
     </div>
   )
 }

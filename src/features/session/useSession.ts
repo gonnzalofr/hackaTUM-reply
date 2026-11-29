@@ -5,8 +5,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AnswerPayload, ModeId, NodeState, SuggestedAction, TurnInput } from '@shared/core'
 import { EffectiveRoadmapSchema, type EffectiveRoadmap } from '@shared/roadmap'
-import { ApiError, getSession, streamTurn, type SessionPayload } from '../../lib/api'
+import { ApiError, getSession, streamTurn, transcribeSessionPhoto, type SessionPayload } from '../../lib/api'
+import { compressPhoto } from '../../lib/compress-photo'
 import { limitMessage } from '../../lib/demo-access'
+import {
+  acceptPhotoFile,
+  afterRead,
+  attachPhotos,
+  buildPhotoTurnText,
+  noteTooLong,
+  NOTE_TOO_LONG_MESSAGE,
+  PHOTO_BLOCKED_MESSAGE,
+  photoToRestore,
+  rememberPhoto,
+  splitPhotoMessage,
+  transcribeErrorMessage,
+  type PhotoStore,
+  type SentPhoto,
+} from './photo'
 import {
   appendUser,
   canContinueOf,
@@ -34,9 +50,19 @@ export interface UseSessionArgs {
   focusNodeId?: string | null
   onNodeStates?: (currentNodeId: string | null, nodeStates: Record<string, NodeState>) => void
   onRoadmap?: (roadmap: EffectiveRoadmap) => void
+  /** A message with a photo started its turn (the photo is read first, so this comes later than the click): a picked concept is used up. */
+  onPhotoSent?: () => void
 }
 
-export function useSession({ sessionId, focusNodeId, onNodeStates, onRoadmap }: UseSessionArgs) {
+/** Sent photos by session, kept for this page so a transcript re-read from the server shows them again (capped, see rememberPhoto). */
+const sentPhotos = new Map<string, PhotoStore>()
+const photosOf = (sessionId: string): PhotoStore => {
+  let m = sentPhotos.get(sessionId)
+  if (!m) sentPhotos.set(sessionId, (m = []))
+  return m
+}
+
+export function useSession({ sessionId, focusNodeId, onNodeStates, onRoadmap, onPhotoSent }: UseSessionArgs) {
   const [items, setItems] = useState<Item[]>([])
   const [loaded, setLoaded] = useState(false)
   const [mode, setMode] = useState<ModeId | null>(null)
@@ -50,6 +76,16 @@ export function useSession({ sessionId, focusNodeId, onNodeStates, onRoadmap }: 
   const [draft, setDraft] = useState('')
   /** How long the latest turn took, shown as "Worked for N sec" under the reply it produced. */
   const [worked, setWorked] = useState<{ itemId: string | null; sec: number } | null>(null)
+  /** The photo attached in the composer, not yet sent; `reading` while it is compressed and transcribed. */
+  const [photo, setPhotoState] = useState<{ file: File; previewUrl: string } | null>(null)
+  const [reading, setReading] = useState(false)
+  const [photoError, setPhotoError] = useState<string | null>(null)
+  const photoSentRef = useRef<SentPhoto | null>(null)
+  const previewRef = useRef<string | null>(null)
+  /** Set synchronously, so a closure that awaited (the photo flow) sees the truth and not the render it started in. */
+  const busyRef = useRef(false)
+  const readingRef = useRef(false)
+  const photoAbortRef = useRef<AbortController | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const itemsRef = useRef<Item[]>([])
   useEffect(() => {
@@ -57,7 +93,7 @@ export function useSession({ sessionId, focusNodeId, onNodeStates, onRoadmap }: 
   })
 
   const applySession = useCallback((s: SessionPayload) => {
-    setItems(fromPublicMessages(s.messages))
+    setItems(attachPhotos(fromPublicMessages(s.messages), photosOf(sessionId)))
     setMode(s.session.mode)
     setCurrentNodeId(s.session.currentNodeId)
     setCanContinue(canContinueOf(s))
@@ -65,7 +101,7 @@ export function useSession({ sessionId, focusNodeId, onNodeStates, onRoadmap }: 
     if (s.roadmap) onRoadmap?.(s.roadmap)
     setLoadError(null)
     setLoaded(true)
-  }, [onRoadmap])
+  }, [onRoadmap, sessionId])
 
   /** Re-read the server's copy (initial load, retry, and after a retried turn). */
   const load = useCallback(
@@ -89,6 +125,26 @@ export function useSession({ sessionId, focusNodeId, onNodeStates, onRoadmap }: 
     }
   }, [sessionId, applySession])
 
+  // Leaving the page (or the session) ends a photo that is still being read and frees the thumbnail.
+  useEffect(
+    () => () => {
+      photoAbortRef.current?.abort()
+      if (previewRef.current) URL.revokeObjectURL(previewRef.current)
+      previewRef.current = null
+    },
+    [sessionId],
+  )
+
+  /** Attach (or, with null, remove) the photo; a file that is not an image the app takes is refused inline and keeps the current one. */
+  const setPhoto = useCallback((file: File | null) => {
+    const refusal = file ? acceptPhotoFile(file) : null
+    setPhotoError(refusal)
+    if (refusal) return
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current)
+    previewRef.current = file ? URL.createObjectURL(file) : null
+    setPhotoState(file && previewRef.current ? { file, previewUrl: previewRef.current } : null)
+  }, [])
+
   /**
    * A turn failed or its connection dropped. The server is the truth (it no longer aborts a turn when the client
    * leaves, so it may have finished): re-read the session, then offer Retry only when the server can re-run the turn.
@@ -104,15 +160,23 @@ export function useSession({ sessionId, focusNodeId, onNodeStates, onRoadmap }: 
       } else if (!started && input.type === 'text') {
         setItems((cur) => dropLastUser(cur, input.text))
       }
-      if (!persisted && input.type === 'text') setDraft((d) => d || input.text)
+      if (!persisted && input.type === 'text') {
+        const { typed, transcription } = splitPhotoMessage(input.text)
+        const file = transcription !== null ? photoToRestore(photoSentRef.current, input.text) : null
+        if (file) setPhoto(file) // the photo comes back with the typed text
+        setDraft((d) => d || typed)
+      }
+      if (persisted) photoSentRef.current = null
       setError({ message: persisted ? message : `${message} Your message was not sent: send it again.`, retryable: persisted, started })
     },
-    [sessionId, applySession],
+    [sessionId, applySession, setPhoto],
   )
 
   const send = useCallback(
     async (input: TurnInput) => {
-      if (busy) return
+      if (busyRef.current || readingRef.current) return
+      busyRef.current = true
+      if (!(input.type === 'text' && photoSentRef.current?.text === input.text)) photoSentRef.current = null
       setBusy(true)
       setError(null)
       setSuggestion(null)
@@ -173,54 +237,113 @@ export function useSession({ sessionId, focusNodeId, onNodeStates, onRoadmap }: 
                 : String(e)
         await recover(input, started, message)
       } finally {
+        busyRef.current = false
         setBusy(false)
       }
     },
-    [busy, sessionId, onNodeStates, onRoadmap, load, recover],
+    [sessionId, onNodeStates, onRoadmap, load, recover],
+  )
+
+  /**
+   * Photo flow: compress, transcribe, then ONE ordinary text turn (typed text, marker line, transcription). Any failure
+   * stays inline and sends nothing. While it reads, nothing else may start a turn (readingRef); once it has read, a turn
+   * that began meanwhile keeps the chip (nothing is sent) and leaving the page ends it silently.
+   */
+  const sendPhoto = useCallback(
+    async (file: File, typed: string, nodeId: string | null | undefined) => {
+      if (busyRef.current || readingRef.current) return
+      if (noteTooLong(typed)) {
+        setPhotoError(NOTE_TOO_LONG_MESSAGE)
+        return
+      }
+      const ctl = new AbortController()
+      photoAbortRef.current = ctl
+      readingRef.current = true
+      setPhotoError(null)
+      setReading(true)
+      const done = (message: string | null) => {
+        readingRef.current = false
+        setReading(false)
+        if (message) setPhotoError(message)
+      }
+      let blob: Blob
+      try {
+        blob = await compressPhoto(file)
+      } catch (e) {
+        if (ctl.signal.aborted) return done(null)
+        return done(e instanceof Error ? e.message : String(e))
+      }
+      if (ctl.signal.aborted) return done(null)
+      let transcription: string
+      try {
+        transcription = (await transcribeSessionPhoto(sessionId, blob, ctl.signal)).text
+      } catch (e) {
+        return done(ctl.signal.aborted ? null : transcribeErrorMessage(e))
+      }
+      const next = afterRead({ aborted: ctl.signal.aborted, turnRunning: busyRef.current })
+      if (next !== 'send') return done(next === 'blocked' ? PHOTO_BLOCKED_MESSAGE : null)
+      done(null)
+      const text = buildPhotoTurnText(typed, transcription)
+      const url = URL.createObjectURL(blob)
+      rememberPhoto(photosOf(sessionId), text, url, (u) => URL.revokeObjectURL(u))
+      photoSentRef.current = { text, file }
+      setDraft('')
+      setPhoto(null)
+      setItems((cur) => appendUser(dismissPendingQuestions(cur), text, url))
+      onPhotoSent?.()
+      void send(nodeId ? { type: 'text', text, nodeId } : { type: 'text', text })
+    },
+    [sessionId, send, setPhoto, onPhotoSent],
   )
 
   const sendText = useCallback(
     (raw?: string, nodeIdIn?: string) => {
       const text = (raw ?? draft).trim()
-      if (!text || busy) return
+      if (busyRef.current || readingRef.current) return
+      if (photo && raw === undefined) {
+        void sendPhoto(photo.file, text, nodeIdIn ?? focusNodeId)
+        return
+      }
+      if (!text) return
       setDraft('')
       setItems((cur) => appendUser(dismissPendingQuestions(cur), text)) // the server abandons an open question when text arrives
       // A concept picked on the roadmap makes the message about it (the server makes it the current concept).
       const nodeId = nodeIdIn ?? focusNodeId
       void send(nodeId ? { type: 'text', text, nodeId } : { type: 'text', text })
     },
-    [draft, busy, send, focusNodeId],
+    [draft, photo, send, sendPhoto, focusNodeId],
   )
 
   /** Opens a session that has no tutor reply yet; nothing is shown as a student message. */
   const start = useCallback(() => {
-    if (busy) return
+    if (busyRef.current || readingRef.current) return
     void send({ type: 'start' })
-  }, [busy, send])
+  }, [send])
 
   const answer = useCallback(
     (toolUseId: string, payload: AnswerPayload) => {
-      if (busy) return // send() would drop it; do not mark the card answered
+      if (busyRef.current || readingRef.current) return // send() would drop it; do not mark the card answered
       setItems((cur) => markAnswered(cur, toolUseId, payload))
       void send({ type: 'answer', toolUseId, answer: payload })
     },
-    [busy, send],
+    [send],
   )
 
   const switchMode = useCallback(
     (targetMode: ModeId, nodeId?: string) => {
-      if (busy) return
+      if (busyRef.current || readingRef.current) return
       setItems((cur) => dismissPending(cur))
       void send({ type: 'switch_mode', targetMode, nodeId: nodeId ?? focusNodeId ?? currentNodeId ?? undefined })
     },
-    [busy, send, focusNodeId, currentNodeId],
+    [send, focusNodeId, currentNodeId],
   )
 
   const retry = useCallback(() => {
+    if (busyRef.current || readingRef.current) return
     // Only a stream that began left a partial reply of its own on screen; otherwise the trailing assistant is an earlier, finished one.
     if (error?.started) setItems((cur) => dropTrailingAssistant(cur))
     void send({ type: 'retry' })
   }, [error, send])
 
-  return { items, loaded, mode, currentNodeId, loadError, busy, error, suggestion, canContinue, draft, setDraft, worked, send, sendText, start, answer, switchMode, retry, load }
+  return { items, loaded, mode, currentNodeId, loadError, busy, error, suggestion, canContinue, draft, setDraft, photo, setPhoto, reading, photoError, worked, send, sendText, start, answer, switchMode, retry, load }
 }

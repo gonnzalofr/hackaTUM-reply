@@ -2,6 +2,9 @@
 
 Append-only, newest first. One line of what, one line of why. A new decision goes at the top; a changed decision gets a new entry, never an edit. Entries that stopped holding after the pivot sit in the "Superseded" section at the end. Ids like (S19) are the item numbers in the Saturday tracker, [`discuss/2026-11-28-direction.md`](discuss/2026-11-28-direction.md), and are only a lookup aid. What is true now, by topic, is in [`product/`](product/).
 
+## 2026-11-29 02:05
+- **The photo of handwritten work is attached in the chat composer, like any AI chat, in any mode; it shows as an attached image in the student's message; no separate photo area and no confirm step.** Why: the owner's call: it should feel like any AI chat. Supersedes the "this is what I read" confirm step of the photo flow and the Practice-only gate on `POST /sessions/:id/transcribe` ([`agent-harness/practice/`](agent-harness/practice/README.md), section 10).
+
 ## 2026-11-29 00:11 (design session, the collaborator)
 - **The roadmap graph is a persistent column beside the conversation, with a control to hide and show it (remembered per browser); the A/B toggle is gone.** Why: the student should always see where they are in the lecture; below the `md` breakpoint the same map opens from the top bar as a popover.
 - **The roadmap looks academic, like the diagrams: labels in Computer Modern (`--pele-font`), measured in that font so boxes fit, square unfilled boxes, ink lines.** Why: one visual language with the diagrams; structure, states and the halo are unchanged.

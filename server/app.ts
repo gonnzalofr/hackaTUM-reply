@@ -9,7 +9,6 @@ import { Hono } from 'hono'
 import { createAccess, type AccessOptions } from './access'
 import { authMiddleware, userRoutes } from './auth'
 import { mountRoutes, type AppDeps, type AppEnv } from './routes'
-import { photoPrecheck } from './routes/transcribe'
 
 /** Reachable without the access cookie (and without a user). */
 const isOpen = (path: string) => path === '/api/health' || path.startsWith('/api/demo/')
@@ -33,7 +32,7 @@ export function createApp(deps: AppDeps, accessOptions: AccessOptions = { demoCo
   app.get('/api/sessions/:id', access.guardSessionRead)
   app.post('/api/sessions/:id/turn', access.turnGuard)
   // The photo transcription is one model call: the same queue pressure and turn limits as a turn.
-  app.post('/api/sessions/:id/transcribe', photoPrecheck(deps.store), access.turnGuard)
+  app.post('/api/sessions/:id/transcribe', access.turnGuard)
   mountRoutes(app, deps)
 
   // Unknown /api paths are JSON 404s (the SPA fallback added in index.ts must never answer them).

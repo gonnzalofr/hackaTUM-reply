@@ -53,13 +53,16 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
     return () => { delete w.__vitruvian }
   }, [onRoadmap, onNodeStates])
 
-  const s = useSession({ sessionId, focusNodeId: focused, onNodeStates, onRoadmap })
+  // a concept picked on the roadmap is used up when a message with a photo starts its turn (the photo is read first)
+  const s = useSession({ sessionId, focusNodeId: focused, onNodeStates, onRoadmap, onPhotoSent: () => setFocused(null) })
   // a mode switch from the bar or the sidebar uses up a picked concept
   const switchTo = (m: ModeId) => {
     s.switchMode(m)
     setFocused(null)
   }
   const { items, mode, busy } = s
+  /** While a reply runs or a photo is being read, nothing else may start a turn. */
+  const locked = busy || s.reading
   const group = mode ? modeGroupOf(mode) : null
   // a Start that failed before anything came back counts as not started: the Start screen comes back (derived, no effect)
   const startFailed = startedHere && s.error !== null && !busy && items.length === 0
@@ -75,7 +78,7 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
   const go = useRef<(g: ModeGroup) => void>(() => {})
   useEffect(() => {
     go.current = (g) => {
-      if (busy || !mode) return
+      if (locked || !mode) return
       if (g === 'practice' && mode !== 'practice') switchTo('practice')
       else if (g === 'prepare' && group !== 'prepare') switchTo(lastPrepare.current)
     }
@@ -134,6 +137,7 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
 
   const pick = (id: string | null) => setFocused((cur) => (cur === id ? null : id))
   const studyNode = (m: ModeId, nodeId: string) => {
+    if (locked) return
     // the server refuses a switch to the mode the session is already in: then it is a message about that concept
     if (m === mode) s.sendText('Let us work on this concept.', nodeId)
     else s.switchMode(m, nodeId)
@@ -154,7 +158,7 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
                 layoutId="prepare-mode"
                 aria-label="Prepare mode"
                 value={mode ?? 'visual'}
-                onValueChange={(v) => !busy && v !== mode && switchTo(v as ModeId)}
+                onValueChange={(v) => !locked && v !== mode && switchTo(v as ModeId)}
                 items={[
                   { value: 'visual', label: 'Visual' },
                   { value: 'socratic', label: 'Socratic' },
@@ -174,7 +178,7 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
                     <ProgressPie value={popoverCount} className="text-state-introduced" />
                   </PopoverTrigger>
                   <PopoverPopup align="end" className="w-[380px]">
-                    <RoadmapPanelBody roadmap={roadmap} selectedId={focused} onSelect={pick} onStudy={mode === 'diagnose' ? undefined : studyNode} disabled={busy} zoomable className="max-h-[70vh] w-full" />
+                    <RoadmapPanelBody roadmap={roadmap} selectedId={focused} onSelect={pick} onStudy={mode === 'diagnose' ? undefined : studyNode} disabled={locked} zoomable className="max-h-[70vh] w-full" />
                   </PopoverPopup>
                 </Popover>
               </>
@@ -194,6 +198,7 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
           <Transcript
             items={items}
             busy={busy}
+            locked={locked}
             mode={mode}
             worked={s.worked}
             canContinue={s.canContinue}
@@ -215,18 +220,22 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
           <div className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-gradient-to-t from-card to-transparent" />
           <div className="relative mx-auto w-full max-w-[46rem]">
             <Dock
-              sessionId={sessionId}
               state={dock}
               busy={busy}
               draft={s.draft}
               onDraft={s.setDraft}
+              photo={s.photo}
+              onPhoto={s.setPhoto}
+              reading={s.reading}
+              photoError={s.photoError}
               onSend={(t) => {
-                const goes = !busy && (t ?? s.draft).trim().length > 0
+                // a picked concept applies to the next message only; with a photo, onPhotoSent clears it once the turn starts
+                const goes = !locked && !(t === undefined && s.photo !== null) && (t ?? s.draft).trim().length > 0
                 s.sendText(t)
-                if (goes) setFocused(null) // a picked concept applies to the next message only
+                if (goes) setFocused(null)
               }}
               onAnswer={s.answer}
-              onNext={() => void s.send({ type: 'next' })}
+              onNext={() => !locked && void s.send({ type: 'next' })}
               conceptTitle={conceptTitle}
             />
           </div>
@@ -236,7 +245,7 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
       {/* the persistent roadmap column */}
       {columnShown && roadmap && (
         <aside aria-label="Roadmap" className="hidden w-[380px] shrink-0 flex-col border-l border-border p-4 md:flex">
-          <RoadmapPanelBody roadmap={roadmap} selectedId={focused} onSelect={pick} onStudy={mode === 'diagnose' ? undefined : studyNode} disabled={busy} className="h-full" />
+          <RoadmapPanelBody roadmap={roadmap} selectedId={focused} onSelect={pick} onStudy={mode === 'diagnose' ? undefined : studyNode} disabled={locked} className="h-full" />
         </aside>
       )}
     </div>
