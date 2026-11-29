@@ -2,6 +2,9 @@
 
 Append-only, newest first. One line of what, one line of why. A new decision goes at the top; a changed decision gets a new entry, never an edit. Entries that stopped holding after the pivot sit in the "Superseded" section at the end. Ids like (S19) are the item numbers in the Saturday tracker, [`discuss/2026-11-28-direction.md`](discuss/2026-11-28-direction.md), and are only a lookup aid. What is true now, by topic, is in [`product/`](product/).
 
+## 2026-11-29 07:00
+- **Professor statistics are class-level only:** `/api/lectures/:id/readiness` and `/api/lectures/:id/socratic-report` (including `lecturerSignals`) show no student name, ID, per-student row or student quote, and any group, bucket or complement under `MIN_GROUP = 3` students is withheld (`null` / `hidden`) (#55, #74, #76). Why: the teacher sees the class, never an individual student.
+
 ## 2026-11-29 06:20
 - **In Socratic, "just tell me" and "I don't know" are not reveal exceptions:** the answer is revealed only after 3 follow-ups without a right answer, or when a node's questions are used up, or when a tool result says to explain and move on (the 18:30 rule); code says so in the node directive. **The check-in never asks a past-exam problem verbatim** (code refuses it; the refusal lapses after two attempts so the round cannot stall). **Practice does not pose a bank question the student already met as a card while another is left, and prefers one they have not practised.** Why: the simulated persona sweep (playtests, 2026-11-29) found the early reveal and the repeated question.
 
