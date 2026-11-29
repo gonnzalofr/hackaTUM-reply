@@ -19,7 +19,7 @@ import { readyCount } from '../student/roadmap-utils'
 import { useRoadmapColumn } from '../student/roadmap-column'
 import { useShell } from '../student/shell-context'
 import { Dock } from './Dock'
-import { dockState, whereTag } from './dock'
+import { dockState, explainOffer, pendingSocraticNode, whereTag } from './dock'
 import { NotStarted } from './NotStarted'
 import { Transcript } from './Transcript'
 import { useSession } from './useSession'
@@ -228,14 +228,15 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
               onPhoto={s.setPhoto}
               reading={s.reading}
               photoError={s.photoError}
-              onSend={(t) => {
+              onSend={(t, nodeId) => {
                 // a picked concept applies to the next message only; with a photo, onPhotoSent clears it once the turn starts
                 const goes = !locked && !(t === undefined && s.photo !== null) && (t ?? s.draft).trim().length > 0
-                s.sendText(t)
+                s.sendText(t, nodeId)
                 if (goes) setFocused(null)
               }}
               onAnswer={s.answer}
               onNext={() => !locked && void s.send({ type: 'next' })}
+              explain={explainOffer(items, pendingSocraticNode(dock))}
               conceptTitle={conceptTitle}
             />
           </div>

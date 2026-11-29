@@ -291,7 +291,7 @@ function LecturerSignalsSection({ signals }: { signals: readonly LecturerSignal[
       <div className="grid gap-3 md:grid-cols-2">
         {signals.map((signal) => {
           const misconceptions = signal.misconceptions ?? []
-          const hasVisible = signal.flaggedStudents !== null || misconceptions.length > 0
+          const hasVisible = signal.flaggedStudents !== null || misconceptions.length > 0 || signal.unknownIdeas !== undefined
           return (
             <div key={signal.nodeId} className="space-y-2.5 rounded-lg bg-card p-3 surface-ring">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -315,10 +315,15 @@ function LecturerSignalsSection({ signals }: { signals: readonly LecturerSignal[
                   valueFormat={(n) => `${n} students`}
                   maxRows={5}
                 />
-              ) : !hasVisible ? (
+              ) : signal.unknownIdeas ? null : !hasVisible ? (
                 <p className="text-xs text-muted-foreground">Hidden while fewer than 3 students per signal.</p>
               ) : (
                 <p className="text-xs text-muted-foreground">No check-in misconception reached the 3-student threshold yet.</p>
+              )}
+              {signal.unknownIdeas && (
+                <p className="text-xs text-muted-foreground">
+                  {signal.unknownIdeas.students} students explained a wrong idea that is not on your list{signal.unknownIdeas.ideas.length > 0 ? `: ${signal.unknownIdeas.ideas.join('; ')}` : '.'}
+                </p>
               )}
             </div>
           )

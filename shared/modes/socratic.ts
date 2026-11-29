@@ -52,6 +52,24 @@ export const AskSocraticPublicSchema = z.object({
 })
 export type AskSocraticPublic = z.infer<typeof AskSocraticPublicSchema>
 
+// ── "Explain my thinking" ──
+// After a wrong answer the student may put their reasoning in words. It travels as an ordinary text message that starts
+// with this marker (TurnInputSchema in core.ts has no input type for it), so the server knows to diagnose it.
+export const EXPLAIN_PREFIX = 'My thinking on my last answer: '
+/** Longest explanation the dock sends; the diagnosis reads at most this many characters (server/socratic/explain.ts). */
+export const EXPLAIN_MAX_CHARS = 300
+
+/**
+ * 'none' after a right answer; 'offer' after a wrong one; 'nudge' (actively suggested) after `nudgeAfter` wrong answers
+ * in a row on this concept. `answers` is oldest first (true = right).
+ */
+export function explanationPrompt(answers: readonly boolean[], nudgeAfter = 2): 'none' | 'offer' | 'nudge' {
+  if (answers.length === 0 || answers[answers.length - 1]) return 'none'
+  let streak = 0
+  for (let i = answers.length - 1; i >= 0 && !answers[i]; i--) streak++
+  return streak >= nudgeAfter ? 'nudge' : 'offer'
+}
+
 // ── The professor's Socratic report (GET /api/lectures/:id/socratic-report) ──
 // Class-level only: no student ids or names ever appear here. Built by server/socratic/report.ts.
 
@@ -135,6 +153,12 @@ export interface LecturerSignal {
    * null when withheld (fewer than MIN_GROUP students answered `ask_check` on this concept or the lecture).
    */
   misconceptions: LecturerMisconception[] | null
+  /**
+   * Wrong ideas students put in words with "Explain my thinking" that are not on the professor's misconception list.
+   * Present only when at least MIN_GROUP distinct students explained one on this concept; `students` is that count and
+   * `ideas` the code's neutral summaries (never a student quote) that at least 2 students share (often empty).
+   */
+  unknownIdeas?: { students: number; ideas: string[] }
 }
 
 export interface SocraticReport {

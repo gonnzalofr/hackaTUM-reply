@@ -8,6 +8,7 @@ import { DIFFICULTY_SCALE } from '../../../socratic/difficulty'
 import { foundationalFor } from '../../../socratic/foundational'
 import type { ContextBlock, TurnCtx } from '../../core/contracts'
 import { roadmapContext } from '../../shared/roadmap/context'
+import { explanationContext } from './explain'
 import { MAX_FOLLOWUPS, socraticNodeState, type SocraticNodeState } from './state'
 
 /**
@@ -58,11 +59,16 @@ async function nextNodeBrief(ctx: TurnCtx, nodeId: string): Promise<string> {
   return 'No other roadmap node has foundational questions left: wrap up the node and say the Socratic round is done.'
 }
 
+/** The node this turn is about: the current one, else the first roadmap node that has the professor's foundational questions. */
+function turnNodeId(ctx: TurnCtx): string | null {
+  const current = ctx.roadmap?.currentNodeId ?? ctx.session.currentNodeId
+  return current ?? ctx.roadmap?.nodes.find((n) => foundationalFor(ctx.session.lectureId, n.id))?.id ?? null
+}
+
 export async function socraticNodeContext(ctx: TurnCtx): Promise<ContextBlock[]> {
   // The professor's approved questions are loaded once at the start of the turn (server/agent/core/run-turn.ts).
   const current = ctx.roadmap?.currentNodeId ?? ctx.session.currentNodeId
-  // No current node yet: the first roadmap node that has the professor's foundational questions.
-  const nodeId = current ?? ctx.roadmap?.nodes.find((n) => foundationalFor(ctx.session.lectureId, n.id))?.id ?? null
+  const nodeId = turnNodeId(ctx)
   if (!nodeId) return [{ id: 'socratic_node', text: 'No roadmap node has foundational questions from the professor: teach in prose, or use ask_check.' }]
   const lesson = foundationalFor(ctx.session.lectureId, nodeId)
   if (!lesson) return [{ id: 'socratic_node', text: `Node ${nodeId} has no foundational questions from the professor: teach it in prose, or use ask_check.` }]
@@ -95,7 +101,8 @@ export async function socraticNodeContext(ctx: TurnCtx): Promise<ContextBlock[]>
   return [{ id: 'socratic_node', text: lines.join('\n') }]
 }
 
-/** The socratic mode's tail: the shared roadmap `<state_update>` plus `<socratic_node>`. */
+/** The socratic mode's tail: the shared roadmap `<state_update>`, `<socratic_node>`, and `<socratic_explanation>` on an "Explain my thinking" turn. */
 export async function socraticContext(ctx: TurnCtx): Promise<ContextBlock[]> {
-  return [...(await roadmapContext(ctx)), ...(await socraticNodeContext(ctx))]
+  const explained = await explanationContext(ctx, turnNodeId(ctx))
+  return [...(await roadmapContext(ctx)), ...(await socraticNodeContext(ctx)), ...(explained ? [explained] : [])]
 }

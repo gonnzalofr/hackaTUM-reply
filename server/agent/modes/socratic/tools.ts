@@ -17,6 +17,7 @@
 import { AskCheckAnswerSchema, type AskCheckGrade } from '../../../../shared/core'
 import { AskSocraticInputSchema, type AskSocraticInput, type AskSocraticPublic } from '../../../../shared/modes/socratic'
 import { graphFromEdges, type ConceptGraph } from '../../../socratic/digression'
+import type { ExplanationResult } from '../../../socratic/explain'
 import { assessCandidate, DEFAULT_FOLLOWUP_CONFIG, type FollowUpDeps, type Mcq } from '../../../socratic/followup'
 import { foundationalFor } from '../../../socratic/foundational'
 import { anchorOf, knownMisconceptionIds } from '../../../socratic/lesson'
@@ -27,7 +28,7 @@ import { flagForLecturerTool } from '../../shared/tools/flag-for-lecturer'
 import { readConceptNoteTool } from '../../shared/tools/read-concept-note'
 import { readMaterialTool } from '../../shared/tools/read-material'
 import { suggestModeTool } from '../../shared/tools/suggest-mode'
-import { askedQuestions, MAX_FOLLOWUPS, MAX_REGENERATIONS, socraticNodeState, type SocraticAnswerMeta } from './state'
+import { askedQuestions, EXPLANATION_SCRATCH, MAX_FOLLOWUPS, MAX_REGENERATIONS, socraticNodeState, type SocraticAnswerMeta } from './state'
 
 // ── Follow-up reviewer (AI checks). Live Bedrock by default; tests inject a fake. ──
 let makeReviewer: (graph: ConceptGraph, signal?: AbortSignal) => FollowUpDeps = liveFollowUpDeps
@@ -150,8 +151,10 @@ async function serveFollowup(input: AskSocraticInput, ctx: TurnCtx): Promise<Too
   const { mcq, problem } = followupMcq(input)
   if (!mcq) return reject(problem!)
   const graph = graphFromEdges(ctx.roadmap?.edges ?? [])
+  // "Explain my thinking" this turn: the diagnosis decides which misconception the follow-up must target (and a slip caps the difficulty).
+  const explained = ctx.scratch.get(EXPLANATION_SCRATCH) as ExplanationResult | undefined
   const report = await assessCandidate(
-    { anchor: anchorOf(lesson), candidate: mcq, student: state.student, asked: askedQuestions(lesson, state), knownMisconceptionIds: knownMisconceptionIds(lesson) },
+    { anchor: anchorOf(lesson), candidate: mcq, student: explained?.student ?? state.student, asked: askedQuestions(lesson, state), knownMisconceptionIds: knownMisconceptionIds(lesson) },
     makeReviewer(graph, ctx.signal),
     MODE_FOLLOWUP_CONFIG,
   )

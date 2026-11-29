@@ -16,6 +16,9 @@ export const MAX_FOLLOWUPS = 3
 /** Rejected follow-ups per turn before the model must serve the next foundational question instead. */
 export const MAX_REGENERATIONS = 2
 
+/** Turn-scoped scratch key: the diagnosis of the student's "Explain my thinking" (explain.ts), read by `ask_socratic`. */
+export const EXPLANATION_SCRATCH = 'socratic:explanation'
+
 /** What `ask_socratic`'s onAnswer stores in `answers.meta`. */
 export interface SocraticAnswerMeta {
   source: 'foundational' | 'followup'
