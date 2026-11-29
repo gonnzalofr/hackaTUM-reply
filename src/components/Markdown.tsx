@@ -6,11 +6,12 @@
  */
 import { useMemo } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
-import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import 'katex/dist/katex.min.css'
 import { Diagram } from './diagram/Diagram'
+import { rehypeKatexPlugins } from './katex-options'
+import { remarkDisplayStyleInline, remarkLiftTallMath } from './markdown-lift-math'
 import { fenceIsOpen } from './markdown-fence'
 import { cn } from '@/lib/utils'
 
@@ -24,7 +25,8 @@ function mermaidSource(node?: HastNode): string | null {
   return (code.children ?? []).map((c) => c.value ?? '').join('')
 }
 
-export function Markdown({ children, className }: { children: string; className?: string }) {
+/** `keepInlineMath`: for one-line slots (answer options, inline labels), where a tall formula must stay on the line. */
+export function Markdown({ children, className, keepInlineMath = false }: { children: string; className?: string; keepInlineMath?: boolean }) {
   // A fence that runs to the end of the text without closing is still streaming: show a placeholder, not an error.
   const components = useMemo<Components>(
     () => ({
@@ -47,7 +49,7 @@ export function Markdown({ children, className }: { children: string; className?
         className,
       )}
     >
-      <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]} components={components}>
+      <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath, keepInlineMath ? remarkDisplayStyleInline : remarkLiftTallMath]} rehypePlugins={rehypeKatexPlugins} components={components}>
         {children}
       </ReactMarkdown>
     </div>

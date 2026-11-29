@@ -430,25 +430,11 @@
   display: block;
 }
 
-/* TeX in diagram labels (MathML from temml). Everything is scoped under .diagram-math, so page-level <math> is untouched. */
-.diagram-math math {
-  font-family: "Latin Modern Math", "STIX Two Math", "Cambria Math", "Noto Sans Math", math;
-  font-style: normal;
-  font-weight: normal;
-  line-height: normal;
-  color: inherit;
+/* TeX in diagram labels is KaTeX HTML (src/components/diagram/render.ts). The label is already Computer Modern, so the
+   math keeps the label's size instead of KaTeX's 1.21em, which matches it to sans text. */
+.diagram-math .katex {
+  font-size: 1em;
 }
-.diagram-math math * {
-  border-color: currentColor;
-}
-.diagram-math mfrac > :nth-child(2),
-.diagram-math msqrt,
-.diagram-math mover > :first-child {
-  math-shift: compact;
-}
-.diagram-math .tml-sml-pad { padding-left: 0.05em; }
-.diagram-math .tml-med-pad { padding-left: 0.1em; }
-.diagram-math .tml-lrg-pad { padding-left: 0.15em; }
 
 @media (prefers-reduced-motion: reduce) {
   *,

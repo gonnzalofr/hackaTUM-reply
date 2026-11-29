@@ -8,7 +8,6 @@
 import { AlertTriangle, Sparkles, X } from 'lucide-react'
 import { useState } from 'react'
 import ReactMarkdown from 'react-markdown'
-import rehypeKatex from 'rehype-katex'
 import remarkMath from 'remark-math'
 import type {
   LecturerSignal,
@@ -19,6 +18,7 @@ import type {
   TopicStats,
 } from '@shared/modes/socratic'
 import { BarChart, BarList, ChartFooter, StatTile } from '@/components/data'
+import { rehypeKatexPlugins } from '@/components/katex-options'
 import { Markdown } from '@/components/Markdown'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -31,12 +31,12 @@ import { useAsync } from '@/lib/use-async'
 import { cn } from '@/lib/utils'
 
 /** Markdown + KaTeX as phrasing content (spans only), for text inside sentences, rows and buttons. */
-function Inline({ children, className }: { children: string; className?: string }) {
+export function Inline({ children, className }: { children: string; className?: string }) {
   return (
     <span className={cn('vit-md', className)}>
       <ReactMarkdown
         remarkPlugins={[remarkMath]}
-        rehypePlugins={[rehypeKatex]}
+        rehypePlugins={rehypeKatexPlugins}
         components={{
           p: ({ children: c }) => <>{c}</>,
           img: ({ alt }) => <span className="text-muted-foreground">[image: {alt}]</span>,

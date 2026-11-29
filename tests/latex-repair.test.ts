@@ -30,6 +30,24 @@ describe('LaTeX repair in tool inputs', () => {
     )
     expect(repairLatex('$a \\\\quad b \\\\qquad c$')).toBe('$a \\quad b \\qquad c$')
     expect(repairLatex('$$\\begin{matrix} 1 \\\\ 2 \\end{matrix}$$')).toBe('$$\\begin{matrix} 1 \\\\ 2 \\end{matrix}$$')
+    // A row break glued to the next command keeps both: `\\\hline` is `\\` + `\hline`, `\\\,` is `\\` + `\,`.
+    const glued = '$$\\begin{array}{c} a \\\\\\hline b \\\\\\, c \\end{array}$$'
+    expect(repairLatex(glued)).toBe(glued)
+    // Inside a multi-row environment a row break before punctuation or a one-letter variable is a row break.
+    for (const rows of ['$$\\begin{cases} a \\\\!b \\end{cases}$$', '$$\\begin{aligned} a \\\\: b \\end{aligned}$$', '$$\\begin{matrix} a \\\\b \\end{matrix}$$']) {
+      expect(repairLatex(rows)).toBe(rows)
+    }
+  })
+
+  it('collapses an over-escaped punctuation spacing command outside an environment', () => {
+    expect(repairLatex('$\\int x\\\\,dx$')).toBe('$\\int x\\,dx$')
+    expect(repairLatex('$a\\\\;b\\\\:c\\\\!d$')).toBe('$a\\;b\\:c\\!d$')
+  })
+
+  it('restores a spacing command whose backslash and first letter were read as a JSON escape', () => {
+    expect(repairLatex('$a\thinspace b$')).toBe('$a\\thinspace b$')
+    expect(repairLatex('$a\thickspace b$')).toBe('$a\\thickspace b$')
+    expect(repairLatex('$a\nobreakspace b$')).toBe('$a\\nobreakspace b$')
   })
 
   it('preserves every TeX spacing command and spaces around inline math in prose', () => {

@@ -44,10 +44,10 @@ function SocraticBody({ q, state, grade, answer }: ToolCardProps & { q: AskSocra
                 type="button"
                 disabled
                 aria-pressed={isPicked}
-                className={`flex w-full cursor-default items-start gap-2 rounded-md border px-3 py-2 text-left ${tone}`}
+                className={`flex w-full cursor-default items-center gap-2 rounded-md border px-3 py-2 text-left ${tone}`}
               >
-                <span className={`mt-1 h-3 w-3 shrink-0 rounded-full border ${isPicked ? 'border-foreground bg-foreground' : 'border-line-strong'}`} />
-                <Markdown>{o.label}</Markdown>
+                <span className={`h-3 w-3 shrink-0 rounded-full border ${isPicked ? 'border-foreground bg-foreground' : 'border-line-strong'}`} />
+                <Markdown keepInlineMath>{o.label}</Markdown>
               </button>
             </li>
           )

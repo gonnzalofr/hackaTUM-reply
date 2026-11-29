@@ -16,7 +16,7 @@
 const AFTER_CONTROL: Record<string, RegExp> = {
   '\f': /^(?:rac|orall)/,
   '\t': /^(?:frac|heta|imes|au|ext|an|o\b|riangle|ilde|hinspace|hickspace|herefore)/,
-  '\n': /^(?:eq|abla|u\b|ot|e\b|eg|ewline)/,
+  '\n': /^(?:eq|abla|u\b|ot|e\b|eg|ewline|obreakspace)/,
   '\b': /^(?:eta|egin|inom|ar|oldsymbol|ig)/,
   '\r': /^(?:ightarrow|ho|angle|m\b|ight)/,
 }
@@ -98,9 +98,10 @@ function repairMath(math: string, isDisplay: boolean): string {
   // Collapse an over-escaped TeX command (`\\frac`, `\\lim`, `\\to`…) to one backslash.
   // Negative lookbehind `(?<!\\)` preserves `\\\cmd` (`\\` row break + `\cmd`), and the command whitelist preserves
   // row breaks before variables or words (`a &= 1\\b &= 2`, `x^2 & x \ge 0\\x & x < 0`).
-  return out
-    .replace(/(?<!\\)\\\\([A-Za-z]+)/g, (whole, cmd: string) => (KNOWN_TEX_COMMANDS.has(cmd) ? `\\${cmd}` : whole))
-    .replace(BARE_WITH_ARGUMENT, '\\$1')
+  // An over-escaped punctuation spacing command (`\\,` `\\;` `\\:` `\\!`) collapses too, except inside a multi-row
+  // environment, where `\\` before punctuation is a row break.
+  const collapsed = out.replace(/(?<!\\)\\\\([A-Za-z]+)/g, (whole, cmd: string) => (KNOWN_TEX_COMMANDS.has(cmd) ? `\\${cmd}` : whole))
+  return (/\\begin\{/.test(collapsed) ? collapsed : collapsed.replace(/(?<!\\)\\\\(?=[,;:!])/g, '\\')).replace(BARE_WITH_ARGUMENT, '\\$1')
 }
 
 // Inline math may open on a control character (a lost `\t`, `\n`…), never on a plain space, and never closes after one.

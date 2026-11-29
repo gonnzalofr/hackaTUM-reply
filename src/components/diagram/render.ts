@@ -1,12 +1,13 @@
 /// <reference lib="dom" />
 /**
  * Markdown ```mermaid fences become SVG here, drawn by the `pele` package, synchronously.
- * Safety: images and links are off, TeX goes through temml with trust off, and anything that fails to typeset
+ * Safety: images and links are off, TeX goes through KaTeX with trust off, and anything that fails to typeset
  * falls back to the label's literal text. Diagram text is measured with the real font when the caller knows it
  * (`font`), and with a fixed estimate otherwise, so tests and the first paint give the same output every time.
  */
 import { forgetTextWidths, render, type MathResolver, type TextMeasurer } from 'pele'
-import temml from 'temml'
+import katex from 'katex'
+import { freshMacros } from '../katex-options'
 
 export type DiagramResult = { svg: string; error: null } | { svg: null; error: string }
 
@@ -43,8 +44,8 @@ function canvasMeasurer(font: string): TextMeasurer | null {
   }
 }
 
-/** Size of typeset MathML: measured in a hidden element when there is a DOM, estimated from its text otherwise. */
-function mathSize(html: string, size: number, measureInDom: boolean): { width: number; height: number } {
+/** Size of typeset math: measured in a hidden element when there is a DOM, estimated from the TeX otherwise. */
+function mathSize(html: string, tex: string, size: number, measureInDom: boolean): { width: number; height: number } {
   if (measureInDom) {
     const probe = document.createElement('span')
     probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font-size:${size}px;line-height:normal`
@@ -54,16 +55,17 @@ function mathSize(html: string, size: number, measureInDom: boolean): { width: n
     probe.remove()
     if (box.width > 0) return { width: Math.ceil(box.width), height: Math.ceil(box.height) }
   }
-  const glyphs = html.replace(/<[^>]*>/g, '').length
-  return { width: Math.ceil(glyphs * size * 0.6 + 4), height: Math.ceil(size * (/<mfrac|<msqrt|<munder|<mover/.test(html) ? 2.4 : 1.5)) }
+  const glyphs = tex.replace(/\\[A-Za-z]+|[{}^_\s]/g, '').length
+  return { width: Math.ceil(glyphs * size * 0.6 + 4), height: Math.ceil(size * (/\\(?:d?frac|sqrt|lim|sum|int|over|under)/.test(tex) ? 2.4 : 1.5)) }
 }
 
 function mathResolver(measureInDom: boolean): MathResolver {
   return (tex, size) => {
     try {
-      const ml = temml.renderToString(tex, { trust: false, throwOnError: true })
-      const html = `<span class="diagram-math">${ml}</span>`
-      return { html, ...mathSize(html, size, measureInDom) }
+      // KaTeX's HTML with its own Computer Modern fonts, the labels' face; MathML needed a system math font.
+      const typeset = katex.renderToString(tex, { trust: false, throwOnError: true, macros: freshMacros() })
+      const html = `<span class="diagram-math">${typeset}</span>`
+      return { html, ...mathSize(html, tex, size, measureInDom) }
     } catch {
       return null // pele then draws the literal text
     }
