@@ -17,14 +17,14 @@ For Jaime, who records it Sunday morning. Compact tick-list version: [`storyboar
 
 **Window.** Use a large window: 1920x1080 browser viewport, browser zoom 100%, dark theme (the default). At 1440x900 the question dock under the Visual lab takes about half the viewport and hides the lab's controls (walk report B3); at 1920x1080 it takes about 40%. Close other tabs, hide bookmarks and notifications, and test one Visual turn at your size before recording.
 
-**Where to record.** The live URL, with the demo code (given outside Git). Check that the gate accepts it and the entry page shows two buttons, "I'm a teacher" and "I'm a student". If the live server is down, run `pnpm dev` locally (no `DATABASE_URL`, seeded in-memory store, AWS keys in `.env`); restarting it is a full reset.
+**Where to record.** The live URL, with the demo code (given outside Git). Check that the gate accepts it and the entry page shows "Continue as" with the teacher and the two students. If the live server is down, run `pnpm dev` locally (no `DATABASE_URL`, seeded in-memory store, AWS keys in `.env`); restarting it is a full reset.
 
 **Reset before every take of shots 2 to 6.** With the public demo code, the sidebar bottom has a "Reset demo" link (confirm the dialog): it clears this sandbox's conversations and progress. The team's presenter code has no reset (it works on the shared canonical students), so use the public code for the student shots. Reset, then reload the page, before each take.
 
 **Shot 7 (the teacher) is recorded with the presenter code, not the public one.** On the public code the teacher page is read-only: a banner says so, "Suggest concepts from slides" and "Generate missing questions" are disabled, and the server answers 403 to every lesson-plan write. Drafting and generating work only with the presenter code. The presenter code has no "Reset demo", and a lesson-plan draft is stored per lecture (check in the dry run): re-running "Suggest concepts from slides" (it reads "Re-suggest concepts" once a draft exists) replaces it, so a retake needs no reset. Never click "Approve & publish".
 
 **Personas.**
-- Sam is the main character ("struggling": shaky on functions and graphs). The entry page's "I'm a student" button opens as Alex, so switch to Sam from the persona menu at the top of the sidebar (shot 1). Do not use the top-bar "Acting as" buttons to reach Sam: from the teacher page they land on Alex (walk report S1).
+- Sam is the main character ("struggling": shaky on functions and graphs). Pick Sam directly under "Continue as" on the entry page (shot 1); to change persona later, use the account switcher at the bottom of the sidebar.
 - Alex ("strong") appears in shot 2b, which is part of the cut: the brief asks for at least two different learner paths, and Sam and Alex are the two.
 
 **The check-in questions are written live by the model, so they differ every time.** Do one full dry run first and note what the questions are. The round has one question per concept, up to 8 (lectures 1 and 2 have 4 concepts each; the model may end the round early); the student does not choose how many. The rule for Sam: answer them all; give at least one **confident wrong answer** (pick the option that looks like a typical mistake, set the confidence slider high, type one line under "Why this answer?"), at least one right answer, and at most one "I don't know" (it needs a reason of a few words, such as `I do not see why the h disappears`). The wanted outcome is a "Where you stand" card with at least one concept marked shaky and a button that starts Visual at Functions and graphs. If the card routes elsewhere, reset and retake.
@@ -50,12 +50,11 @@ For Jaime, who records it Sunday morning. Compact tick-list version: [`storyboar
 Times are the length each shot runs in the final cut. Cumulative times are in the storyboard.
 
 ### Shot 1: Entry and Sam (0:00 to 0:18, 18 s)
-**Screen.** The entry page (title "Vitruvian", two cards), then the student home.
+**Screen.** The entry page (split layout: the brand and the orb on the left, the "Continue as" list of personas on the right), then the student home.
 **Clicks.**
 1. Hold on the entry page for 3 s while the first line plays.
-2. Click "I'm a student" (opens as Alex).
-3. Click the name at the top of the sidebar ("Alex", with the up-down arrows), then "Sam" in the "Act as" list.
-4. On the student home ("Hi Sam"), click the card "Limits & Derivatives Intuition" (Lecture 1).
+2. Under "Continue as", click **Sam**.
+3. On the student home, click the card "Limits & Derivatives Intuition" (Lecture 1, under "Up next" or in the Pre-calculus course).
 
 **Caption.** `Sam: demo persona`.
 **Voice-over.** "Every lecturer knows the problem: half the class arrives unprepared, and nobody knows which half. Vitruvian fixes that before the lecture starts. This is Sam, a demo student with a first calculus lecture tomorrow."
@@ -76,7 +75,7 @@ Times are the length each shot runs in the final cut. Cumulative times are in th
 ### Shot 2b: A second learner path (0:43 to 0:53, 10 s)
 **Screen.** Alex, Lecture 2 "The Derivative as a Function", the "Where you stand" card.
 **Caption.** `Alex: demo persona`.
-**Clicks.** Persona menu, "Alex", card "The Derivative as a Function", Start, answer every check-in question correctly with high confidence (one per concept, up to 4 for lecture 2). Record the whole thing, use only the final card (every concept marked "holds", the single button under the card, whose text the model writes).
+**Clicks.** The account switcher at the bottom of the sidebar, "Alex", card "The Derivative as a Function", Start, answer every check-in question correctly with high confidence (one per concept, up to 4 for lecture 2). Record the whole thing, use only the final card (every concept marked "holds", the single button under the card, whose text the model writes).
 **Voice-over.** "A student who knows the ground skips the detour: Alex goes straight to the professor's questions. Same lecture, different path."
 **Rubric.** Level 2's "two different learner paths". Required: the brief asks for at least two different learner paths. Stop at the card: do not click into Alex's Socratic questions here. Lecture 2 has no seeded professor questions, so its Socratic is generic (walk report S7).
 
@@ -125,7 +124,7 @@ Times are the length each shot runs in the final cut. Cumulative times are in th
 ### Shot 7: The teacher (2:15 to 2:51, 36 s; presenter code)
 **Caption on all of shot 7.** `SIMULATED: demo class of 30 students (seeded data, not real students)`.
 **Clicks, part A: Class Readiness (16 s).**
-1. Click the name at the top of the sidebar, then "Prof. Müller" in the "Act as" list. The Teacher page opens on lecture L1, tab "Class Readiness".
+1. Open the account switcher at the bottom of the sidebar and pick "Prof. Müller". The Teacher page opens on lecture L1, tab "Class Readiness".
 2. Hold on the yellow "Simulated" note (it says it is a simulated class, not real data) and the concept-state bars.
 
 **Voice-over A.** "Now the teacher. This is a simulated class of 30 students, labelled as simulated because we have not tested with a real class. Readiness per concept, class level only."
