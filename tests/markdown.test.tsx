@@ -149,3 +149,28 @@ describe('tall math inside list items and before a decimal', () => {
     expect(sentence).not.toMatch(/<p>\s*\.\s/)
   })
 })
+
+describe('one KaTeX copy (#91)', () => {
+  const root = new URL('../', import.meta.url)
+  const read = (p: string) => readFileSync(fileURLToPath(new URL(p, root)), 'utf8')
+
+  it('pins the override to package.json through $katex, so a bump cannot drift', () => {
+    expect(read('pnpm-workspace.yaml')).toMatch(/^\s+katex:\s*\$katex\s*$/m)
+  })
+  it('resolves rehype-katex to the katex declared in package.json, with one copy in the lockfile', () => {
+    const declared = (JSON.parse(read('package.json')) as { dependencies: Record<string, string> }).dependencies.katex
+    const rehypeReq = createRequire(`${realpathSync(fileURLToPath(new URL('node_modules/rehype-katex', root)))}/`)
+    const runtimeVersion = (rehypeReq('katex/package.json') as { version: string }).version
+    expect(declared.replace(/^[\^~]/, '')).toBe(runtimeVersion)
+    const copies = new Set(read('pnpm-lock.yaml').match(/^ {2}katex@[\d.]+:/gm))
+    expect([...copies]).toEqual([`  katex@${runtimeVersion}:`])
+  })
+  it('renders the 0.19 constructs the tutor uses without errors or pre-0.18 layout classes', () => {
+    const out = html(
+      String.raw`$$\frac{a}{b} + \sqrt{x^2_1} \quad \lim_{h \to 0} \frac{f(x+h)-f(x)}{h} \, \qquad \begin{aligned} a &= b \\ c &= d \end{aligned}$$`,
+    )
+    expect(out).toContain('class="katex-display"')
+    expect(out).not.toContain('katex-error')
+    for (const old of ['base', 'strut', 'sizing']) expect(out).not.toMatch(new RegExp(`class="(?:[^"]* )?${old}(?: [^"]*)?"`))
+  })
+})
