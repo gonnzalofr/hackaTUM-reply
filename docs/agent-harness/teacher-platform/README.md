@@ -27,5 +27,5 @@ Let a teacher set the context and content of their classes: courses, uploaded ma
 - Proposed in the roadmap doc, not agreed: publishing the approved roadmap is a UI button.
 - Readiness overview content: which numbers per student (position, struggle flags, answers).
 - What "lecture in N hours, x of y concepts ready" counts for the student badge.
-- Whether the teacher sees individual students or only aggregates (privacy is deferred as backend, not evaluated).
+- Resolved: the teacher sees class-level aggregates only, groups under `MIN_GROUP = 3` withheld (#74, #76).
 - Deadlines per lecture: unseen in other tools for teachers; to be discussed (meeting notes).
