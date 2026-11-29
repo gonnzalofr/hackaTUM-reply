@@ -111,25 +111,30 @@ export interface TopicStats {
 export const REPORT_COHORTS = ['students', 'simulated'] as const
 export type ReportCohort = (typeof REPORT_COHORTS)[number]
 
-/** A flag the tutor raised for the lecturer: a student stuck on a concept after support. The tutor chose to name the student. */
-export interface TutorFlag {
-  studentName: string
-  reason: string
-  /** The wrong idea in the student's own words, when they wrote it. */
-  misconception: string | null
-  at: string
+/** Class-level count for one wrong `ask_check` option on a concept (always backed by >= MIN_GROUP distinct students). */
+export interface LecturerMisconception {
+  id: string
+  /** The wrong option's text as students saw it (never a student quote); null for legacy id-only rows. */
+  text: string | null
+  /** Distinct students who picked this misconception (always >= MIN_GROUP). */
+  students: number
 }
 
 /**
- * What the tutor adds per roadmap concept (only concepts with something to show). `misconceptions` are the wrong
- * options picked in `ask_check` outside the foundational pipeline: id, the option text the students saw, distinct
- * students; null when withheld (fewer than MIN_GROUP students answered).
+ * Class-level tutor signals per roadmap concept (only concepts with at least one visible signal).
+ * Never exposes student ids, student names, individual flag reasons, or student quotes.
+ * Every count requires at least MIN_GROUP distinct students; smaller groups are withheld (`null` or omitted).
  */
 export interface LecturerSignal {
   nodeId: string
   title: string
-  flags: TutorFlag[]
-  misconceptions: Array<{ id: string; text: string | null; students: number }> | null
+  /** Distinct students the tutor flagged as stuck on this concept; null when fewer than MIN_GROUP. */
+  flaggedStudents: number | null
+  /**
+   * Wrong `ask_check` options picked by at least MIN_GROUP distinct students (sorted by count desc, then id);
+   * null when withheld (fewer than MIN_GROUP students answered `ask_check` on this concept or the lecture).
+   */
+  misconceptions: LecturerMisconception[] | null
 }
 
 export interface SocraticReport {

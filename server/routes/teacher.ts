@@ -2,11 +2,13 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 import { NODE_STATES, type NodeState } from '../../shared/core'
+import type { LectureReadiness, ReadinessNode } from '../../shared/readiness'
 import { RoadmapEdgeSchema, RoadmapNodeSchema, type RoadmapEdge, type RoadmapNode } from '../../shared/roadmap'
 import { readinessRoster, type Visitor } from '../access'
 import { ExamQuestionSchema } from '../agent/modes/practice/exam-bank'
 import { lectureAccess, requireTeacher } from '../auth'
 import type { DocumentKind, DocumentRow } from '../db/ports'
+import { MIN_GROUP } from '../socratic/report'
 import { loadQuestionSuggestion, loadSocraticReport } from '../socratic/report-data'
 import { REPORT_COHORTS } from '../../shared/modes/socratic'
 import type { AppEnv, RouteFactory } from './index'
@@ -142,10 +144,11 @@ export const teacherRoutes: RouteFactory = (deps) => {
     return c.json({ roadmap: await store.publishRoadmap(access.lecture.id, edit) })
   })
 
-  // Per key concept and per student: how many are consolidated, struggling, ... A student is ready when every key
-  // concept is consolidated. The roster is the students who worked on this lecture (a saved progress overlay or an
-  // answer): there is no enrollment table, and every student can open every course, so activity on the teacher's own
-  // lecture is the course boundary. A teacher never sees a student who has not worked in their course.
+  // Class-level readiness overview (issue #55): strictly class-level only, never per student (no student ids, names,
+  // or per-student rows). The roster is the visible students who worked on this lecture (a saved progress overlay or
+  // an answer): there is no enrollment table, so activity on the teacher's lecture is the course boundary. Mirrors
+  // `/socratic-report`'s small-group and complement suppression (`MIN_GROUP = 3`, `c === 0 || c >= MIN_GROUP`):
+  // overlay state counts and answer counts are gated independently, and any count or complement in `{1, 2}` is `null`.
   app.get('/lectures/:id/readiness', async (c) => {
     const access = await lectureAccess(store, c.get('user'), c.req.param('id'))
     if (!access.ok) return c.json({ error: access.error }, access.status)
@@ -168,38 +171,51 @@ export const teacherRoutes: RouteFactory = (deps) => {
     const roster = visible.filter((u) => active.has(u.id))
     const keyNodes = roadmap.nodes.filter((n) => n.isKey)
     const stateOf = (studentId: string, nodeId: string): NodeState => overlayOf.get(studentId)?.nodeStates[nodeId] ?? 'upcoming'
+    const isSafeBucket = (count: number) => count === 0 || count >= MIN_GROUP
 
-    const students = roster.map((u) => {
-      const mine = answers.filter((a) => a.studentId === u.id)
-      const nodeStates = Object.fromEntries(roadmap.nodes.map((n) => [n.id, stateOf(u.id, n.id)]))
-      const consolidatedKeys = keyNodes.filter((n) => nodeStates[n.id] === 'consolidated').length
+    const lectureHidden = roster.length < MIN_GROUP
+    const readyCount =
+      keyNodes.length > 0 ? roster.filter((u) => keyNodes.every((n) => stateOf(u.id, n.id) === 'consolidated')).length : 0
+    const showReady = !lectureHidden && isSafeBucket(readyCount) && isSafeBucket(roster.length - readyCount)
+
+    const nodes: ReadinessNode[] = roadmap.nodes.map((n) => {
+      // Overlay state counts and answer counts are gated independently so neither leaks small cells of the other.
+      let counts: Record<NodeState, number> | null = null
+      if (!lectureHidden) {
+        const rawCounts = Object.fromEntries(NODE_STATES.map((s) => [s, 0])) as Record<NodeState, number>
+        for (const u of roster) rawCounts[stateOf(u.id, n.id)]++
+        if (NODE_STATES.every((s) => isSafeBucket(rawCounts[s]))) counts = rawCounts
+      }
+
+      const mine = answers.filter((a) => a.nodeId === n.id)
+      const answeredStudents = new Set(mine.map((a) => a.studentId))
+      const showAnswers = !lectureHidden && answeredStudents.size >= MIN_GROUP
+      const studentsCorrect = new Set(mine.filter((a) => a.correct === true).map((a) => a.studentId)).size
+      const studentsNotCorrect = new Set(mine.filter((a) => a.correct !== true).map((a) => a.studentId)).size
+      const showCorrect = showAnswers && isSafeBucket(studentsCorrect) && isSafeBucket(studentsNotCorrect)
+
+      const answered = showAnswers ? mine.length : null
+      const correct = showCorrect ? mine.filter((a) => a.correct === true).length : null
       return {
-        studentId: u.id,
-        name: u.name,
-        nodeStates,
-        answered: mine.length,
-        correct: mine.filter((a) => a.correct === true).length,
-        keyConcepts: keyNodes.length,
-        keyConceptsConsolidated: consolidatedKeys,
-        ready: keyNodes.length > 0 && consolidatedKeys === keyNodes.length,
+        nodeId: n.id,
+        title: n.title,
+        isKey: n.isKey,
+        hidden: counts === null && answered === null,
+        counts,
+        answered,
+        correct,
       }
     })
 
-    const nodes = roadmap.nodes.map((n) => {
-      const counts = Object.fromEntries(NODE_STATES.map((s) => [s, 0])) as Record<NodeState, number>
-      for (const s of students) counts[s.nodeStates[n.id] as NodeState]++
-      const mine = answers.filter((a) => a.nodeId === n.id)
-      return { nodeId: n.id, title: n.title, isKey: n.isKey, counts, answered: mine.length, correct: mine.filter((a) => a.correct === true).length }
-    })
-
-    return c.json({
+    const body: LectureReadiness = {
       lectureId,
       roadmapVersion: roadmap.version,
       scheduledAt: access.lecture.scheduledAt,
-      summary: { students: students.length, ready: students.filter((s) => s.ready).length },
+      hidden: lectureHidden,
+      summary: lectureHidden ? { students: null, ready: null } : { students: roster.length, ready: showReady ? readyCount : null },
       nodes,
-      students,
-    })
+    }
+    return c.json(body)
   })
 
   // In the public demo a teacher sees only the visitor's own students (readinessRoster); without the gate, everyone.

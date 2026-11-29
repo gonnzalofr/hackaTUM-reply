@@ -165,33 +165,43 @@ describe('flag_for_lecturer', () => {
   })
 })
 
-/** Alex, Sam and Kim answered checks on the concept; Alex and Sam picked the same slip, Kim a second one; Alex was flagged. */
+/**
+ * Alex, Sam, Kim and Zoe answered checks on NODE:
+ *   - Alex, Sam and Kim (3 distinct students >= MIN_GROUP) picked `value-is-limit` (Sam has an older id-only row);
+ *   - Kim and Zoe (2 distinct students < MIN_GROUP) picked `blow-up` (must be suppressed);
+ *   - Alex, Sam and Kim (3 distinct students >= MIN_GROUP) were flagged on NODE;
+ *   - Zoe alone (1 student < MIN_GROUP) was flagged on `average-rate-of-change` (must be suppressed).
+ */
 async function seededClass(extra?: (store: DataStore) => Promise<void>) {
   const store = seeded()
   const typed = (id: string, text: string) => ({ selected: ['x'], misconceptionIds: [id], misconceptions: [{ id, text }] })
   await checkAnswer(store, alex, 't1', false, typed('value-is-limit', 'the value at the point'))
   await checkAnswer(store, sam, 't2', false, { selected: ['a'], misconceptionIds: ['value-is-limit'] }) // an older row: id only
-  await checkAnswer(store, kim, 't3', false, typed('blow-up', 'infinity'))
-  await checkAnswer(store, kim, 't4', true, { selected: ['b'] })
+  await checkAnswer(store, kim, 't3', false, typed('value-is-limit', 'the value at the point'))
+  await checkAnswer(store, kim, 't4', false, typed('blow-up', 'infinity'))
+  await checkAnswer(store, zoe, 't5', false, typed('blow-up', 'infinity'))
+  await checkAnswer(store, kim, 't6', true, { selected: ['b'] })
   await storeCall(store, await ctxFor(store, alex), flagForLecturerTool, { nodeId: NODE, reason: 'Plugs the number in every time', misconception: 'I just plug in the number' }, 'f1')
+  await storeCall(store, await ctxFor(store, sam), flagForLecturerTool, { nodeId: NODE, reason: 'Confuses f(a) with the limit', misconception: 'Limit equals value' }, 'f2')
+  await storeCall(store, await ctxFor(store, kim), flagForLecturerTool, { nodeId: NODE, reason: 'Substitutes h = 0 immediately', misconception: 'Zero over zero is zero' }, 'f3')
+  await storeCall(store, await ctxFor(store, zoe), flagForLecturerTool, { nodeId: 'average-rate-of-change', reason: 'Zoe is stuck alone', misconception: 'Slope is rise times run' }, 'f4')
   await extra?.(store)
   return store
 }
 
-describe("Bart's report carries the tutor's additions", () => {
-  it('lists, per concept, the flags with the student name and the ask_check misconceptions with option text and distinct students', async () => {
+describe('Socratic report carries the tutor additions (strictly class-level, MIN_GROUP = 3)', () => {
+  it('aggregates flags and ask_check misconceptions at class level, omits < 3 groups, and leaks no student info or quotes', async () => {
     const report = (await loadSocraticReport(await seededClass(), L, 'students'))!
     expect(report.lecturerSignals).toEqual([
       {
         nodeId: NODE,
         title: 'From secant to tangent',
-        flags: [{ studentName: 'Alex', reason: 'Plugs the number in every time', misconception: 'I just plug in the number', at: expect.any(String) }],
-        misconceptions: [
-          { id: 'value-is-limit', text: 'the value at the point', students: 2 },
-          { id: 'blow-up', text: 'infinity', students: 1 },
-        ],
+        flaggedStudents: 3,
+        misconceptions: [{ id: 'value-is-limit', text: 'the value at the point', students: 3 }],
       },
     ])
+    const json = JSON.stringify(report.lecturerSignals)
+    expect(json).not.toMatch(/Alex|Sam|Kim|Zoe|alex|sam|kim|zoe|studentName|studentId|Plugs the number|I just plug in|Confuses f\(a\)|Substitutes h = 0|blow-up|average-rate-of-change|Slope is rise/)
   })
 
   it('keeps every field of the existing report and leaves the simulated class free of real flags and picks', async () => {
@@ -199,63 +209,115 @@ describe("Bart's report carries the tutor's additions", () => {
     const students = (await loadSocraticReport(store, L, 'students'))!
     const { lecturerSignals: _signals, ...rest } = students
     expect(rest.cohort).toBe('students')
-    expect(rest.topics.map((t) => t.nodeId)).toEqual(['functions-and-graphs', 'average-rate-of-change', 'secant-to-tangent']) // topics are still Bart's, untouched
+    expect(rest.topics.map((t) => t.nodeId)).toEqual(['functions-and-graphs', 'average-rate-of-change', 'secant-to-tangent']) // foundational Socratic topics are untouched
     const simulated = (await loadSocraticReport(store, L, 'simulated'))!
     expect(simulated.lecturerSignals).toBeUndefined()
     expect(JSON.stringify(simulated)).not.toContain('Plugs the number')
   })
 
-  it('withholds the misconception counts below the anonymity group, but still shows the tutor flags', async () => {
+  it('withholds both tutor flag counts and misconceptions below MIN_GROUP (3)', async () => {
     const store = await seededClass()
+    // Fewer than 3 visible students: everything is withheld (no flags, no misconceptions).
     const two = (await loadSocraticReport(store, L, 'students', new Set(['alex', 'sam'])))!
-    expect(two.lecturerSignals).toEqual([{ nodeId: NODE, title: 'From secant to tangent', flags: [expect.objectContaining({ studentName: 'Alex' })], misconceptions: null }])
-    const noFlag = (await loadSocraticReport(store, L, 'students', new Set(['sam', 'kim'])))!
-    expect(noFlag.lecturerSignals).toEqual([])
+    expect(two.lecturerSignals).toEqual([])
+    expect(JSON.stringify(two)).not.toMatch(/Alex|Sam|Plugs the number|value-is-limit/)
+
+    // 3 visible students where only 1 is flagged and no single misconception has >= 3 distinct students -> omitted.
+    const smallGroups = seeded()
+    const typed = (id: string, text: string) => ({ selected: ['x'], misconceptionIds: [id], misconceptions: [{ id, text }] })
+    await checkAnswer(smallGroups, alex, 'a1', false, typed('value-is-limit', 'the value at the point'))
+    await checkAnswer(smallGroups, alex, 'a2', false, typed('value-is-limit', 'the value at the point')) // same student twice = still 1
+    await checkAnswer(smallGroups, sam, 'a3', false, typed('value-is-limit', 'the value at the point')) // 2 distinct students < 3
+    await checkAnswer(smallGroups, kim, 'a4', false, typed('blow-up', 'infinity')) // 1 distinct student < 3
+    await storeCall(smallGroups, await ctxFor(smallGroups, alex), flagForLecturerTool, { nodeId: NODE, reason: 'Stuck once' }, 'g1')
+    await storeCall(smallGroups, await ctxFor(smallGroups, sam), flagForLecturerTool, { nodeId: NODE, reason: 'Stuck twice' }, 'g2')
+    const r = (await loadSocraticReport(smallGroups, L, 'students'))!
+    expect(r.lecturerSignals).toEqual([])
+
+    // When 3 distinct students pick a misconception but only 2 are flagged, misconceptions show while flaggedStudents stays null.
+    await checkAnswer(smallGroups, kim, 'a5', false, typed('value-is-limit', 'the value at the point'))
+    const partial = (await loadSocraticReport(smallGroups, L, 'students'))!
+    expect(partial.lecturerSignals).toEqual([
+      {
+        nodeId: NODE,
+        title: 'From secant to tangent',
+        flaggedStudents: null,
+        misconceptions: [{ id: 'value-is-limit', text: 'the value at the point', students: 3 }],
+      },
+    ])
   })
 
-  it('counts only the visible students: a foreign sandbox is absent from flags and counts', async () => {
-    const store = await seededClass(async (s) => {
-      await checkAnswer(s, zoe, 't9', false, { misconceptionIds: ['blow-up'], misconceptions: [{ id: 'blow-up', text: 'infinity' }] })
-      await storeCall(s, await ctxFor(s, zoe), flagForLecturerTool, { nodeId: 'average-rate-of-change', reason: 'Zoe is stuck' }, 'z1')
-    })
-    const mine = (await loadSocraticReport(store, L, 'students', new Set(['alex', 'sam', 'kim'])))!
-    expect(JSON.stringify(mine)).not.toMatch(/Zoe|zoe/)
-    expect(mine.lecturerSignals!.map((s) => s.nodeId)).toEqual([NODE])
-    expect(mine.lecturerSignals![0]!.misconceptions!.find((m) => m.id === 'blow-up')!.students).toBe(1)
-    const all = (await loadSocraticReport(store, L, 'students'))!
-    expect(all.lecturerSignals!.map((s) => s.nodeId)).toEqual(['average-rate-of-change', NODE])
-    expect(all.lecturerSignals!.find((s) => s.nodeId === NODE)!.misconceptions!.find((m) => m.id === 'blow-up')!.students).toBe(2)
+  it('shows flaggedStudents (>= 3) with null misconceptions when fewer than 3 students answered ask_check', async () => {
+    const store = seeded()
+    for (const u of [alex, sam, kim]) {
+      await store.saveStudentOverlay(u.id, L, { addedNodes: [], nodeStates: { [NODE]: 'struggling' } })
+      await storeCall(store, await ctxFor(store, u), flagForLecturerTool, { nodeId: NODE, reason: `reason-${u.id}` }, `fl-${u.id}`)
+    }
+    const report = (await loadSocraticReport(store, L, 'students'))!
+    expect(report.lecturerSignals).toEqual([{ nodeId: NODE, title: 'From secant to tangent', flaggedStudents: 3, misconceptions: null }])
+    expect(JSON.stringify(report.lecturerSignals)).not.toMatch(/reason-|alex|sam|kim/i)
+  })
+
+  it('counts only the visible students: a foreign sandbox cannot push a count over MIN_GROUP', async () => {
+    const store = await seededClass()
+    // Only 2 of the 3 flagged students (`alex`, `sam`) + `zoe` (not flagged on NODE, didn't pick value-is-limit) are visible.
+    const mine = (await loadSocraticReport(store, L, 'students', new Set(['alex', 'sam', 'zoe'])))!
+    expect(mine.lecturerSignals).toEqual([])
+    // With all 3 (`alex`, `sam`, `kim`) visible, the class-level signal appears.
+    const three = (await loadSocraticReport(store, L, 'students', new Set(['alex', 'sam', 'kim'])))!
+    expect(three.lecturerSignals).toEqual([
+      {
+        nodeId: NODE,
+        title: 'From secant to tangent',
+        flaggedStudents: 3,
+        misconceptions: [{ id: 'value-is-limit', text: 'the value at the point', students: 3 }],
+      },
+    ])
   })
 
   it('leaves out a student who never worked on the lecture, even with a flag stored', async () => {
-    const store = await seededClass()
-    const ctx = await ctxFor(store, zoe) // a session and a flag, but no answer and no overlay
-    await storeCall(store, ctx, flagForLecturerTool, { nodeId: 'average-rate-of-change', reason: 'Zoe is stuck' }, 'z1')
+    const store = seeded()
+    for (const u of [alex, sam]) {
+      await store.saveStudentOverlay(u.id, L, { addedNodes: [], nodeStates: { [NODE]: 'struggling' } })
+      await storeCall(store, await ctxFor(store, u), flagForLecturerTool, { nodeId: NODE, reason: 'stuck' }, `f-${u.id}`)
+    }
+    // Kim has a session and a flag, but no answer and no overlay: must not count as the 3rd student.
+    await storeCall(store, await ctxFor(store, kim), flagForLecturerTool, { nodeId: NODE, reason: 'stuck' }, 'f-kim')
     const report = (await loadSocraticReport(store, L, 'students'))!
-    expect(JSON.stringify(report)).not.toMatch(/Zoe/)
-    expect(report.lecturerSignals!.map((s) => s.nodeId)).toEqual([NODE])
+    expect(report.lecturerSignals).toEqual([])
   })
 
   it('does not count foundational-pipeline answers (ask_socratic) as ask_check misconceptions', async () => {
     const store = await seededClass()
-    const { id: sessionId } = await store.getOrCreateSession({ userId: sam.id, lectureId: L, kind: 'student', mode: 'socratic' })
-    await store.saveAnswerWithResult(
-      { sessionId, studentId: sam.id, lectureId: L, nodeId: NODE, toolUseId: 's1', mode: 'socratic', questionKind: 'ask_socratic', correct: false, confidence: 70, dontKnow: false, studentText: null, meta: { source: 'foundational', misconceptionId: 'x-only', misconceptionIds: ['x-only'], misconceptions: [{ id: 'x-only', text: 'nope' }] } },
-      { sessionId, role: 'user', mode: 'socratic', modelId: null, content: [], uiPayload: null, status: 'ok' },
-    )
+    for (const u of [alex, sam, kim]) {
+      const { id: sessionId } = await store.getOrCreateSession({ userId: u.id, lectureId: L, kind: 'student', mode: 'socratic' })
+      await store.saveAnswerWithResult(
+        { sessionId, studentId: u.id, lectureId: L, nodeId: NODE, toolUseId: `s-${u.id}`, mode: 'socratic', questionKind: 'ask_socratic', correct: false, confidence: 70, dontKnow: false, studentText: null, meta: { source: 'foundational', misconceptionId: 'x-only', misconceptionIds: ['x-only'], misconceptions: [{ id: 'x-only', text: 'nope' }] } },
+        { sessionId, role: 'user', mode: 'socratic', modelId: null, content: [], uiPayload: null, status: 'ok' },
+      )
+    }
     const report = (await loadSocraticReport(store, L, 'students'))!
     expect(JSON.stringify(report.lecturerSignals)).not.toContain('x-only')
   })
 })
 
 describe('over HTTP', () => {
-  it('the teacher gets the additions on Bart\'s route, nobody else does, and no student route shows a flag', async () => {
+  it('the teacher gets class-level signals on /socratic-report with zero per-student data, nobody else does, and no student route shows a flag', async () => {
     const store = await seededClass()
     const app = createApp({ store, runTurn: () => Promise.resolve(), ingestDocument: () => Promise.reject(new Error('no')), turnDeps: { model: createScriptedModelFn([]), modelId: 'fake', modes: MODES }, info: { model: 'fake', provider: 'fake' } })
     const get = (u: User, path: string) => app.request(path, { headers: { 'X-User-Id': u.id } })
     const res = await get(teacher, `/api/lectures/${L}/socratic-report?cohort=students`)
     expect(res.status).toBe(200)
-    expect(((await res.json()) as SocraticReport).lecturerSignals?.[0]).toMatchObject({ nodeId: NODE, flags: [{ studentName: 'Alex' }] })
+    const bodyText = await res.text()
+    expect(bodyText).not.toMatch(/Alex|Sam|Kim|Zoe|studentName|studentId|Plugs the number|I just plug in|blow-up/)
+    expect((JSON.parse(bodyText) as SocraticReport).lecturerSignals).toEqual([
+      {
+        nodeId: NODE,
+        title: 'From secant to tangent',
+        flaggedStudents: 3,
+        misconceptions: [{ id: 'value-is-limit', text: 'the value at the point', students: 3 }],
+      },
+    ])
     expect((await get(alex, `/api/lectures/${L}/socratic-report?cohort=students`)).status).toBe(403)
     expect((await get(otherTeacher, `/api/lectures/${L}/socratic-report?cohort=students`)).status).toBe(403)
     const session = await store.getOrCreateSession({ userId: 'alex', lectureId: L, kind: 'student', mode: 'socratic' })
