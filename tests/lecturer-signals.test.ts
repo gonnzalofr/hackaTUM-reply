@@ -50,9 +50,9 @@ function seeded(users: User[] = [teacher, otherTeacher, alex, sam, kim, zoe]): D
   })
 }
 
-async function ctxFor(store: DataStore, user: User, mode: ModeId = 'socratic'): Promise<TurnCtx> {
-  const session = await store.getOrCreateSession({ userId: user.id, lectureId: L, kind: 'student', mode })
-  return { store, user, session, mode, roadmap: buildEffectiveRoadmap(roadmap, null, null), signal: new AbortController().signal, now: () => new Date('2026-11-28T12:00:00Z'), scratch: new Map() }
+async function ctxFor(store: DataStore, user: User, mode: ModeId = 'socratic', lectureId = L): Promise<TurnCtx> {
+  const session = await store.getOrCreateSession({ userId: user.id, lectureId, kind: 'student', mode })
+  return { store, user, session, mode, roadmap: buildEffectiveRoadmap({ ...roadmap, lectureId }, null, null), signal: new AbortController().signal, now: () => new Date('2026-11-28T12:00:00Z'), scratch: new Map() }
 }
 
 /** What the loop stores for a tool call the model made and the tool answered. */
@@ -66,10 +66,10 @@ async function storeCall(store: DataStore, ctx: TurnCtx, tool: ToolDef, input: u
 }
 
 /** An `ask_check` answer row as the tool stores it. */
-async function checkAnswer(store: DataStore, who: User, toolUseId: string, correct: boolean, meta: Record<string, unknown> = {}, nodeId = NODE) {
-  const { id: sessionId } = await store.getOrCreateSession({ userId: who.id, lectureId: L, kind: 'student', mode: 'visual' })
+async function checkAnswer(store: DataStore, who: User, toolUseId: string, correct: boolean, meta: Record<string, unknown> = {}, nodeId = NODE, lectureId = L) {
+  const { id: sessionId } = await store.getOrCreateSession({ userId: who.id, lectureId, kind: 'student', mode: 'visual' })
   await store.saveAnswerWithResult(
-    { sessionId, studentId: who.id, lectureId: L, nodeId, toolUseId, mode: 'visual', questionKind: 'ask_check', correct, confidence: 70, dontKnow: false, studentText: null, meta },
+    { sessionId, studentId: who.id, lectureId, nodeId, toolUseId, mode: 'visual', questionKind: 'ask_check', correct, confidence: 70, dontKnow: false, studentText: null, meta },
     { sessionId, role: 'user', mode: 'visual', modelId: null, content: [], uiPayload: null, status: 'ok' },
   )
 }
@@ -326,5 +326,42 @@ describe('over HTTP', () => {
       expect(text, url).not.toContain('Plugs the number in every time')
       expect(text, url).not.toContain('value-is-limit')
     }
+  })
+})
+
+// Lecture 2 of the demo (and every course of the seed-courses branch) has no foundational questions: the report used to
+// 404, so the tutor's flags for it never reached the teacher.
+describe('a lecture without foundational questions', () => {
+  const L2 = 'lec-no-questions'
+  const classOf = async (students: User[]) => {
+    const store = createMemoryStore({
+      users: [teacher, ...students],
+      courses: [{ id: 'c1', teacherId: teacher.id, title: 'Pre-Calculus', subjectType: 'pre-calculus', createdAt: '2026-11-01T00:00:00Z' }],
+      lectures: [{ id: L2, courseId: 'c1', title: 'Derivatives', scheduledAt: null, orderIndex: 2, meta: {} }],
+      roadmaps: [{ ...roadmap, lectureId: L2 }],
+    })
+    for (const [i, s] of students.entries()) {
+      await checkAnswer(store, s, `n${i}`, true, {}, NODE, L2)
+      await storeCall(store, await ctxFor(store, s, 'socratic', L2), flagForLecturerTool, { nodeId: NODE, reason: 'lost' }, `nf${i}`)
+    }
+    const app = createApp({ store, runTurn: () => Promise.resolve(), ingestDocument: () => Promise.reject(new Error('no')), turnDeps: { model: createScriptedModelFn([]), modelId: 'fake', modes: MODES }, info: { model: 'fake', provider: 'fake' } })
+    return (suffix = '') => app.request(`/api/lectures/${L2}/socratic-report${suffix}`, { headers: { 'X-User-Id': teacher.id } })
+  }
+
+  it('returns 200 with empty Socratic sections and the class-level lecturer signals', async () => {
+    const get = await classOf([alex, sam, kim])
+    const res = await get()
+    expect(res.status).toBe(200)
+    const report = (await res.json()) as SocraticReport
+    expect(report).toMatchObject({ lectureId: L2, cohort: 'students', demoClassAvailable: false, simulatedStudents: 0, topics: [], questions: [], hardest: [] })
+    expect(report.participation.foundationalQuestions).toBe(0)
+    expect(report.lecturerSignals).toEqual([{ nodeId: NODE, title: 'From secant to tangent', flaggedStudents: 3, misconceptions: [] }])
+    expect(JSON.stringify(report)).not.toMatch(/alex|sam|kim|studentId/i)
+    expect((await get('?cohort=simulated')).status).toBe(200) // no simulated class here: the real cohort is returned
+  })
+
+  it('still withholds a group under MIN_GROUP', async () => {
+    const report = (await (await (await classOf([alex, sam]))()).json()) as SocraticReport
+    expect(report.lecturerSignals).toEqual([])
   })
 })

@@ -3,7 +3,7 @@ import type { AnswerRow } from '../server/db/ports'
 import { simulatedClassAnswers, SIMULATED_STUDENTS } from '../server/socratic/examples/demo-class'
 import { precalcDemoLessons } from '../server/socratic/examples/precalc-demo'
 import { buildSocraticReport, MIN_GROUP } from '../server/socratic/report'
-import { clearSuggestionCache, questionSuggestion, setSuggestionWriter, templateSuggestion, type SuggestionInput } from '../server/socratic/suggestion'
+import { clearSuggestionCache, questionSuggestion, setSuggestionWriter, SUGGESTION_CACHE_MAX, suggestionCacheSize, templateSuggestion, type SuggestionInput } from '../server/socratic/suggestion'
 
 const fg = precalcDemoLessons[0] // functions-and-graphs: fg-1 (C correct), fg-2 (B correct), fg-3 (C correct)
 const [fg1, fg2, fg3] = fg.pool
@@ -196,6 +196,25 @@ describe('the adaptation suggestion', () => {
       throw new Error('unused')
     })
     expect(calls).toBe(1)
+  })
+
+  it('keeps at most SUGGESTION_CACHE_MAX suggestions and evicts the oldest first', async () => {
+    let calls = 0
+    setSuggestionWriter(async () => {
+      calls++
+      return { reviseConcepts: ['a'], adaptLesson: 'Start with a counterexample.', slideHint: null }
+    })
+    const unused = async () => {
+      throw new Error('unused')
+    }
+    const withCount = (answered: number): SuggestionInput => ({ ...input, stats: { ...stats, answered } })
+    for (let i = 0; i < SUGGESTION_CACHE_MAX + 5; i++) await questionSuggestion('L', withCount(i), unused)
+    expect(suggestionCacheSize()).toBe(SUGGESTION_CACHE_MAX)
+    expect(calls).toBe(SUGGESTION_CACHE_MAX + 5)
+    await questionSuggestion('L', withCount(SUGGESTION_CACHE_MAX + 4), unused) // the newest is still cached
+    expect(calls).toBe(SUGGESTION_CACHE_MAX + 5)
+    await questionSuggestion('L', withCount(0), unused) // the oldest was evicted
+    expect(calls).toBe(SUGGESTION_CACHE_MAX + 6)
   })
 
   it('the template handles a question with no dominant misconception', () => {

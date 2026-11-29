@@ -9,9 +9,12 @@ import type { LectureReadiness, ReadinessNode } from '@shared/readiness'
 import { BarChart, BarList, ChartFooter, RadialChart, STATE_ORDER, StatTile, StateDistributionBar, type StateCounts } from '@/components/data'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
+import { Segmented } from '@/components/ui/segmented'
 import { Tag } from '@/components/ui/chip'
+import type { ReadinessCohort } from '@shared/readiness'
 import { getLectureReadiness } from '@/lib/api'
 import { useAsync } from '@/lib/use-async'
+import { useState } from 'react'
 
 function formatSchedule(iso: string | null): string | null {
   if (!iso) return null
@@ -41,10 +44,12 @@ export interface ReadinessViewProps {
   readiness?: LectureReadiness | null
   loading?: boolean
   error?: string | null
+  /** Called with the cohort the teacher picks; the switch shows only when the lecture has a simulated class. */
+  onCohortChange?: (cohort: ReadinessCohort) => void
 }
 
 /** Pure presentational class-level readiness dashboard (renders loading, error, suppressed, and aggregate states). */
-export function ReadinessView({ readiness, loading, error }: ReadinessViewProps) {
+export function ReadinessView({ readiness, loading, error, onCohortChange }: ReadinessViewProps) {
   if (loading) {
     return (
       <section aria-label="Class readiness" className="space-y-4">
@@ -116,8 +121,35 @@ export function ReadinessView({ readiness, loading, error }: ReadinessViewProps)
             </Badge>
           )}
           <Badge variant="secondary">Roadmap v{readiness.roadmapVersion}</Badge>
+          {readiness.simulatedAvailable && onCohortChange && (
+            <Segmented
+              aria-label="Whose progress to show"
+              layoutId={`readiness-cohort-${readiness.lectureId}`}
+              size="xs"
+              value={readiness.cohort}
+              onValueChange={(next) => onCohortChange(next as ReadinessCohort)}
+              items={[
+                { value: 'simulated', label: 'Demo class (simulated)' },
+                { value: 'students', label: 'Your students' },
+              ]}
+            />
+          )}
         </div>
       </div>
+
+      {readiness.cohort === 'simulated' && (
+        <div
+          role="note"
+          className="flex flex-wrap items-center gap-2 rounded-lg bg-warning/8 px-3 py-2 text-xs text-warning-foreground surface-ring dark:bg-warning/16"
+        >
+          <Badge variant="warning" size="sm">
+            Simulated
+          </Badge>
+          <span>
+            {readiness.summary.students ?? readiness.simulatedStudents} of {readiness.simulatedStudents} simulated students have started, not real data. Your students' progress is shown separately.
+          </span>
+        </div>
+      )}
 
       {readiness.hidden && (
         <Card className="flex-row items-start gap-3 p-4" role="status">
@@ -265,6 +297,7 @@ export function ReadinessView({ readiness, loading, error }: ReadinessViewProps)
 }
 
 export function ReadinessPanel({ lectureId }: { lectureId: string }) {
-  const { data, error, loading } = useAsync((signal) => getLectureReadiness(lectureId, signal), lectureId)
-  return <ReadinessView readiness={data} loading={loading} error={error} />
+  const [cohort, setCohort] = useState<ReadinessCohort | null>(null) // null = the server's default
+  const { data, error, loading } = useAsync((signal) => getLectureReadiness(lectureId, cohort, signal), `${lectureId}:${cohort ?? ''}`)
+  return <ReadinessView readiness={data} loading={loading} error={error} onCohortChange={setCohort} />
 }

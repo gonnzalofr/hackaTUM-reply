@@ -13,6 +13,7 @@ import { createSeededMemoryStore, DEMO_NODES, DEMO_EDGES, SEED_IDS } from '../se
 import { bedrockModelFn, createSemaphore, ModelQueueFullError, type StreamingClient } from '../server/llm/client'
 import { AskSocraticAnswerSchema, TurnInputSchema } from '../shared/core'
 import type { LectureReadiness } from '../shared/readiness'
+import { clearSuggestionCache, setSuggestionWriter } from '../server/socratic/suggestion'
 
 const SECRET = 's'.repeat(32)
 const BIG = { visitorTurnsPerMin: 1000, visitorTurnsPerDay: 1000, sessionTurns: 1000, ipTurnsPerMin: 1000, ipTurnsPerDay: 1000, enterFailuresPer15Min: 1000, sandboxesPerHour: 1000 }
@@ -225,7 +226,7 @@ describe('sandbox isolation', () => {
     // If readiness leaked across sandboxes, 6 active students (>= 3) would expose counts. Because each visitor is
     // scoped to their own 2 students, every visitor receives a withheld class-level response with no `students` key.
     for (const v of [a, b, p]) {
-      const res = await v.req(SEED_IDS.teacher, 'GET', `/api/lectures/${SEED_IDS.lecture}/readiness`)
+      const res = await v.req(SEED_IDS.teacher, 'GET', `/api/lectures/${SEED_IDS.lecture}/readiness?cohort=students`)
       expect(res.status).toBe(200)
       const body = (await res.json()) as LectureReadiness
       expect(body.hidden).toBe(true)
@@ -323,6 +324,76 @@ describe('teacher read-only', () => {
     })
     expect(put.status).toBe(403)
     expect(((await put.json()) as { error: string }).error).toBe('demo_read_only')
+  })
+
+  describe('the Socratic report suggestion (one live model call)', () => {
+    const url = `/api/lectures/${SEED_IDS.lecture}/socratic-report/questions/fg-1/suggestion`
+    const stub = () => {
+      setSuggestionWriter(async () => ({ reviseConcepts: ['a'], adaptLesson: 'Start with a counterexample.', slideHint: null }))
+      clearSuggestionCache()
+    }
+    const done = () => {
+      setSuggestionWriter(null)
+      clearSuggestionCache()
+    }
+
+    it('is open to the demo tier on the simulated report, and answers 429 once the visitor burst limit is used', async () => {
+      stub()
+      try {
+        const { visit, logs } = await setup({ limits: { visitorTurnsPerMin: 2 } })
+        const v = await visit()
+        expect((await v.req(SEED_IDS.teacher, 'POST', url)).status).toBe(200)
+        expect((await v.req(SEED_IDS.teacher, 'POST', url)).status).toBe(200)
+        const third = await v.req(SEED_IDS.teacher, 'POST', url)
+        expect(third.status).toBe(429)
+        expect(third.headers.get('retry-after')).toBeTruthy()
+        expect(logs.some((l) => l.event === 'rate_limited' && l.scope === 'visitor_min')).toBe(true)
+      } finally {
+        done()
+      }
+    })
+
+    it('is limited per IP, and one visitor using up their allowance does not touch another', async () => {
+      stub()
+      try {
+        const { visit } = await setup({ limits: { ipTurnsPerMin: 2 } })
+        const a = await visit('demo-code', '5.5.5.5')
+        const b = await visit('demo-code', '5.5.5.5')
+        const other = await visit('demo-code', '6.6.6.6')
+        expect((await a.req(SEED_IDS.teacher, 'POST', url)).status).toBe(200)
+        expect((await b.req(SEED_IDS.teacher, 'POST', url)).status).toBe(200)
+        expect((await a.req(SEED_IDS.teacher, 'POST', url)).status).toBe(429)
+        expect((await other.req(SEED_IDS.teacher, 'POST', url)).status).toBe(200)
+      } finally {
+        done()
+      }
+    })
+
+    it("does not count a student's call (the route answers 403) against the allowance", async () => {
+      stub()
+      try {
+        const { visit } = await setup({ limits: { visitorTurnsPerMin: 1 } })
+        const v = await visit()
+        for (let i = 0; i < 3; i++) expect((await v.req(v.alex, 'POST', url)).status).toBe(403)
+        expect((await v.req(SEED_IDS.teacher, 'POST', url)).status).toBe(200)
+      } finally {
+        done()
+      }
+    })
+
+    it('is refused with 503 while the model queue is full, except for the presenter', async () => {
+      stub()
+      try {
+        const { visit } = await setup({ modelQueueFull: () => true })
+        const v = await visit()
+        const res = await v.req(SEED_IDS.teacher, 'POST', url)
+        expect(res.status).toBe(503)
+        expect(res.headers.get('retry-after')).toBeTruthy()
+        expect((await (await visit('presenter-code')).req(SEED_IDS.teacher, 'POST', url)).status).toBe(200)
+      } finally {
+        done()
+      }
+    })
   })
 
   it('counts a presenter upload against the visitor burst limit, so exam extraction cannot be spammed', async () => {
@@ -600,12 +671,12 @@ describe('review fixes: readiness, teacher sessions, limits', () => {
         { sessionId: sid, role: 'user', mode: 'visual', modelId: null, content: [{ type: 'text', text: 'x' }], uiPayload: null, status: 'ok' },
       )
     }
-    const readNode = async (v: typeof a) => ((await (await v.req(SEED_IDS.teacher, 'GET', `/api/lectures/${SEED_IDS.lecture}/readiness`)).json()) as LectureReadiness).nodes.find((n) => n.nodeId === nodeId)!
+    const readNode = async (v: typeof a) => ((await (await v.req(SEED_IDS.teacher, 'GET', `/api/lectures/${SEED_IDS.lecture}/readiness?cohort=students`)).json()) as LectureReadiness).nodes.find((n) => n.nodeId === nodeId)!
     expect(await readNode(b)).toMatchObject({ hidden: true, counts: null, answered: null, correct: null })
     expect(await readNode(a)).toMatchObject({ hidden: true, counts: null, answered: null, correct: null })
     // With the demo gate off on the same store, all 4 distinct students are visible (>= MIN_GROUP) so counts appear.
     const open = await setup({ gate: false, store })
-    const openRes = await open.app.request(`/api/lectures/${SEED_IDS.lecture}/readiness`, { headers: { 'X-User-Id': SEED_IDS.teacher } })
+    const openRes = await open.app.request(`/api/lectures/${SEED_IDS.lecture}/readiness?cohort=students`, { headers: { 'X-User-Id': SEED_IDS.teacher } })
     const openNode = ((await openRes.json()) as LectureReadiness).nodes.find((n) => n.nodeId === nodeId)!
     expect(openNode).toMatchObject({ hidden: false, answered: 4, correct: 4 })
   })
