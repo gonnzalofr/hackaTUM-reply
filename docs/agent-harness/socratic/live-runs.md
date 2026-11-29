@@ -22,7 +22,7 @@ Live Bedrock runs of the Socratic mode (PR #40). Simulated students, labelled as
 
 ## Fixes
 1. **Judge vetoes in the mode:** only "does not help understanding" rejects. Difficulty and targeting stay checked by code (declared difficulty ±1, target misconception among the wrong options); the judge's versions are still returned for logs (`MODE_FOLLOWUP_CONFIG` in `tools.ts`; `judgeVetoes` in `server/socratic/followup.ts`, default unchanged).
-2. **`ask_check` on nodes with foundational questions:** the prompt now says to use `ask_socratic` only there. Enforcing it in code (refusing `ask_check` on such nodes) breaks `tests/review-fixes.test.ts`, which uses `ask_check` in the Socratic mode on a seeded node; that is the core owner's test, so code enforcement waits for them if the model slips again.
+2. **`ask_check` on nodes with foundational questions:** the prompt now says to use `ask_socratic` only there. Code enforcement came later: `ask_check` on such a node is refused (`server/agent/modes/socratic/tools.ts`).
 3. **Prompt:** start right away with no mode menu; one or two short sentences before every `ask_socratic` call; never the question or its options in the text. `<socratic_node>` names the exact first call when the session starts.
 
 ## Struggling student, after the fixes (9 turns)
@@ -46,5 +46,5 @@ Scripted to answer the first foundational question and **every** follow-up wrong
 - A regenerated follow-up still costs ~8–14 s; most turns take 1–3 s.
 - After a rejected follow-up the model sometimes repeats its lead-in sentence ("…Let me try that again…").
 - The "no learner-facing text" bounce still happens about once per session.
-- `pnpm mode:repl` crashes when its input is piped and ends (`ERR_USE_AFTER_CLOSE` in `scripts/mode-repl.ts`), for the architecture owner.
+- `pnpm mode:repl` crashed when its input was piped and ended (`ERR_USE_AFTER_CLOSE` in `scripts/mode-repl.ts`); fixed: it now ends at end of input.
 - Not yet run: real students, the limits and secant-to-tangent nodes with a struggling student, "explain your thinking" text.

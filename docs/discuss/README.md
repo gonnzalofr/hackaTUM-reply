@@ -7,7 +7,7 @@ New sessions go here as `YYYY-MM-DD-<topic>.md`; the research they ask for goes 
 ## Sessions
 | File | What it is |
 |---|---|
-| [`2026-11-27-problem-definition.md`](2026-11-27-problem-definition.md) | Friday night session between the collaborator and Claude: the direction (technical fields, LearnHarness as base), the collaborator's positions, the 14 problems and 4 guardrails, the verified evidence with DOIs, the ideas on the table and the agenda for Saturday. Copied from `handoff.md` |
+| [`2026-11-27-problem-definition.md`](2026-11-27-problem-definition.md) | Friday night session between the collaborator and Claude: the direction (technical fields, the reference tutor as base), the collaborator's positions, the 14 problems and 4 guardrails, the verified evidence with DOIs, the ideas on the table and the agenda for Saturday. Copied from `handoff.md` |
 | [`2026-11-28-direction.md`](2026-11-28-direction.md) | Saturday tracker, 09:00 to 17:00: settled items S1 to S55 with times (superseded ones stay marked), open questions, the 14:55 pivot to a teacher-led product, the meeting notes, summaries of the research as it came back, and the 17:00 status including the Bedrock probe. Copied from `decisions-and-questions.md`, with the IAM user name and a contact address replaced by placeholders |
 
 ## Research (`research/`)
@@ -15,8 +15,6 @@ Copies of the files the sessions produced, with the collaborator's name replaced
 
 | File | What it is |
 |---|---|
-| [`learnharness-map.md`](research/learnharness-map.md) | map of LearnHarness: features, code, prompts, data model |
-| [`research-learnharness-agent.md`](research/research-learnharness-agent.md) | LearnHarness as one stateless loop; blueprint for our single-agent port |
 | [`research-agent-harness.md`](research/research-agent-harness.md) | how to run the tutor agent on Bedrock: loop, tools, guards, options rejected, cost estimate |
 | [`research-visuals.md`](research/research-visuals.md) | visual stack (React, Mafs, KaTeX, JSON scene spec), failure data for AI-generated Manim, component build order |
 | [`research-knowledge-graph.md`](research/research-knowledge-graph.md) | how to store and show concept notes: storage options, dedup, renderers |

@@ -13,24 +13,23 @@ These load into every agent session automatically; follow them:
 
 Brief: https://studentclash.reply.com/challenges/AI_on_Campus_DE.html. Reply's decks are in `docs/reply/` (reference only, never edit). Rubric and taglines: [`docs/marketing/problem-pain/README.md`](docs/marketing/problem-pain/README.md).
 
-## Current state (Phase 0 skeleton)
-- **The app is the Phase 0 skeleton** (data, agent core, API, screens and the four modes); the Teach Kai prototype is gone (git history keeps it). Build inside your item's folders ([`docs/roles.md`](docs/roles.md)); mode owners work in `server/agent/modes/<mode>/`, `shared/modes/<mode>.ts` and their UI card, and never edit `server/agent/core/` or the frozen contracts (`shared/core.ts`, `shared/roadmap.ts`, `server/agent/core/contracts.ts`, `server/db/{schema,ports}.ts`): ask the core owner on an issue.
-- **Model: Claude Haiku 5.5** (`eu.anthropic.claude-haiku-5-5`) through the `AnthropicBedrock` client on `bedrock-runtime`, `eu-west-1` (`LLM_PROVIDER=bedrock`, `LLM_MODEL`). It is the only Claude model Reply's account allows; the Mantle endpoint is denied ([probe](docs/phases/phase-0-foundation/README.md#aws-access-and-models-probe-saturday-1700)). Thinking blocks are bound to the conversation prefix: the core strips them from replayed history (on a mode switch and whenever a tail note is sent).
-- **Prototypes kept:** the visual studio (`visuals/`, `public/visuals/`, `src/visuals/`, `tests/visuals.test.ts`, [cookbook](docs/agent-harness/visual/cookbook.md); its manifest is the scene catalog of the visual mode) and the Socratic follow-up pipeline (#27, `server/socratic/`, `tests/socratic-*.test.ts`, model via `LLM_MODEL` like every other call; proposed, to be absorbed into the Socratic mode by its owner).
-- **Known open seams** (listed in the skeleton PR): practice's mode-switch dismissal shape and the duplicated `NEXT_PROBLEM_TEXT`.
+## Current state
+- **The app** has the agent loop, five modes (`teacher-roadmap`, `diagnose`, `visual`, `socratic`, `practice`), the design system, the demo gate and the teacher and student screens; the Teach Kai prototype is gone (git history keeps it). Build inside your item's folders ([`docs/roles.md`](docs/roles.md)); mode owners work in `server/agent/modes/<mode>/`, `shared/modes/<mode>.ts` and their UI card, and never edit `server/agent/core/` or the frozen contracts (the files listed for the collaborator in "Ask before touching"): ask the core owner on an issue.
+- **Model: Claude Haiku 5.5** (`eu.anthropic.claude-haiku-5-5`) through the `AnthropicBedrock` client on `bedrock-runtime`, `eu-west-1` (`LLM_PROVIDER=bedrock`, `LLM_MODEL`). It is the only Claude model Reply's account allows; the Mantle endpoint is denied ([probe](docs/phases/phase-0-foundation/README.md#aws-access-and-models-probe-saturday-1700)). Thinking blocks are bound to the conversation prefix: the transcript is append-only and the tutor's reasoning is replayed; only a mode switch drops earlier reasoning ([core loop](docs/agent-harness/core-loop/README.md)).
+- **Prototypes that became parts:** the visual studio (`visuals/`, `public/visuals/`, `src/visuals/`, `tests/visuals.test.ts`, [cookbook](docs/agent-harness/visual/cookbook.md); its manifest is the scene catalog of the visual mode; the tutor's card shows labs only, the Manim clips stay in the Visual Hub) and the Socratic follow-up pipeline (`server/socratic/`, `tests/socratic-*.test.ts`, model via `LLM_MODEL` like every other call), called from `server/agent/modes/socratic/`.
 
 ## What Vitruvian is
 Vitruvian is a web app for universities, used by individual teachers: the teacher uploads a lecture's material and agrees a short roadmap with an AI, and every student works through that roadmap before the lecture (visual explanations, Socratic questions) and practises on past exams afterwards. The goal is that all students arrive at the lecture prepared and understanding the ideas intuitively. One cloud agent, steered by a per-session mode, does the tutoring; the demo course is a pre-calculus introduction.
 
 ## Stack and commands
-- **Stack:** Vite + React 19 + TypeScript + Tailwind v4 + coss (UI: Base UI primitives via the shadcn CLI; skills `coss` and `vitruvian-design`) · Hono on Node (API and SSE, `server/`) · Zod · Postgres 16 + Drizzle · Mafs + KaTeX + mathjs (visuals) · Vitest · oxlint
+- **Stack:** Vite + React 19 + TypeScript + Tailwind v4 + coss (UI: Base UI primitives via the shadcn CLI; skills `coss` and `vitruvian-design`) · Hono on Node (API and SSE, `server/`) · Zod · Postgres 16 + Drizzle · KaTeX + temml + Pele (diagrams; the visuals are the manifest catalog and the labs in `src/visuals/`) · Vitest · oxlint
 - **AI:** Claude on Amazon Bedrock (`@anthropic-ai/bedrock-sdk`), our own tool loop in `server/agent/`. Client and model: `AnthropicBedrock`, Haiku 5.5 (see Current state); model id in env `LLM_MODEL`.
 - **Package manager:** pnpm 12 (pinned in `packageManager`), Node ≥ 22
 - **Dev:** `pnpm dev` (Vite :5173, API :8797, `/api` proxied). Without `DATABASE_URL` the API uses a seeded in-memory store (demo users, the pre-calculus lecture). With Postgres: `docker compose up -d db`, set `DATABASE_URL`, `pnpm db:push && pnpm db:seed`.
 - **Verify all (before every PR):** `pnpm check` = lint + typecheck + test + build (same as CI)
 - **Prod:** `pnpm build && pnpm start` (one Node process serves `dist/` and `/api`; respects `PORT`)
 - **Optional Visuals toolchain (Python/Docker):** pre-rendered Manim Community assets live in `public/visuals/` (`./visuals/render.sh` rebuilds them via pinned Docker digest; `visuals/render_template.py` is a standalone prototype CLI not yet wired to `server/`). Not required for `pnpm dev` or `pnpm check`. Usage: [`docs/agent-harness/visual/cookbook.md`](docs/agent-harness/visual/cookbook.md).
-- **Agent tools:** `pnpm mode:repl <mode>` (talk to one mode live), `pnpm test:live` (live Bedrock smoke test; needs AWS keys in `.env`), `pnpm db:push`, `pnpm db:seed`
+- **Agent tools:** `pnpm mode:repl <mode>` (talk to one mode live), `pnpm test:live` (live Bedrock smoke test; needs AWS keys in `.env`), `pnpm persona:run [outDir]` (scripted students through the four student modes, live Bedrock), `pnpm db:push`, `pnpm db:seed`
 
 ## Hard rules
 - **Every UI change uses the project's two design skills and nothing else.** Before building or restyling any page, card, chart or component, load `vitruvian-design` (the look: Linear's identity, the theme in `src/index.css`) and `coss` (the components in `src/components/ui/`; charts in `src/components/data/`). Do not use any other design, frontend or UI skill or plugin, any other component or chart library, or hand-picked colours (hex, `slate-*`, `white`): only the theme's classes. Check the result against `/debug/gallery` in dark and light.
@@ -48,7 +47,7 @@ Vitruvian is a web app for universities, used by individual teachers: the teache
 | Path | Ask |
 |---|---|
 | `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` (new dependency) | the collaborator |
-| `server/agent/core/`, `server/agent/modes/index.ts`, `shared/core.ts`, `shared/roadmap.ts`, `server/db/schema.ts` | the collaborator |
+| `server/agent/core/` (including `contracts.ts`), `server/agent/modes/index.ts`, `shared/core.ts`, `shared/roadmap.ts`, `server/db/schema.ts`, `server/db/ports.ts` | the collaborator |
 | `src/features/session/` (tool-card registry), `.env.example`, `docs/decisions.md` | the collaborator |
 | `vite.config.ts`, `vitest.config.ts`, `tsconfig*.json`, `.oxlintrc.json`, `index.html`, `src/main.tsx` | the collaborator |
 | `.github/**` (workflows, PR template), `scripts/import-collab.sh`, `scripts/mirror-issues.sh`, branch protection and rulesets | Gonzalo |

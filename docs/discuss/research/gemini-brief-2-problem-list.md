@@ -7,7 +7,7 @@ Same topic as your essay. Read-only, no files written. Time cap 15 minutes. Put 
 - He agrees with your critiques of: "feels obviously true" as the finish line, the tree as the knowledge structure, the passive second brain, passive 3Blue1Brown-style video, and front-loaded interrogation. He agrees with your mode critique (user-facing modes vs tutor moves) and with "one concept has no single state".
 - His own framing of learning: a big step is segmenting knowledge into the individual elements needed to reach full understanding of the goal; between concepts you can go deeper and raise the **resolution** of your understanding as you go. The student chooses the resolution level (bigger or smaller pieces), and the AI breaks the content up accordingly.
 - The AI starts by calibrating what the student actually knows in the field.
-- Answer feedback: adopt LearnHarness's simple way (reveal the answer after a multiple-choice question; for open answers, say what was misunderstood and maybe ask reflective questions). Building something more sophisticated may be too much; to be studied.
+- Answer feedback: adopt the reference tutor's simple way (reveal the answer after a multiple-choice question; for open answers, say what was misunderstood and maybe ask reflective questions). Building something more sophisticated may be too much; to be studied.
 - Modes to study: "learn with explanations / lecture" and "Socratic", and the student can switch between them at any time.
 - He agrees with most problems in the list but wants similar ones folded together into a curated list. Which problems are central comes later.
 

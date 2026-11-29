@@ -8,6 +8,16 @@ Append-only, newest first. One line of what, one line of why. A new decision goe
 ## 2026-11-29 02:05
 - **The photo of handwritten work is attached in the chat composer, like any AI chat, in any mode; it shows as an attached image in the student's message; no separate photo area and no confirm step.** Why: the owner's call: it should feel like any AI chat. Supersedes the "this is what I read" confirm step of the photo flow and the Practice-only gate on `POST /sessions/:id/transcribe` ([`agent-harness/practice/`](agent-harness/practice/README.md), section 10).
 
+## 2026-11-29 00:52
+- **The tutor's visual card shows the interactive lab only, never a video** (Gonzalo's #58); the pre-rendered Manim clips stay in the Visual Hub (`src/visuals/VisualHub.tsx`, a "Manim clip" view for the pitch), not in the tutor. Confirms the design discussion's 20:58 "no videos" for the tutor and replaces the owner's 00:31 "keep clips and labs"; the 16:55 "no Manim" cut no longer holds for the hub. Why: what #58 built, accepted by the owner at 00:52; no rework before the demo.
+
+## 2026-11-29 00:33
+- **The student app shows two modes, Prepare and Practice (the owner's call, about 21:00): the UI groups the stored modes as Prepare = the check-in (`diagnose`), Visual and Socratic, and Practice** (`MODE_GROUPS` in `shared/core.ts`; presentation only, the stored mode stays one of the five ids). Why: the product has two jobs, the pre-lecture preparation and the practice towards the exam. Refines the 13:05 "three modes" line.
+- **Visuals are the manifest catalog (`public/visuals/manifest.json`) and the labs in `src/visuals/`; no Mafs, no SceneSpec; diagrams are Pele (Mermaid syntax).** Why: what was built (#46).
+- **The Socratic logic lives in `server/socratic/` and is called from `server/agent/modes/socratic/`** (Bart's 18:30 proposal, implemented by #40 and the agent-loop PR). Closes the open item of the 18:30 entry.
+- **No prose leak check: answer keys never reach the browser and the prompts forbid saying them** (restates the 21:00 entry for the docs that still described a guard).
+- **One-time redaction of this append-only log:** the name of the reference tutor was removed from older entries and from the history in `discuss/` (the owner's rule: it was inspiration only and is never named); meanings are unchanged; two research files that mapped its source code were deleted.
+
 ## 2026-11-29 00:11 (design session, the collaborator)
 - **The roadmap graph is a persistent column beside the conversation, with a control to hide and show it (remembered per browser); the A/B toggle is gone.** Why: the student should always see where they are in the lecture; below the `md` breakpoint the same map opens from the top bar as a popover.
 - **The roadmap looks academic, like the diagrams: labels in Computer Modern (`--pele-font`), measured in that font so boxes fit, square unfilled boxes, ink lines.** Why: one visual language with the diagrams; structure, states and the halo are unchanged.
@@ -37,7 +47,7 @@ Append-only, newest first. One line of what, one line of why. A new decision goe
 - **Status text uses `text-*-foreground`, raw accents are for icons and fills; the danger Button is solid `--destructive` with white text.** Why: raw accents on light surfaces fell to 3.1 to 4.4:1; `scripts/contrast.mjs` now checks status text on cards, the pills and the danger Button in both themes.
 
 ## 2026-11-28 21:00 (agent-loop session: how the tutor behaves)
-- **Thinking stays on and every call runs at effort `high`, in every mode.** Why: quality first; the latency difference is judged small. Replaces "`effort: low` for interactive turns".
+- **Thinking stays on and every tutor call runs at effort `high`, in every mode** (the Socratic side calls in `server/socratic/llm.ts` run at `low` or `medium`). Why: quality first; the latency difference is judged small. Replaces "`effort: low` for interactive turns".
 - **The transcript the model sees is append-only: each turn's notes are stored where first sent, and the tutor's reasoning is replayed.** Why: Bedrock rejects replayed reasoning when anything before it changed, which had forced the skeleton to throw all reasoning away.
 - **Cap of 6 model calls per turn, with a Continue button when it is hit.** Why: room for a visual turn plus repairs; a confused turn cannot run on.
 - **Whole-transcript replay, no compaction; a code-built recap after more than 2 hours away; the student's concept notes from earlier lectures in context, with `read_concept_note`.** Why: sessions are short; the tutor should remember the student across days and lectures. Price is not a concern for the MVP.
@@ -50,7 +60,7 @@ Append-only, newest first. One line of what, one line of why. A new decision goe
 
 ## 2026-11-28 20:58 (design session, the collaborator)
 - **Transitions are simple and Linear's** (collapsing the sidebar, the mode switch sliding, state icons filling, remedial concepts fading in, graded cards changing in place; routes instant with a short fade). Why: the collaborator's call; nothing elaborate for the demo.
-- **Visuals are interactive animations only, no videos**; the visual stage is dark in both themes; the hub and cards use the app's frame, type and controls. Why: the visuals are for mathematical intuition the student plays with; pre-rendered clips add nothing there. Affects the visual item (Gonzalo): the Manim clips in `public/visuals/` are not used in the app.
+- **Visuals are interactive animations only, no videos** (confirmed for the tutor's card 2026-11-29 00:52; the clips stay in the Visual Hub); the visual stage is dark in both themes; the hub and cards use the app's frame, type and controls. Why: the visuals are for mathematical intuition the student plays with; pre-rendered clips add nothing there. Affects the visual item (Gonzalo): the Manim clips in `public/visuals/` are not used in the app.
 
 ## 2026-11-28 20:55 (design session, the collaborator)
 - **The design PR moves onto coss** (Base UI primitives, coss toasts), as the 19:45 entry and the `vitruvian-design` skill say; the Radix-based primitives of the first design pass are replaced. **This session's decisions stand over the skill's older rules**: several accents each with one job (19:20), "introduced" yellow and indigo used sparingly (20:15), Pele diagrams in a LaTeX style, the confidence slider and the roadmap graph (20:30, 20:40). The skill is updated to match. Why: the collaborator's call; one design system for every agent that loads the skill.
@@ -87,16 +97,16 @@ Append-only, newest first. One line of what, one line of why. A new decision goe
 
 ## 2026-11-28 18:30 (Bart, Socratic owner): Socratic approach decided
 - **Socratic runs after the visuals and the introduction, and it is where the gaps are found.** Why: the Socratic questions are what identify the gaps; running Socratic to fill gaps found elsewhere reverses the order. Replaces "visual introduces, Socratic fills the gaps" (S37, 15:30) and "Socratic is not for shaky concepts" (S5, morning).
-- **Multiple choice built on the professor's foundational questions, not LearnHarness free-text.** Why: the lesson must follow the professor's lesson plan; this is a teacher-driven lesson-preparation tool. Every wrong option maps to a professor-approved misconception, which also gives the professor a class-level wrong-answer report. Adopts the design proposed in #27 (17:58 entry). For this mode it departs from "copy its tutoring prompts verbatim" (S11, morning) and from the meeting-note line "Socratic is almost done by replication of LearnHarness" (quoted in the earlier Socratic spec, not in this log). The single-agent design (S45) still holds: how the multiple-choice logic runs inside that loop is open, see below.
+- **Multiple choice built on the professor's foundational questions, not the reference tutor's free-text.** Why: the lesson must follow the professor's lesson plan; this is a teacher-driven lesson-preparation tool. Every wrong option maps to a professor-approved misconception, which also gives the professor a class-level wrong-answer report. Adopts the design proposed in #27 (17:58 entry). For this mode it departs from "copy its tutoring prompts verbatim" (S11, morning) and from the meeting-note line "Socratic is almost done by replication of the reference tutor" (quoted in the earlier Socratic spec, not in this log). The single-agent design (S45) still holds: how the multiple-choice logic runs inside that loop is open, see below.
 - **No free-text Socratic questions: the Socratic mode is multiple choice only** (confirmed by the team, ~21:15). Why: the lesson follows the professor's foundational questions, and grading stays exact code. Replaces the free-text `ask_socratic` the Phase 0 skeleton (#38) ships; #40 adapts it.
-- **A wrong answer reveals nothing until the student gets the question right, with two exceptions** (confirmed by the team, ~21:15): (1) explain-and-move-on when a node's follow-ups and the professor's questions are used up; (2) after 3 follow-ups on a foundational question without a right answer (the follow-up budget, `MAX_FOLLOWUPS`), the tutor reveals that question's answer with the professor's explanation from the question bank, then moves on to the next foundational question. Why: the follow-up must still mean something; the explanation and why the first answer was wrong come after the right answer. For the Socratic mode this replaces LearnHarness's "multiple-choice answers reveal the answer".
+- **A wrong answer reveals nothing until the student gets the question right, with two exceptions** (confirmed by the team, ~21:15): (1) explain-and-move-on when a node's follow-ups and the professor's questions are used up; (2) after 3 follow-ups on a foundational question without a right answer (the follow-up budget, `MAX_FOLLOWUPS`), the tutor reveals that question's answer with the professor's explanation from the question bank, then moves on to the next foundational question. Why: the follow-up must still mean something; the explanation and why the first answer was wrong come after the right answer. For the Socratic mode this replaces the reference tutor's "multiple-choice answers reveal the answer".
 - **Every student answers every foundational question; no separate ~3-question diagnosis.** Why: the professor wants all students to go through all of them, slightly challenged, without having to learn the whole lesson. A right answer moves on; a wrong one starts adaptive follow-ups. Replaces "a student who knows answers about 3 questions and is done" (14:31).
 - **Owner of the Socratic mode: Bart** ([spec](agent-harness/socratic/README.md)). Settles "owner role still to be assigned" in the 17:58 entry.
-- **Open, not decided here:** where the code lives and how it plugs into the core loop. Bart's proposal: keep the multiple-choice logic in `server/socratic/` and call it from the core loop's `server/agent/modes/socratic/`. To agree with the core-loop owner, together with the merge order of #37 and the Phase 0 skeleton (#38), which ships LearnHarness free-text Socratic prompts with an opening probe of about 3 questions.
+- **Open, not decided here (closed 2026-11-29: the logic stays in `server/socratic/`, called from `server/agent/modes/socratic/`):** where the code lives and how it plugs into the core loop. Bart's proposal: keep the multiple-choice logic in `server/socratic/` and call it from the core loop's `server/agent/modes/socratic/`. To agree with the core-loop owner, together with the merge order of #37 and the Phase 0 skeleton (#38), which ships the reference tutor's free-text Socratic prompts with an opening probe of about 3 questions.
 
 ## 2026-11-28 18:00
 - **Model: Claude Haiku 5.5 (`eu.anthropic.claude-haiku-5-5`) through `AnthropicBedrock` on `bedrock-runtime`, for every call.** Why: it is the only Claude model the event's Bedrock account allows (no Sonnet option); replaces "Sonnet for every call" (16:10, 16:55).
-- **Practice follows LearnHarness's practice mode** (`pose_exam_problem`, `conclude_problem`, hint ladder, practice doctrine prompts, on the teacher's uploaded past exams and exercises), not the Teach Kai engine. Why: the collaborator's call; it is the mode LearnHarness already does well. Jaime's rewrite of the Practice docs landed in #26 (issue [`gonnzalofr/hackaTUM-reply#23`](https://github.com/gonnzalofr/hackaTUM-reply/issues/23), mirrored from collab issue #12).
+- **Practice follows the reference tutor's practice mode** (`pose_exam_problem`, `conclude_problem`, hint ladder, practice doctrine prompts, on the teacher's uploaded past exams and exercises), not the Teach Kai engine. Why: the collaborator's call; it is the mode the reference tutor already does well. Jaime's rewrite of the Practice docs landed in #26 (issue [`gonnzalofr/hackaTUM-reply#23`](https://github.com/gonnzalofr/hackaTUM-reply/issues/23), mirrored from collab issue #12).
 
 ## 2026-11-28 17:58 (upstream, #27): Socratic mode, multiple-choice follow-ups with guardrails in code
 
@@ -106,22 +116,22 @@ Proposed in PR #27; not yet adopted as the design of the Socratic mode (open que
 - **Code decides, AI only scores, judges, solves blind and phrases.** Each generated follow-up passes structure, student-fit, repeat and digression checks in code, then an AI judge (knows the student) and a blind solver (no answer key) in parallel. At most 2 regenerations, then the first unused professor question, then "explain and move on". AI failures fail closed.
 - **Engagement from accuracy only** (team decision): recency-weighted share of correct answers, 85% sweet spot, frustration below, boredom above. Emotion or microexpression cues were judged unreliable.
 - **"Explain my thinking"** after a wrong answer: optional, nudged after 2 wrong in a row; diagnosis against known misconceptions with verified quotes; leak-checked reply; unknown misconceptions go to the lecturer report.
-- **Model:** Claude Haiku 5.5 (`eu.anthropic.claude-haiku-5-5`, `AnthropicBedrock`, `SOCRATIC_MODEL`), as for the Practice mode.
+- **Model:** Claude Haiku 5.5 (`eu.anthropic.claude-haiku-5-5`, `AnthropicBedrock`, `SOCRATIC_MODEL`; superseded 2026-11-29 00:01: only `LLM_MODEL` exists), as for the Practice mode.
 - **Preliminary thresholds and open questions:** `docs/socratic-to-revise.md`. Owner role still to be assigned.
 
 ## 2026-11-28 17:41 (upstream, Gonzalo): Visual + Interactive pre-lecture studio
 
 - **Added the Visual + Interactive track** (`visuals/`, `public/visuals/`, `src/visuals/`, `docs/agent-harness/visual/cookbook.md`): 7 pre-rendered Manim Community clips (3Blue1Brown-inspired style, Computer Modern typography) paired with 7 interactive 2D/3D browser labs (including step-by-step component isolation and 3D rotation) and a headless prototype CLI (`visuals/render_template.py`) for 14 parameterized templates.
-- **Default `/` tab stays `Teach Kai (Socratic)`** so the pinned demo journey remains the landing view; `#visuals` (or the header tab toggle) switches to the Pre-Lecture Visual Studio with browser back/forward support.
+- **(Superseded: the prototype tabs are gone; the app opens on the role start page.) Default `/` tab stays `Teach Kai (Socratic)`** so the pinned demo journey remains the landing view; `#visuals` (or the header tab toggle) switches to the Pre-Lecture Visual Studio with browser back/forward support.
 - **Dynamic template rendering stays CLI-only for now:** `visuals/render_template.py` writes to `public/visuals/generated/` for local preview and is not yet wired to `server/`; serving dynamic renders in production is a follow-up once hosting/S3 lands.
 
-## 2026-11-28 17:36 (upstream, a collaborator): Practice follows LearnHarness
+## 2026-11-28 17:36 (upstream, a collaborator): Practice follows the reference tutor
 
-- **Practice is the `practice` mode of the single tutor agent** (`server/agent/modes/practice/`), following LearnHarness's practice mode, not the Teach Kai engine (`server/assess.ts` guardrails, keyword grader, `selectNext`). Source: [issue #23](https://github.com/gonnzalofr/hackaTUM-reply/issues/23). Spec: [`docs/agent-harness/practice/README.md`](agent-harness/practice/README.md).
-- **Content:** the teacher's uploaded past exams and exercises; questions are taken from the PDF, never generated. **Method:** `pose_exam_problem` / `conclude_problem`, one active problem, the hint ladder, the LearnHarness practice doctrine adapted.
+- **Practice is the `practice` mode of the single tutor agent** (`server/agent/modes/practice/`), following the reference tutor's practice mode, not the Teach Kai engine (`server/assess.ts` guardrails, keyword grader, `selectNext`). Source: [issue #23](https://github.com/gonnzalofr/hackaTUM-reply/issues/23). Spec: [`docs/agent-harness/practice/README.md`](agent-harness/practice/README.md).
+- **Content:** the teacher's uploaded past exams and exercises; questions are taken from the PDF, never generated. **Method:** `pose_exam_problem` / `conclude_problem`, one active problem, the hint ladder, the reference tutor's practice doctrine adapted.
 - **For the new agent only, this departs from what `CLAUDE.md` describes for today's Teach Kai app:** always live Bedrock with no canned or offline replies (a scripted fake model only in unit tests), instead of `DEMO_MODE` offline grading; **Claude Haiku 5.5** (`eu.anthropic.claude-haiku-5-5` via `AnthropicBedrock`; issue #23 states it is the only Claude model the event account allows) instead of Opus via Mantle; progress in the database (core `sessions` and `answers` tables) instead of `localStorage`. `CLAUDE.md` is updated when the new agent replaces the app.
 - **Demo:** one real pre-calculus past exam, pre-seeded.
-- **Clarified by the Practice owner:** photo of handwritten work is in scope as an optional input; the model always commits its own solution, and an uploaded teacher solution wins; the hand-over to the visual and Socratic modes belongs to those modes. Still open: six hint rungs or three; Practice raising `flag_struggle` as its hand-over signal is **proposed**, pending the core loop's choice (it is still an open question there).
+- **Clarified by the Practice owner:** photo of handwritten work is in scope as an optional input; the model always commits its own solution, and an uploaded teacher solution wins; the hand-over to the visual and Socratic modes belongs to those modes. Still open: six hint rungs or three; Practice raising `flag_struggle` as its hand-over signal was **proposed**; settled later: there is no such tool, the core computes the struggle signal in code and Practice suggests a mode with `suggest_mode`.
 
 ## 2026-11-28 17:30
 - **Bedrock probe: Mantle is denied for the team, and on `bedrock-runtime` only `eu.anthropic.claude-haiku-5-5` works** (Sonnet 5.5, Opus 5.5, Sonnet 4.6/4.5 and Haiku 4.5 are explicitly denied by the event policy). Why it matters: "Sonnet for every call" cannot be met on Reply's account. **Model and client: OPEN, the collaborator to decide**; interim: `AnthropicBedrock` + Haiku 5.5. Detail: [phase 0](phases/phase-0-foundation/README.md).
@@ -141,11 +151,11 @@ Proposed in PR #27; not yet adopted as the design of the Socratic mode (open que
 - **Hosting: one EC2 t3.medium, Docker Compose (Caddy, app, Postgres 16), HTTPS on sslip.io** (S53). Why: valid TLS without buying a domain, dev and prod identical, no RDS or VPC time sink.
 - **Postgres on the same EC2 through Drizzle** (S53). Why: multi-user app plus a concurrent persona swarm; relational domain; row locks enforce one running turn per session.
 - **Concept notes live as markdown in Postgres, with `.md` export** (S53; replaces files as the store from S14/S15). Why: one source of truth, unique slugs enforced by the database, notes stay markdown for the model.
-- **The session stores its mode; a marker message is added on a switch** (S53). Why: students switch modes both ways, so the mode cannot be inferred from the transcript as LearnHarness does.
+- **The session stores its mode; a marker message is added on a switch** (S53). Why: students switch modes both ways, so the mode cannot be inferred from the transcript as the reference tutor does.
 - **Mode folders, contracts split per mode, `pnpm mode:repl`** (S53). Why: four people work in parallel without editing each other's files; a single contracts file is the main merge-conflict source.
 - **Live Bedrock in the app; a scripted fake model only in unit tests; `pnpm test:live` for a live smoke check** (S53; refines the no-canned-replies rule). Why: CI must be fast and deterministic and must be able to test guards that a live model will not trigger on demand.
 - **Four persona-test hooks are built now** (S53). Why: the simulated-student sweep then takes under an hour on Sunday.
-- **Scope cuts:** one-click role switch instead of login; no knowledge-graph dedup or deep zoom; no Manim, no animated mascot, no label-overlap checker; 6 core visual components; seed one pre-calculus course (S53, consultation §8). Why: the full list is a three-week build for 17 hours.
+- **Scope cuts:** one-click role switch instead of login; no knowledge-graph dedup or deep zoom; no Manim (superseded 2026-11-29: the clips ship), no animated mascot, no label-overlap checker; 6 core visual components; seed one pre-calculus course (S53, consultation §8). Why: the full list is a three-week build for 17 hours.
 - **Sonnet for every call; Haiku only for a chore proven slow** (S53). Why: the collaborator's rule (S46); Gemini's wish for Haiku on side calls stays conditional on measurement.
 - **Deadline pings are a static "lecture in N h" badge: assumed, the collaborator to confirm** (S53; the collaborator asked for pings in S34). Why: pings add infrastructure for no demo value.
 - **AWS: team account, region `eu-west-1`** (S53). Why: the event's accounts only work there. Programmatic keys are still needed; the console password does not work for the SDK.
@@ -153,9 +163,9 @@ Proposed in PR #27; not yet adopted as the design of the Socratic mode (open que
 ## 2026-11-28 16:10
 - **Plan before building: no skeleton until structure, hosting and agents are planned** (S43). Why: the skeleton had started before those were discussed.
 - **One server, everything hosted by us** (S44). Why: it is a web app and a hackathon requirement.
-- **One cloud agent, steered by prompts per mode, LearnHarness's way** (S45); a phase "core agent loop and tools" sets it up and mode owners add tools with SOPs. Why: separate specialised agents would multiply what can break.
+- **One cloud agent, steered by prompts per mode, the reference tutor's way** (S45); a phase "core agent loop and tools" sets it up and mode owners add tools with SOPs. Why: separate specialised agents would multiply what can break.
 - **Sonnet by default for every call** (S46). Why: no reason recorded beyond the collaborator's call.
-- **Roadmap in two steps:** a simple roadmap the AI and the lecturer agree, then a student-dependent one (S47). Why: keep it simple and close to LearnHarness.
+- **Roadmap in two steps:** a simple roadmap the AI and the lecturer agree, then a student-dependent one (S47). Why: keep it simple and close to the reference tutor.
 - **No canned AI replies during development; real Bedrock** (S48; replaces the old `DEMO_MODE`). Why: real behaviour is what we ship.
 - **A test framework of many Haiku agents with different student profiles runs after development** (S49). Why: finds errors, visuals included, that four people will not find by hand.
 - **Modular design so parts are built and tested without breaking others** (S50). Why: parallel and sequential work, speed and simplicity.
@@ -177,7 +187,7 @@ Proposed in PR #27; not yet adopted as the design of the Socratic mode (open que
 - **The student chooses the explanation mode;** visual introduces, Socratic fills the gaps (S37). Why: the collaborator's model of the learning flow.
 
 ## 2026-11-28 14:55 (pivot)
-- **Product for universities, used by individual teachers; focus on pre-lecture preparation and practice towards exams** (S21). Why: Reply's table liked it; it stays close to what LearnHarness already does.
+- **Product for universities, used by individual teachers; focus on pre-lecture preparation and practice towards exams** (S21). Why: Reply's table liked it; it stays close to what the reference tutor already does.
 - **Teacher portal: the teacher uploads all content and sets lecture deadlines; students no longer upload** (S22; supersedes S7). Why: the teacher defines what the lecture needs.
 - **The student starts from the teacher's high-level roadmap; it adapts to neighbouring concepts when the tutor sees the student cannot follow** (S23). Why: students skip the obvious and finish in a few steps.
 - **Goal: be prepared for the lecture and understand it intuitively; understanding is the core** (S24).
@@ -196,7 +206,7 @@ Proposed in PR #27; not yet adopted as the design of the Socratic mode (open que
 - **Demo and video use precomputed, practised examples in a folder.** Marketing follows the product: design and development first, then demo and video, then pitch.
 
 ## 2026-11-28 13:05
-- **Fully open source, AGPL-3.0** (S13). Why: copying LearnHarness prompts makes our app a derivative of AGPL code.
+- **Fully open source, AGPL-3.0** (S13). Why: copying a reference tutor's AGPL prompts would have made the app a derivative; the app stays AGPL-3.0 (the prompts were rewritten clean-room at 20:27).
 - **Notes are concept-based, one concept per note, linked to container objects (lecture, chapter, course); no content repeated across notes** (S15). Why: richness comes from connections, not from big notes.
 - **The user chooses the mode; three modes: explain, Socratic, practice** (S16).
 - **The Prove It / Teach Kai build in the repo is replaced** (S18). Why: it was a proof of idea.
@@ -204,13 +214,12 @@ Proposed in PR #27; not yet adopted as the design of the Socratic mode (open que
 - **No managing agent: the AI does not track exams or pressure** (S20). Superseded in part by the pivot (teachers now set deadlines).
 
 ## 2026-11-28 morning
-- **Do not fork LearnHarness: distil its principles, rebuild from scratch, copy its tutoring prompts verbatim** (S11; the Electron part was replaced at 15:30). Why: fix and simplify what it does badly.
-- **Socratic is not for shaky concepts; it comes once concepts are understood separately** (S5). Why: Socratic builds connected knowledge; it cannot teach what was never understood.
-- **UI/UX and graphical representation are where we score** (S10). Why: more intuitive than LearnHarness.
+- **Do not fork the reference tutor: distil its principles, rebuild from scratch, copy its tutoring prompts verbatim** (S11; the Electron part was replaced at 15:30; superseded by 20:27: the prompts were rewritten clean-room). Why: fix and simplify what it does badly.
+- **Socratic is not for shaky concepts; it comes once concepts are understood separately** (S5; superseded by 18:30). Why: Socratic builds connected knowledge; it cannot teach what was never understood.
+- **UI/UX and graphical representation are where we score** (S10). Why: more intuitive than the reference tutor.
 
 ## Open
 
-- **Who takes which role** ([`roles.md`](roles.md)): assigned since 15:50 except the teacher platform, the student app, the mascot, persona testing and playtests.
 - **Rules to confirm with the organisers:** AI-assistance policy, whether code written before the event is allowed, repo visibility, and the exact submission format and deadline.
 
 ## Superseded (entries of the Teach Kai builds and the pre-pivot plans)
@@ -219,7 +228,7 @@ The pivot replaced these. They stay as history, copied from `main` as they stood
 
 ### 2026-11-28: renamed to Socrates (superseded)
 
-- *Superseded by "name is Vitruvian (decided by Gonzalo)" above.*
+- *Superseded by the 17:20 entry "The app is called Vitruvian, matching the project registered on the hackathon platform" above.*
 - **The app is called "Socrates"** (replaces "Vitruvian"). Teach Kai stays the concept; Kai stays the classmate's name. The entry below keeps "Vitruvian" as history.
 
 ### 2026-11-28: renamed to Vitruvian

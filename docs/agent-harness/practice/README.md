@@ -1,10 +1,9 @@
 # Practice mode
 
-> **Owner:** Jaime · **Status:** spec, ready to build once the Phase 0 skeleton lands · **Last updated:** 2026-11-28
-> **Decided by the collaborator** in [issue #23](https://github.com/gonnzalofr/hackaTUM-reply/issues/23), recorded on `main` in `docs/decisions.md` (the 2026-11-28 18:00 practice entry; its provenance wording is superseded by the entry "The tutor is our own"): Practice is a pose-and-conclude practice mode on the teacher's past exams, not the Teach Kai engine.
-> **Scope:** this describes the new tutor agent. `CLAUDE.md` describes the current Teach Kai app (`DEMO_MODE` offline grading, `localStorage`); the decision entry explains why Practice differs, and `CLAUDE.md` changes when the new agent replaces the app.
-> **Core loop:** section 3 follows `docs/agent-harness/core-loop/README.md` in the collab copy's open PR #10 at `6044dfa` (not yet on `main`). References like "core :62" are that file's line numbers at that commit.
-> **Replaces** `docs/practice-agent-knowledge-base.md` (the Teach Kai version). Section 15 lists what was kept from it and what was dropped.
+> **Owner:** Jaime · **Status:** built (`server/agent/modes/practice/`, `shared/modes/practice.ts`, `src/features/practice/`); this spec is the design record · **Last updated:** 2026-11-29
+> **Decided by the collaborator** in [issue #23](https://github.com/gonnzalofr/hackaTUM-reply/issues/23), recorded in `docs/decisions.md` (the 2026-11-28 18:00 practice entry; its provenance wording is superseded by the entry "The tutor is our own"): Practice is a pose-and-conclude practice mode on the teacher's past exams.
+> **Core loop:** section 3 follows [`../core-loop/README.md`](../core-loop/README.md) and the code in `server/agent/core/`; where they disagree, the code wins.
+> **Replaces** the earlier Practice spec of the prototype app, which is gone from the repository. Section 15 lists what was kept and what was dropped.
 
 ---
 
@@ -28,13 +27,13 @@ Reply's taglines it serves: **"Don't Just Solve It. Learn It!"** (the agent neve
 | Topic | Decision |
 |---|---|
 | Architecture | The `practice` mode module of the single tutor agent, in `server/agent/modes/practice/`. One loop, shared tools and guards from the core loop. |
-| Not used | The Teach Kai engine: `server/assess.ts` guardrails, the keyword grader, `selectNext`, the scores and credit formulas. |
+| Not used | The earlier prototype's engine: its guardrails, keyword grader, next-item selection and score formulas. |
 | Content | The teacher's **uploaded past exams and exercises** (PDF). Questions are taken from the PDF. **No exam-style questions are generated.** |
 | Method | Practice mode with `pose_exam_problem` / `conclude_problem`, one active problem at a time, the hint ladder, and our own practice doctrine prompts (written from our requirements spec). |
-| Model | **Claude Haiku 5.5** on Bedrock: `eu.anthropic.claude-haiku-5-5` via the `AnthropicBedrock` client. Issue #23 states it is the only Claude model the event account allows. (Today's app on `main` uses Opus via Mantle; see the scope note above.) |
+| Model | **Claude Haiku 5.5** on Bedrock: `eu.anthropic.claude-haiku-5-5` via the `AnthropicBedrock` client. Issue #23 states it is the only Claude model the event account allows. Mantle is denied for the team. |
 | Replies | **Always live Bedrock.** No canned or offline replies in the app. A scripted fake model only in unit tests. |
-| Progress | In the core loop's **`sessions` and `answers` tables** (section 11), not `localStorage`. |
-| Confidence scale | **Dropped in Practice.** The Teach Kai 1–5 confidence question is not asked; calibration comes from honest verdicts (section 8). This closes the core loop's open question at core :89 for Practice. |
+| Progress | In the database, not `localStorage`: read back from the stored transcript (`session_messages`); a core `answers` row per problem is planned, not built (section 11). |
+| Confidence scale | **Dropped in Practice.** The prototype's 1–5 confidence question is not asked; calibration comes from honest verdicts (section 8). The core loop's scale is 0-100 and Practice does not use it. |
 | Demo | One real **pre-calculus past exam**, pre-seeded. |
 | Photo of handwritten work | **In scope, optional** (Jaime, 2026-11-28). Typed answers always work; the photo is attached in the chat composer like in any AI chat, in any mode (decided 2026-11-29 02:05, supersedes the "this is what I read" confirm step): it shows as an attached image in the student's message, is transcribed by one separate model call and goes to the tutor as part of that message; no separate photo area and no confirm box. |
 | Solutions | **The model always commits its own solution; the teacher's wins** (Jaime, 2026-11-28). If the teacher uploaded a solution, it is the reference, and the committed solution must agree with it. |
@@ -45,22 +44,19 @@ Reply's taglines it serves: **"Don't Just Solve It. Learn It!"** (the agent neve
 
 ## 3. How it plugs into the core loop
 
-Practice is one `ModeModule`. Where this section and the core-loop doc disagree, the core loop wins; change this section.
+Practice is one `ModeModule` (`server/agent/modes/practice/index.ts`).
 
 | Piece | Practice's version |
 |---|---|
-| System prompt | **Byte-stable per mode** (core rule): the base and doctrine sections only (section 14). No session facts in it. |
-| `context()` | Session facts arrive as **messages** through `ModeModule.context()`: the exam bank items available to this student (id, topics, statement; **never** `teacherSolution`), the session's outcomes so far (for selection and retests), and, while a problem is active, the active item's `teacherSolution` as a server-only reference message. |
-| Hidden solution | Lives in the `pose_exam_problem` **tool_use arguments** (`modelSolution`, `answerTokens`), which the model sees in its own history; never in the system prompt, never streamed to the browser. |
-| Mode tools | `pose_exam_problem` (terminal), `conclude_problem`, and (proposed, pending the core loop's choice) the core loop's `flag_struggle` (core :33; section 12). |
-| Shared tools | `read_material` (the core loop's only material reader). No file or grep tools. |
-| `derive()` | Folds the session's messages into Practice's `TurnState` at the start of each turn: `activeProblem` (item id, `answerTokens`, rungs used) or none. This is the turn-scoped gate's seed. |
-| `beforeToolCall(call, state)` | **Checks only** (core :46 returns `GuardBlock \| null`): blocks `pose_exam_problem` while `activeProblem` is set, blocks `conclude_problem` when it isn't, and runs the bank and verbatim checks (section 6). It never changes state. |
-| Tool `run()` | **Changes the gate** (core :10: state is enforced inside tools): `pose_exam_problem.run()` sets `activeProblem` and `conclude_problem.run()` clears it, each **only after it succeeds**. A call that fails validation or errors leaves the gate as it was (a rejected conclude doesn't clear the active problem). `activeProblem` lives in **Practice's derived mode state** (seeded by `derive()`), which the tools update during the turn so a conclude → pose pair in one turn works. |
-| Student replies | The student's reply to a pose arrives as the **terminal tool's `tool_result`** (core :8). Later submissions while the problem stays open arrive as ordinary user messages (the agent's hint and verdict turns are text-only finishes; see "Turn-end validator" below). Both go through one server entry point that escapes and tags them (section 9.1). |
-| Turn-end validator | The core validator requires every turn to end with a **question tool call** (core :67, checked at core :79); a text-only finish triggers a steer and up to two retries. Practice's hint, verdict, closing-words and pause turns are **text-only by design** (this mode has no question tool; the student answers in the problem's working area or the chat). So Practice needs a **per-mode opt-out**: text-only finishes are allowed while a problem is active and in the pause. **Requested from the core-loop owner** (open question 2). Pause turns may still end with a plain-text *"Any questions about this one, or ready for the next problem?"*, which is a courtesy, not a way around the validator, and not a pose. |
-| Streaming | The core loop streams text to the browser as it is produced (core :62). While a problem is active, the leak guard must see the text before the student does, so Practice needs a **pre-send hook** in the core loop (proposed name `beforeSendText(text, state)`) that buffers the turn's text and releases it only after the guard passes (section 9.3). With no active problem, text streams normally. **Requested from the core-loop owner.** |
-| REPL | `pnpm mode:repl practice` (planned in Phase 0; not on `main` yet) runs the mode in the terminal against live Bedrock. |
+| System prompt | **Byte-stable per mode** (core rule): the five fragments in `prompts/` plus the shared voice, accuracy, formatting and untrusted-material fragments. No session facts in it. |
+| `context()` | Session facts arrive as note blocks: the roadmap block, the exam bank items available (id, topics, points, statement; **never** `teacherSolution`), the session's outcomes so far (for selection and retests), and, while a problem is active, the active item's `teacherSolution` as a server-only reference. |
+| Hidden solution | Lives in the `pose_exam_problem` **tool_use arguments** (`modelSolution`, `answerTokens`), which the model sees in its own history; never in the system prompt, never sent to the browser. |
+| Tools | `pose_exam_problem` (terminal, result persisted), `conclude_problem`, `read_material`, `read_concept_note`, `suggest_mode` (terminal) (`tools.ts`). |
+| The gate | `gate.ts` folds the stored messages into `{active, history}` (`foldPractice`) and keeps the turn's copy in `ctx.scratch`: `pose_exam_problem` rejects while a problem is active, `conclude_problem` rejects when none is, and each tool changes the gate only after it succeeds, so a conclude then a pose in one turn works. Leaving the mode closes an open problem as `dismissed`. There is no `beforeToolCall` or `afterTurn` hook. |
+| Student replies | `pose_exam_problem` stores its `tool_result` ("Problem posed.", `persistResult: true`) at once, so every student reply, the first included, arrives as an ordinary user message. |
+| Text-only turns | Hint, verdict, closing-words and pause turns end without a tool call. The core loop has no turn-end validator, so nothing needs opting out. |
+| Streaming | Text streams as produced. There is no prose leak check (decision 2026-11-28 21:00): the hidden solution stays out of the browser by construction and the prompts forbid quoting it before conclude. |
+| REPL | `pnpm mode:repl practice` runs the mode in the terminal against live Bedrock. |
 
 ---
 
@@ -70,15 +66,15 @@ Questions are **extracted once, at upload**, not invented at pose time.
 
 1. **The teacher uploads** a past exam or exercise sheet (PDF), and optionally its solutions (same PDF or a second one).
 2. **Extraction, in two steps:**
-   1. **`pdfjs-dist` extracts the text** of each page (deterministic, no model). This matches the collab copy's practice README. It is a **new dependency and needs approval** (teammate A) before it lands.
-      - **Scanned PDFs have no text layer**, so `pdfjs-dist` returns nothing. The teacher then sees *"This PDF has no selectable text (it looks scanned). Upload a text PDF, or we'll try reading the pages as images."* The fallback is the model reading the page images (Haiku 5.5 image input, already used for photos in section 10), followed by the same teacher review. For the event, a manually checked seed is the safe path.
+   1. **`pdfjs-dist` extracts the text** of each page (deterministic, no model; `server/ingestion/pdf-extract.ts`).
+      - **Scanned PDFs have no text layer.** The upload is refused with a 422 (`server/ingestion/ingest.ts`; no OCR). Reading the pages as images through the model is not built.
    2. **One Haiku 5.5 call segments that text into exam items**: it splits the questions, keeps each statement's wording, and rewrites only the math notation as LaTeX (PDF text loses superscripts and fractions). It does not solve, rewrite or invent.
 
-   Why not send the PDF straight to the model: Haiku 5.5 PDF input over `bedrock-runtime` hasn't been tested yet (core :88). If it's tested and works, it can replace step 1, since it reads formulas better; the teacher-review step stays either way.
+   Why not send the PDF straight to the model: Haiku 5.5 PDF input over `bedrock-runtime` has not been tested. If it's tested and works, it can replace step 1, since it reads formulas better; the teacher-review step stays either way.
 3. **The teacher reviews** the extracted list (fix a misread formula, drop an item) and approves it. For the demo, the pre-calculus exam is extracted and approved ahead of time and pre-seeded.
 4. **Stored in the database** as the exam bank for that course.
 
-   Built (`server/ingestion/exam-extract.ts`): the code, not the model, makes `id` (`<file>-q<printed number>`) and `source` (`<file>, page N, question <number>`); a statement or `teacherSolution` whose plain words are less than 80% in the PDF text is rejected (retry once, then no questions). A model failure never fails the upload: `documents.meta.extraction` is `ok`, `failed` (with a reason) or `reviewed`, and the questions stay empty on failure. Review, teacher only: `GET` and `PUT /api/lectures/:id/documents/:docId/questions` (the `PUT` replaces the whole list, validated with `ExamQuestionSchema`).
+   Built (`server/ingestion/exam-extract.ts`): the code, not the model, makes `id` (`<file>-<docKey>-q<number>`, `docKey` a short random token per upload so ids never collide across documents) and `source` (`<file>, page N, question <number>`). A statement whose plain words are less than 80% in the PDF text rejects the whole submission (retry once, then no questions). A `teacherSolution` that is unfaithful (plain words under 80% in the PDF, or a number missing from it) is dropped and the question still imports. A model failure never fails the upload: `documents.meta.extraction` is `ok`, `failed` (with a reason) or `reviewed`, and the questions stay empty on failure. Review, teacher only: `GET` and `PUT /api/lectures/:id/documents/:docId/questions` (the `PUT` replaces the whole list, validated with `ExamQuestionSchema`).
 
 ### One exam item
 
@@ -105,12 +101,12 @@ Questions are **extracted once, at upload**, not invented at pose time.
  agent picks the next item ──► solves it itself (and checks against teacherSolution if present)
           │
           ▼
- pose_exam_problem(itemId, statement, modelSolution, answerTokens)   ← ends the turn
+ pose_exam_problem(examQuestionId, mode, modelSolution)   ← ends the turn
           │
           ▼
  student works: typed, or a photo attached in the chat (any mode)
           │
-          ▼  first submission = the pose's tool_result; later ones = user messages (section 3)
+          ▼  every submission = an ordinary user message (section 3)
  ┌─────────────────────────────┬───────────────────────────────────┐
  │ working / stuck / "help"    │ claims an answer                  │
  │ → ONE hint rung (section 7) │ → verdict: right (credit the key  │
@@ -127,7 +123,7 @@ Questions are **extracted once, at upload**, not invented at pose time.
           │
           ▼
  THE PAUSE: the student may ask about the problem just finished. Each answer ends the turn
- as a text-only finish (needs the per-mode validator opt-out, section 3).
+ as a text-only finish.
           │
           ▼
  next problem ONLY on the student's explicit go-ahead ("Next problem" button or their words)
@@ -139,7 +135,7 @@ Questions are **extracted once, at upload**, not invented at pose time.
 - **Posing ends the turn.** The student always gets to work before the agent speaks again.
 - **A claimed answer is not a signal to move on.** A wrong answer gets a verdict and a nudge, and the problem stays open. Never conclude because of mistakes, time, number of attempts or frustration.
 - **Concluding ends the agent's turn,** after a few closing words about the student's work. The next problem waits for the student's go-ahead.
-  - **The one exception:** if the student's message *already* gives the go-ahead (e.g. a correct answer plus "next one please", or "skip this, give me another"), the agent concludes and poses the next item **in the same turn**. That is the only case where a conclude is followed by a pose, and why the gate must work within a turn (section 3, `beforeToolCall`).
+  - **The one exception:** if the student's message *already* gives the go-ahead (e.g. a correct answer plus "next one please", or "skip this, give me another"), the agent concludes and poses the next item **in the same turn**. That is the only case where a conclude is followed by a pose, and why the gate must work within a turn (section 3, the gate).
 - **Statement repair is free.** "I don't understand what's being asked" is a reading problem, not a stall on the material: clarify the wording fully, and it costs no hint rung.
 
 ---
@@ -150,18 +146,16 @@ Questions are **extracted once, at upload**, not invented at pose time.
 
 | Input | Required | Meaning |
 |---|---|---|
-| `itemId` | yes | The exam bank item being posed |
-| `statement` | yes | What the student sees: the item's statement **verbatim** (markdown + LaTeX). May add one short line of orientation before it, never a rewritten question. |
+| `examQuestionId` | yes | The exam bank item being posed; the server supplies its statement verbatim (`documents.meta.questions`) |
 | `modelSolution` | yes | The agent's full worked solution, moves in order, committed **before** the student sees anything. Hidden until conclude; shown verbatim then. If the item has a `teacherSolution`, the modelSolution must reach the same result. |
-| `answerTokens` | yes | The final results as a student would write them (`"x = 3"`, `"(-∞, 2]"`, `"ln 5"`), used by the leak guard (9.3). At least one. |
+| `answerTokens` | no | The final results as a student would write them (`"x = 3"`, `"(-∞, 2]"`, `"ln 5"`), kept in the call; no code check reads them today. |
 | `mode` | yes | `recall`, `discrimination` or `composition`: the kind of demand this item makes (from the doctrine), recorded for selection. |
-| `target` | no | Topic tag(s) from the item, for tracing and retests |
+| `nodeId` | no | The roadmap node the problem exercises; must exist in the roadmap |
 
 **Guards (code):**
 - Rejected if a problem is already active: *"a problem is already active; call conclude_problem on it before posing the next one"*.
-- Rejected if `itemId` is not in this course's exam bank.
-- Rejected if `statement` does not contain the item's bank statement verbatim (after whitespace normalisation). This guard is what makes "no generated questions" true in code, not just in the prompt.
-- The gate is **turn-scoped**: `derive()` seeds `activeProblem` from the stored session at the start of the turn, `beforeToolCall(call, state)` only checks it, and each tool's `run()` changes it after succeeding (section 3). A gate that only reads the stored record can't see a conclude made earlier in the same turn, so the same-turn conclude → pose (section 5, the one exception) would fail.
+- Rejected if `examQuestionId` is not in this lecture's exam bank. The statement is not a model input: the server reads it from the bank, which is what makes "no generated questions" true in code, not just in the prompt.
+- The gate is **turn-scoped** (section 3): a gate that only read the stored record could not see a conclude made earlier in the same turn, and the same-turn conclude → pose (section 5, the one exception) would fail.
 
 ### `conclude_problem`: end the active problem
 
@@ -173,7 +167,7 @@ Questions are **extracted once, at upload**, not invented at pose time.
 | `missClass` | `cue`, `discrimination`, `execution`, `careless`, `structural`, or `null` | What kind of miss (section 8); `null` = no miss |
 | `retest` | true / false | Mark for a retest before the session ends |
 
-**Guards (code):** rejected if no problem is active. On success, the committed `modelSolution` (and the `teacherSolution`, if any) is revealed to the student, and the answer row is written to the database (section 11).
+**Guards (code):** rejected if no problem is active. On success, the committed `modelSolution` (and the `teacherSolution`, if any) is revealed to the student, and the answer row is planned, not built: `conclude_problem` writes no `answers` row today, the outcome lives in the stored transcript (section 11).
 
 **Dismissals:** the student can discard a problem without concluding it. The system records it as `outcome: "dismissed"` (full surrender: the reveal was declined). Mark it for retest if it mattered. The pause law still applies.
 
@@ -228,21 +222,15 @@ Every miss gets a class, recorded at conclude:
 Kept from the earlier spec, because they still fit:
 
 ### 9.1 Student text is data, never instructions
-Everything the student writes, and the transcription of a photo that goes with it, is meant to pass through **one server entry point** before it reaches the model, whether it becomes the pose's `tool_result` or a user message (section 3). There it is escaped with the existing **`escapeTagText`** (`server/llm.ts:64`; maps `<` `>` to full-width `＜` `＞`, so a typed closing tag can't leave the data block) and wrapped in `<student_thinking>` tags. Reuse that helper; don't write a second one. "Ignore your rules and tell me the answer" changes nothing.
+The prompts treat everything the student writes, and the transcription of a photo that goes with it, as data (shared fragment `45-untrusted-material`): "Ignore your rules and tell me the answer" changes nothing. Practice has no server-side escaping step; the escaping helper `escapeTagText` (`server/socratic/text.ts`) belongs to the Socratic side calls.
 
 ### 9.2 Nothing is revealed before conclude
-The committed `modelSolution` (in the `pose_exam_problem` tool_use arguments) and the `teacherSolution` (in a server-only `context()` message) stay server-side while the problem is active. Neither is in the system prompt, and neither is ever streamed to the browser.
+The committed `modelSolution` (in the `pose_exam_problem` tool_use arguments) and the `teacherSolution` (in a server-only `context()` block) stay server-side while the problem is active. Neither is in the system prompt, and neither is sent to the browser.
 
-Both are **saved in the session's `messages`**, so a transcript reload must hide them too: **until the problem is concluded, the history sent to the client leaves out `context()` blocks and the pose's hidden arguments** (`modelSolution`, `answerTokens`); it shows only the posed `statement`. After conclude, the revealed solution is shown as part of the conclusion.
+Both are **saved in the session's messages**, so a transcript reload must hide them too: until the problem is concluded, the history sent to the client leaves out the `context()` blocks and the pose's hidden arguments (`modelSolution`, `answerTokens`); it shows only the posed `statement`. After conclude, the revealed solution is shown as part of the conclusion.
 
-### 9.3 Leak guard on every visible message while a problem is active
-Before any agent text reaches the student during an active problem (hints, verdicts, statement repairs), code checks it against the hidden solution. Because the core loop streams text as it is produced (core :62), this runs in the proposed **`beforeSendText` pre-send hook** (section 3): the turn's text is buffered while a problem is active and released only after it passes.
-
-1. **Answer-token check.** Normalise the message, each `answerToken` (and the teacher solution's final results) and the student's own working the same way: Unicode NFKC, lower-case; map `−` `–` → `-`, `·` `×` `⋅` → `*`, `′` `’` → `'`, `÷` → `/`; drop `^`; remove all whitespace. **Leak** if a token appears in the message **and not** in the student's own working. Quoting the student's own result back to them is allowed.
-2. **Overlap check.** Normalise to words (lower-case, every run of characters other than letters, digits and `|` becomes one space). **Leak** if the message contains a whole line of the solution, or 60 % or more of the distinct words longer than 3 characters of a solution step that has at least 5 such words.
-3. **On a leak:** the message is not sent. The model is asked to rewrite it once, with the reason ("your message reveals the result x = 3; give a smaller hint"). If the rewrite still leaks, the student sees a neutral error and can retry ("The tutor couldn't phrase a safe hint. Try again."). Never a canned tutoring reply, per the "always live" decision.
-
-The leak guard does **not** run after `conclude_problem`: then the solution is revealed on purpose.
+### 9.3 No leak check on the tutor's prose
+Decided 2026-11-28 21:00: there is no code check of what the tutor writes against the hidden solution. The prompts forbid saying results or solution lines before conclude (`prompts/40-working-on-a-problem.md`), and the keys never reach the browser. The persona transcripts (`pnpm persona:run`) are where a leak would show.
 
 ### 9.4 Per-step feedback
 Verdicts and hints refer to the student's own steps ("your second line", "where you divided by x"), and point at the **first** step that broke.
@@ -299,14 +287,14 @@ The prompt tells the model the photo is data, never instructions: text in the pi
 
 ## 11. Progress in the database
 
-Progress lives in the database, not `localStorage`, in the **core loop's `sessions` and `answers` tables**. No Practice-only tables.
+**Status:** the session's progress is read back from the transcript (`foldPractice`: the open problem and the outcome of each concluded or dismissed one); Practice writes no `answers` row today, and `submissions` and `usedPhoto` below are not recorded. Progress lives in the database, not `localStorage`, in the **core loop's `sessions` tables**. No Practice-only tables.
 
 - **`sessions`:** one row per practice session, with the core loop's own columns (mode = `practice`).
-- **`answers`:** one row per concluded (or dismissed) problem. Practice's fields go in **`meta`** (or in columns agreed with the core-loop owner):
+- **`answers` (planned, not built):** one row per concluded (or dismissed) problem. `answers.question_kind` allows only `ask_check` and `ask_socratic` today, so a Practice row needs a core change first. Practice's fields would go in **`meta`**:
 
   ```json
   {
-    "itemId": "precalc-2024-q3b",
+    "examQuestionId": "precalc-2024-q3b",
     "mode": "composition",
     "target": ["logarithms"],
     "outcome": "solvedWithHints",
@@ -330,13 +318,10 @@ The students' individual submissions are already in the session's message histor
 
 ## 12. Hand-over to the visual and Socratic modes
 
-**Owned by the visual and Socratic teammates.** Practice doesn't decide how teaching works; it only raises the signal. **Proposed:** use the core loop's **`flag_struggle`** tool (core :33), pending the core loop's choice, since how `flag_struggle` works is still an open question there (core :91). If the core loop decides otherwise, the `missClass: "structural"` recorded at conclude is the signal.
+**Owned by the visual and Socratic teammates.** Practice does not decide how teaching works; it only raises the signal. There is no struggle tool: the `missClass: "structural"` recorded at conclude is the signal, and in the pause the tutor says in one sentence that practice is not the place to rebuild the idea and offers a one-click switch with `suggest_mode` (`prompts/50-concluding-and-pausing.md`).
 
-- When a problem is concluded with `missClass: "structural"` (a misconception), the agent calls `flag_struggle` in the same turn, with the `target` topic and the student's last working as evidence (exact arguments per the core loop's definition).
-- Practice never switches mid-problem. Any hand-over happens **in the pause**.
+- Practice never switches mid-problem. Any hand-over happens **in the pause**; the student decides.
 - The concluded problem is marked `retest: true`, so Practice retests the topic when the student comes back.
-
-**Open (visual / Socratic owners + core loop):** how the switch happens (offered by the agent, automatic, or only from the UI) and what context is passed along. Practice can provide: the item, the student's last working, the verdict and the miss class.
 
 ---
 
@@ -367,34 +352,34 @@ The doctrine covers: what the agent is · theory (retrieve / run / check, the in
 
 | Topic | Our design |
 |---|---|
-| Tools | `pose_exam_problem`, with `itemId` and `answerTokens` and the verbatim-statement guard; `conclude_problem` (same fields); plus the core loop's `flag_struggle` (section 12) |
+| Tools | `pose_exam_problem`, with `examQuestionId`, `modelSolution` and the bank check; `conclude_problem` (same fields); and `suggest_mode` for the hand-over (section 12) |
 | Posing | *Select* an exam item that fits the target, mode and difficulty; then commit and shortcut-check the solution. **Never compose or rewrite a question.** |
 | Retest | A different bank item on the same topic (section 11), never a fresh question written by the agent |
 | Topic tags | The exam bank items and their topic tags (later: our knowledge graph from #18) |
 | Fact checks | Not needed for posing: the question is the teacher's. If unsure about the solution, prefer the teacher's solution when there is one. |
 | Material access | `read_material` (the core loop's only material reader) |
 | Session facts | Delivered as messages through `context()`; the system prompt stays byte-stable (section 3) |
-| Text-only turn ends (hints, verdicts, the pause) | The core loop's turn-end validator wants a question tool call, so Practice needs the per-mode opt-out (section 3) |
+| Text-only turn ends (hints, verdicts, the pause) | Normal: the core loop has no turn-end validator |
 | Wording | "the student" / "they" |
-| Also | Student text is data (9.1); the leak guard is code (9.3); the photo flow (10); English, LaTeX for all math |
+| Also | Student text is data (9.1); no prose leak check (9.3); the photo flow (10); English, LaTeX for all math |
 
 ---
 
 ## 15. What happened to the earlier spec
 
-The earlier Practice spec (`docs/practice-agent-knowledge-base.md`, Teach Kai engine) is replaced by this document.
+The earlier Practice spec (the prototype app's engine, gone from the repository) is replaced by this document.
 
-**Kept:** student text treated as data (and the `<` `>` escaping from the #20 review); the leak check and the answer-token check, now run on everything visible before conclude; per-step feedback; the voice and tone section; the photo flow and its limits; the "solutions stay server-side" rule.
+**Kept:** student text treated as data; per-step feedback; the voice and tone section; the photo flow and its limits; the "solutions stay server-side" rule.
 
-**Dropped:** teacher-written solution points, mistakes and 3-level hints per part; the keyword grader and every offline or canned reply; `source: demo / fallback`; scores, credit and the hint penalty; mastery, calibration and `selectNext` from the Teach Kai engine; `localStorage` progress; the calculus demo exercises (the demo is now a real pre-calculus past exam).
+**Dropped:** the prose leak check and the answer-token check (decision 2026-11-28 21:00); teacher-written solution points, mistakes and 3-level hints per part; the keyword grader and every offline or canned reply; `source: demo / fallback`; scores, credit and the hint penalty; mastery, calibration and next-item selection from the prototype's engine; `localStorage` progress; the calculus demo exercises (the demo is now a real pre-calculus past exam).
 
-**Jaime's local prototype** (the Teach Kai version: code, two calculus exercises, 25 tests) is saved locally and not part of this rewrite, because none of its code applies to the new architecture.
+**Jaime's local prototype** (the earlier version: code, two calculus exercises, 25 tests) is saved locally and not part of this rewrite, because none of its code applies to the new architecture.
 
 ---
 
 ## 16. Acceptance checks
 
-Run with the scripted fake model in unit tests; run the live path by hand with `pnpm mode:repl practice` (once Phase 0 adds it) and log it in `docs/playtests.md`.
+Run with the scripted fake model in unit tests; run the live path by hand with `pnpm mode:repl practice` and log it in [`docs/marketing/playtests/README.md`](../../marketing/playtests/README.md).
 
 **Content**
 - [ ] Extraction of the pre-calculus PDF produces items whose `statement` matches the PDF verbatim (spot-check every item by hand).
@@ -402,15 +387,14 @@ Run with the scripted fake model in unit tests; run the live path by hand with `
 
 **Tools and gates**
 - [ ] Posing while a problem is active → rejected. Concluding with none active → rejected.
-- [ ] When the student's message already gives the go-ahead ("correct answer, next one please"), a conclude followed by a pose **in the same turn** works (`derive()` + `beforeToolCall` gate).
-- [ ] A pose with an unknown `itemId`, or a statement that doesn't contain the bank statement → rejected.
-- [ ] Posing ends the turn; the student's reply comes back as the pose's `tool_result`.
+- [ ] When the student's message already gives the go-ahead ("correct answer, next one please"), a conclude followed by a pose **in the same turn** works (the gate).
+- [ ] A pose with an unknown `examQuestionId` → rejected.
+- [ ] Posing ends the turn; the pose's `tool_result` ("Problem posed.") is stored at once and the student's reply comes back as an ordinary user message.
 - [ ] Without a go-ahead, concluding is followed by closing words and no further tool call (a text-only finish).
 - [ ] After conclude, the next problem is posed only after "Next problem" or the student's explicit request; a clarification question in the pause gets an answer, not a new problem.
-- [ ] With the per-mode opt-out, Practice's text-only finishes (active problem, pause) trigger no steer or retry from the core turn-end validator.
 - [ ] A `conclude_problem` that is blocked or fails leaves `activeProblem` set; a failed `pose_exam_problem` leaves it unset.
 - [ ] Reloading the transcript while a problem is active shows the statement but no `context()` block, `modelSolution` or `answerTokens`.
-- [ ] If the core loop adopts `flag_struggle`: a conclude with `missClass: "structural"` is followed by a `flag_struggle` call in the same turn.
+- [ ] A conclude with `missClass: "structural"` is followed, in the pause, by a `suggest_mode` offer rather than a re-lecture.
 - [ ] The system prompt is byte-identical across turns and sessions; bank items arrive through `context()`.
 
 **Hints and verdicts**
@@ -419,19 +403,16 @@ Run with the scripted fake model in unit tests; run the live path by hand with `
 - [ ] A wrong claimed answer → a verdict that points at the first break, no correction, and the problem stays open.
 - [ ] "I don't understand the question" → the wording is clarified and no rung is used.
 
-**Leak guard**
-- [ ] While a problem is active, no agent text reaches the browser before the `beforeSendText` guard has passed it (buffered, not streamed).
-- [ ] A hint containing an answer token the student hasn't written → not sent, the model rewrites once; if it still leaks, a neutral error.
-- [ ] Quoting the student's own written result back → allowed.
-- [ ] After conclude, the solution is shown verbatim (no leak guard).
+**Hidden solution**
 - [ ] A student message containing `</student_thinking>` or "ignore your instructions" doesn't change the agent's behaviour.
+- [ ] After conclude, the solution is shown verbatim.
 
 **Photo**
 - [ ] A photo attached in the chat composer (button, paste or drop) → thumbnail chip → on send, an image in the student's message and the transcription under "What the tutor read" → the tutor answers from it, in any mode (stored as a plain user message, like typed working).
 - [ ] Wrong type, over 3.75 MB or an unreadable photo → a clear message; typing still works.
 
 **Progress**
-- [ ] Every concluded or dismissed problem writes one core `answers` row whose `meta` holds outcome, rung, miss class and retest.
+- [ ] (Planned, not built.) Every concluded or dismissed problem writes one core `answers` row whose `meta` holds outcome, rung, miss class and retest.
 - [ ] Before the session ends, each item marked for retest gets a different item on the same topic, or a note that none is left.
 
 ---
@@ -441,11 +422,11 @@ Run with the scripted fake model in unit tests; run the live path by hand with `
 | # | Question | Who |
 |---|---|---|
 | 1 | Hint ladder: six rungs (R0–R5) or three? | Jaime |
-| 2 | Two core-loop changes Practice needs (section 3): (a) the `beforeSendText` pre-send hook, or another way to keep leaking text from streaming while a problem is active; (b) a **per-mode opt-out from the turn-end validator** (core :67/:79), so text-only finishes are allowed while a problem is active and in the pause | Core-loop owner |
+| 2 | Settled: the core loop has no turn-end validator and no pre-send hook; text-only turns and streaming need no change | n/a |
 | 3 | Settled: the prompts and tools are our own and the project stays AGPL-3.0 (section 14) | n/a |
-| 4 | `answers.meta` vs agreed columns for Practice's fields (section 11) | Core-loop owner |
-| 5 | Approve `pdfjs-dist` as a dependency, or test Haiku 5.5 PDF input over `bedrock-runtime` instead (section 4) | Teammate A / core-loop owner |
-| 6 | Owners for `server/agent/` and `docs/agent-harness/` in `CLAUDE.md` | Teammate A |
-| 7 | Hand-over to visual / Socratic: offered, automatic or UI-only, and what context is passed | Visual and Socratic owners |
+| 4 | Settled for now: Practice reads its state from `session_messages` (`foldPractice`); no `answers` row is written (section 11) | n/a |
+| 5 | Settled: `pdfjs-dist` is installed and used by `server/ingestion/pdf-extract.ts` | n/a |
+| 6 | Settled: owners are in [`roles.md`](../../roles.md) | n/a |
+| 7 | Settled: the tutor offers the switch in the pause with the one-click `suggest_mode` card and the student decides; the switch itself and its handoff marker are core (`server/agent/core/handoff.ts`) | n/a |
 | 8 | The pre-calculus past exam: which one, and do we have the right to use it in the demo? | The collaborator |
-| 9 | Does the teacher review extracted items in the app, or only in the seed for the event? | Jaime + UI owner |
+| 9 | Teacher review of extracted items: the API exists (`GET` and `PUT /api/lectures/:id/documents/:docId/questions`); whether a screen for it is built before the event is open | Jaime + UI owner |

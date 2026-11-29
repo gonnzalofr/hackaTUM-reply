@@ -15,7 +15,7 @@ After the visual introduction, find each student's gaps in the lecture's prerequ
 - **Opening: every student answers every foundational question.** The professor wants all students to go through all of them, so there is no separate ~3-question diagnosis. Students should be slightly challenged, but they don't need to learn the whole lesson. A right answer moves on to the next foundational question; a wrong one starts the adaptive follow-ups. (Replaces "a student who knows answers about 3 questions and is done".)
 - **Code decides, AI only scores, judges, solves blind and phrases** (#27). Each generated follow-up passes code checks (structure, student fit, repeats, digression), then an AI judge that knows the student and a blind solver without the answer key. At most 2 regenerations, then an unused professor question, then explain and move on. AI failures fail closed.
 - **Adaptivity from accuracy only.** Engagement is a recency-weighted share of correct answers (85% sweet spot). The difficulty target (1–10) moves by the student's state after every answer and resets per concept (#36, merged; step sizes and tolerance preliminary, `docs/socratic-to-revise.md`).
-- **Confidence:** each multiple-choice answer carries the student's confidence (0–100), as the core's answer payload requires (`AskCheckAnswerSchema`). Engagement and difficulty use accuracy only; confidence is recorded for calibration and the lecturer report (#40, open).
+- **Confidence:** each multiple-choice answer carries the student's confidence (0–100), as the core's answer payload requires (`AskCheckAnswerSchema`). Engagement and difficulty use accuracy only; confidence is recorded for calibration and the lecturer report (#40, merged).
 - **Encouragement** (team request, 2026-11-29): the question card shows a short cheering line after a right answer, after a wrong one and while a follow-up is open. Hand-written lines picked by code (`src/features/socratic/encouragement.ts`), never hinting at an answer or claiming anything the app does not know; the tutor's own voice is unchanged.
 - **"Explain my thinking"** after a wrong answer: optional, nudged after 2 wrong in a row. The diagnosis redirects the next question; misconceptions not on the professor's list go to the lecturer report.
 - **What a wrong answer reveals: nothing** (team confirmed). The answer key, `whyWrong`, the explanation and misconception ids stay on the server **until the student gets the question right**, so the follow-up still means something. After a right answer following a wrong one, a short formal explanation of why the first answer was wrong. Two exceptions: "explain and move on" when a node's follow-ups and the professor's questions are used up; and after **3 follow-ups** on a foundational question without a right answer (the follow-up budget), the tutor reveals that question's answer with the professor's explanation from the bank, then moves on to the next foundational question.
@@ -28,6 +28,7 @@ Preliminary thresholds and their open questions: [`docs/socratic-to-revise.md`](
 ## What exists
 | Piece | File | PR |
 |---|---|---|
+| The tutor's lecturer signals in the professor's report (`flag_for_lecturer` flags and the wrong `ask_check` options per concept, real-students cohort only) | `server/report/lecturer-signals.ts`, `shared/modes/socratic.ts` | #67 |
 | Engagement (frustrated / sweet spot / bored) | `engagement.ts` | #27 |
 | Digression score | `digression.ts` | #27 |
 | Follow-up checks, regeneration, professor pool | `followup.ts` | #27 |
@@ -36,24 +37,22 @@ Preliminary thresholds and their open questions: [`docs/socratic-to-revise.md`](
 | Lesson-plan format | `lesson.ts` | #27 |
 | Follow-up generator (bank + live) | `generator.ts` | #36 |
 | 1–10 difficulty target | `difficulty.ts` | #36 |
-| The mode in the Phase 0 skeleton: `ask_socratic` v2 (multiple choice), `<socratic_node>`, card, the professor's 13 demo questions, live runs | `server/agent/modes/socratic/`, `shared/modes/socratic.ts`, `src/features/socratic/`, `server/socratic/examples/precalc-demo.ts` | #40 (open, into #38) |
+| The mode in the Phase 0 skeleton: `ask_socratic` v2 (multiple choice), `<socratic_node>`, card, the professor's 13 demo questions, live runs | `server/agent/modes/socratic/`, `shared/modes/socratic.ts`, `src/features/socratic/`, `server/socratic/examples/precalc-demo.ts` | #40 (merged) |
 | Example content | `examples/` | #27, #36; the professor's material in #40 |
 
 ## Interface with the core loop
-- Folders from the core loop (`docs/roles.md`, Phase 0 skeleton #38): `server/agent/modes/socratic/` (prompts, tools), `shared/modes/socratic.ts`, `src/features/socratic/` (card).
-- **Proposed (Bart):** keep the multiple-choice logic in `server/socratic/` and call it from `server/agent/modes/socratic/`: an `ask_socratic`-style tool serves the next multiple-choice question and takes the student's pick, and a `SocraticCard` in `TOOL_CARD_RENDERERS` shows it. To agree with the core-loop owner.
-- Code guards that apply here: one question per turn; no answer key, `whyWrong`, explanation or misconception ids sent to the client until the student gets the question right; no key text in the reply **(proposed)**: today only the "explain my thinking" reply is leak-checked (17:58), and generated stems are not.
+- Folders from the core loop ([`roles.md`](../../roles.md)): `server/agent/modes/socratic/` (prompts, tools), `shared/modes/socratic.ts`, `src/features/socratic/` (card).
+- **Implemented (Bart's proposal, #40 and the agent-loop PR; decision 2026-11-29):** the multiple-choice logic stays in `server/socratic/` and is called from `server/agent/modes/socratic/`: `ask_socratic` serves the next multiple-choice question and takes the student's pick, and a `SocraticCard` in `TOOL_CARD_RENDERERS` shows it.
+- Code guards that apply here: one question per turn; no answer key, `whyWrong`, explanation or misconception ids sent to the client until the student gets the question right; no code check of the tutor's prose against the key (decision 2026-11-28 21:00): the prompts forbid saying it. Only the "explain my thinking" reply is leak-checked (17:58), and generated stems are checked by the judge and the blind solver.
 
 ## Next tasks
 1. Content: foundational questions, misconceptions and follow-ups from the professor's precalculus material (done in #40: 13 questions from TU/e Calculus 2WBB0, Week 3 Lecture 1).
-2. Session loop: foundational question → right/wrong → engagement and difficulty → explain / follow-up → twin → next concept.
+2. Session loop: foundational question → right/wrong → engagement and difficulty → explain / follow-up → twin → next concept (built: `server/agent/modes/socratic/` with `server/socratic/`).
 3. A terminal script to play a student through a lesson, then live runs against Bedrock (done in #40 with scripted students: `live-runs.md` there).
 4. Test with real students; note results here.
 
 ## Open questions
-- **Where the code lives and how it plugs into the core loop** (proposal above), with the core-loop owner. #38 ships LearnHarness free-text Socratic prompts with an opening probe of about 3 questions; that and the decisions here need one design and a merge order.
 - Meeting notes: in per-user question testing, "approach 3 didn't work well and approach 1 gave poor results". Bart to say which approaches those were.
 - How the student asks for a higher or lower level (a control, or free text). The student can ask (14:31); the adaptive target comes on top.
-- Who asks for the switch to another mode when a concept turns out to be unseen.
-- Whether the leak check covers every Socratic reply and generated stem (proposed, not agreed; a core-loop integration question).
+- Settled: the check-in routes the student before Socratic (decision 2026-11-29 00:10), and inside Socratic the tutor offers a switch with the one-click `suggest_mode` card; the student decides.
 - Whether the demo may use the hand-written follow-up bank (offline) or only live generation. `CLAUDE.md` forbids canned **model** replies in the app; the bank is hand-written content, so whether that rule covers it is the open part.
