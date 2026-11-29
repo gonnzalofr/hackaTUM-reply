@@ -30,6 +30,7 @@ import { desiredDifficulty, DIFFICULTY_TOLERANCE, difficultyGap, isValidDifficul
 import type { EngagementState } from './engagement'
 import {
   checkDigression,
+  hopReject,
   DEFAULT_DIGRESSION_CONFIG,
   type AnchorRef,
   type ConceptGraph,
@@ -267,21 +268,24 @@ export async function assessCandidate(
     }
   }
 
-  // 5. Digression
-  const digression = await checkDigression(anchor, { conceptId: candidate.conceptId, text }, deps, config.digression)
-  if (digression.outcome === 'reject') {
-    return reject('digression', `drifts from the original question (${digression.reason})`, { digression })
-  }
-
-  // 6. Judge + solver in parallel (both strong AI, both veto-only, both fail closed)
+  // 5 + 6. Digression, judge and solver run in parallel (they do not depend on each other; the digression scorer is
+  // an AI call too, so running it first added its whole latency to every follow-up). The decision order is unchanged:
+  // a digression reject is still reported first. The judge and the solver are veto-only and fail closed.
+  // The free graph-hop reject comes first: a candidate too far from the anchor costs no AI call at all.
+  const candidateRef = { conceptId: candidate.conceptId, text }
+  const far = hopReject(anchor, candidateRef, deps.graph, config.digression)
+  if (far) return reject('digression', `drifts from the original question (${far.reason})`, { digression: far })
   const blindOptions = shuffled(
     candidate.options.map(({ id, text: t }) => ({ id, text: t })),
     deps.random ?? Math.random,
   )
-  const [judged, solved] = await Promise.allSettled([
-    deps.judge(anchor, candidate, student),
-    deps.solve(candidate.stem, blindOptions),
+  const [digression, [judged, solved]] = await Promise.all([
+    checkDigression(anchor, candidateRef, deps, config.digression),
+    Promise.allSettled([deps.judge(anchor, candidate, student), deps.solve(candidate.stem, blindOptions)]),
   ])
+  if (digression.outcome === 'reject') {
+    return reject('digression', `drifts from the original question (${digression.reason})`, { digression })
+  }
   const judge = judged.status === 'fulfilled' ? judged.value : null
   const solver = solved.status === 'fulfilled' ? solved.value : null
   const extra = { digression, judge, solver }

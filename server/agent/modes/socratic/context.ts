@@ -4,7 +4,6 @@
  * Derived from stored answers every turn; never set by the model.
  * OWNER: Socratic mode owner (docs/agent-harness/socratic/README.md).
  */
-import { loadPlan } from '../../../socratic/authoring/store'
 import { DIFFICULTY_SCALE } from '../../../socratic/difficulty'
 import { foundationalFor } from '../../../socratic/foundational'
 import type { ContextBlock, TurnCtx } from '../../core/contracts'
@@ -36,9 +35,31 @@ export function socraticDirective(s: SocraticNodeState): string {
   return `Directive: steady. The student is in the sweet spot (${score}): keep follow-ups at difficulty ${s.targetDifficulty} of 10.`
 }
 
+/**
+ * When the current node has no foundational question left: the next roadmap node (after this one, then wrapping to
+ * earlier ones) that still has an unanswered one, with what the tutor needs to serve it, so it never guesses an id.
+ */
+async function nextNodeBrief(ctx: TurnCtx, nodeId: string): Promise<string> {
+  const nodes = ctx.roadmap?.nodes ?? []
+  const at = nodes.findIndex((n) => n.id === nodeId)
+  const order = [...nodes.slice(at + 1), ...nodes.slice(0, Math.max(at, 0))]
+  const answers = await ctx.store.listAnswers({ studentId: ctx.user.id, lectureId: ctx.session.lectureId })
+  for (const n of order) {
+    const lesson = foundationalFor(ctx.session.lectureId, n.id)
+    const first = lesson ? socraticNodeState(lesson, answers).nextFoundational : null
+    if (!lesson || !first) continue
+    return [
+      `Next node with foundational questions left: nodeId "${n.id}" (${lesson.name}), first questionId "${first.id}". Serve it with ask_socratic (source "foundational") once this node is wrapped up.`,
+      `That node's key concept (the professor's): ${lesson.keyConcept}`,
+      "That node's known misconceptions (id: the wrong belief | why it is wrong, for you only):",
+      ...lesson.misconceptions.map((m) => `- ${m.id}: ${m.text} | ${m.correction}`),
+    ].join('\n')
+  }
+  return 'No other roadmap node has foundational questions left: wrap up the node and say the Socratic round is done.'
+}
+
 export async function socraticNodeContext(ctx: TurnCtx): Promise<ContextBlock[]> {
-  // The professor's approved questions, after a restart. A failing file store must not stop the session.
-  await loadPlan(ctx.session.lectureId).catch((err: Error) => console.warn('lesson plan not loaded:', err.message))
+  // The professor's approved questions are loaded once at the start of the turn (server/agent/core/run-turn.ts).
   const current = ctx.roadmap?.currentNodeId ?? ctx.session.currentNodeId
   // No current node yet: the first roadmap node that has the professor's foundational questions.
   const nodeId = current ?? ctx.roadmap?.nodes.find((n) => foundationalFor(ctx.session.lectureId, n.id))?.id ?? null
@@ -55,6 +76,7 @@ export async function socraticNodeContext(ctx: TurnCtx): Promise<ContextBlock[]>
   const next = s.nextFoundational
     ? `Next foundational question: questionId "${s.nextFoundational.id}" (${done + 1} of ${lesson.pool.length}).`
     : `All ${lesson.pool.length} foundational questions are answered.`
+  const afterNode = s.nextFoundational ? null : await nextNodeBrief(ctx, nodeId)
   const followups = s.lastWrong
     ? `The last answer was wrong: ${MAX_FOLLOWUPS - s.followUpsSinceFoundational} follow-up(s) left before the next foundational question${s.student.pickedMisconception ? `; the student holds ${s.student.pickedMisconception.id}` : ''}.`
     : 'The last answer was right (or none yet): no follow-up now; serve the next foundational question.'
@@ -64,6 +86,7 @@ export async function socraticNodeContext(ctx: TurnCtx): Promise<ContextBlock[]>
     'Known misconceptions (id: the wrong belief | why it is wrong, for you only):',
     ...lesson.misconceptions.map((m) => `- ${m.id}: ${m.text} | ${m.correction}`),
     next,
+    ...(afterNode ? [afterNode] : []),
     followups,
     `Student state: ${s.engagement.zone.replace('_', ' ')}${s.engagement.level === 'none' ? '' : ` (${s.engagement.level})`}, ${s.engagement.correct} of ${s.engagement.answered} right on this node. Target difficulty for a follow-up: ${s.targetDifficulty} of 10 (±1).`,
     start ?? socraticDirective(s),

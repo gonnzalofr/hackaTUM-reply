@@ -109,7 +109,7 @@ function gradeAnswer(input: AskCheckInput, raw: unknown): AnswerOutcome {
       correct: false,
       grade,
       meta: { selected: [], ...(answer.thinking ? { thinking: answer.thinking } : {}) },
-      resultText: JSON.stringify({ kind: 'ask_check', dontKnow: true }),
+      resultText: JSON.stringify({ kind: 'ask_check', dontKnow: true, ...(answer.thinking ? { thinking: answer.thinking } : {}) }),
     }
   }
 

@@ -149,6 +149,41 @@ describe('assessCandidate', () => {
     expect((await assess(good, v({ difficultyFit: 'too_easy' }), bored)).reason).toBe('too_easy_for_bored')
   })
 
+  it('runs the digression check concurrently with the judge and the solver', async () => {
+    const order: string[] = []
+    let releaseDrift!: () => void
+    const driftGate = new Promise<void>((r) => (releaseDrift = r))
+    const d = deps()
+    d.scoreDrift = vi.fn(async () => {
+      order.push('drift:start')
+      await driftGate
+      order.push('drift:end')
+      return 1
+    })
+    d.judge = vi.fn(async () => (order.push('judge'), okJudge))
+    d.solve = vi.fn(async () => (order.push('solve'), okSolver))
+    const done = assess(good, d)
+    await new Promise((r) => setTimeout(r, 20))
+    // The drift scorer is still pending: judge and solver must already have started.
+    expect(order).toEqual(['drift:start', 'judge', 'solve'])
+    releaseDrift()
+    expect(await done).toMatchObject({ verdict: 'approve' })
+  })
+
+  it('a candidate too far in the concept graph is rejected in code: no drift, judge or solver call', async () => {
+    const d = deps()
+    const r = await assess({ ...good, conceptId: 'unrelated-topic' }, d)
+    expect(r).toMatchObject({ verdict: 'reject', reason: 'digression', digression: { reason: 'too_far_in_graph' } })
+    expect(d.scoreDrift).not.toHaveBeenCalled()
+    expect(d.judge).not.toHaveBeenCalled()
+    expect(d.solve).not.toHaveBeenCalled()
+  })
+
+  it('a digression reject still wins over a passing judge and solver', async () => {
+    const r = await assess({ ...good, conceptId: 'unrelated-topic' }, deps())
+    expect(r).toMatchObject({ verdict: 'reject', reason: 'digression' })
+  })
+
   it('fails closed when the judge or the solver errors', async () => {
     expect((await assess(good, deps({ judge: new Error('down') }))).reason).toBe('judge_failed')
     expect((await assess(good, deps({ solver: new Error('down') }))).reason).toBe('solver_failed')

@@ -352,6 +352,43 @@ describe('state, pressure and context', () => {
   })
 })
 
+describe('<socratic_node> after a node is finished', () => {
+  const fgRight = (n: 1 | 2 | 3) => row({ source: 'foundational', questionId: `fg-${n}`, stem: lesson.pool[n - 1].stem }, true)
+  const next = foundationalFor(DEMO_LECTURE_ID, 'average-rate-of-change')!
+
+  it('names the next node that still has an unanswered foundational question: nodeId, questionId, key concept, misconceptions', async () => {
+    const [block] = await socraticNodeContext(ctxWith([fgRight(1), fgRight(2), fgRight(3)]))
+    expect(block.text).toContain('All 3 foundational questions are answered.')
+    expect(block.text).toContain(`nodeId "average-rate-of-change"`)
+    expect(block.text).toContain(`questionId "${next.pool[0].id}"`)
+    expect(block.text).toContain(next.keyConcept)
+    expect(block.text).toContain(next.misconceptions[0].id)
+  })
+
+  it('skips a following node the student already finished', async () => {
+    const arcDone = next.pool.map((q) => row({ source: 'foundational', questionId: q.id, stem: q.stem }, true, { nodeId: 'average-rate-of-change' }))
+    const [block] = await socraticNodeContext(ctxWith([fgRight(1), fgRight(2), fgRight(3), ...arcDone]))
+    expect(block.text).toContain('nodeId "limits-intuition"')
+    expect(block.text).not.toContain('nodeId "average-rate-of-change"')
+  })
+
+  it('wraps to an earlier node when the current node is the last one', async () => {
+    const last = 'secant-to-tangent'
+    const lastLesson = foundationalFor(DEMO_LECTURE_ID, last)!
+    const lastDone = lastLesson.pool.map((q) => row({ source: 'foundational', questionId: q.id, stem: q.stem }, true, { nodeId: last }))
+    const ctx = { ...ctxWith(lastDone), session: { lectureId: DEMO_LECTURE_ID, currentNodeId: last } as never, roadmap: { ...roadmap, currentNodeId: last } }
+    const [block] = await socraticNodeContext(ctx)
+    expect(block.text).toContain('nodeId "functions-and-graphs"')
+    expect(block.text).toContain('first questionId "fg-1"')
+  })
+
+  it('says so when no node is left, and names nothing while the node still has questions', async () => {
+    const all = precalcDemoLessons.flatMap((l) => l.pool.map((q) => row({ source: 'foundational', questionId: q.id, stem: q.stem }, true, { nodeId: l.conceptId })))
+    expect((await socraticNodeContext(ctxWith(all)))[0].text).toContain('No other roadmap node has foundational questions left')
+    expect((await socraticNodeContext(ctxWith([fgRight(1)])))[0].text).not.toContain('nodeId "average-rate-of-change"')
+  })
+})
+
 describe('ask_check in the Socratic mode', () => {
   const check = (nodeId: string) => ({
     type: 'check', nodeId, question: 'Q?', options: [{ label: 'A' }, { label: 'B' }], explanation: 'because', correctAnswer: 'A',

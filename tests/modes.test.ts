@@ -220,6 +220,10 @@ describe('ask_check', () => {
     const dk = askCheckTool.onAnswer!(input, { dontKnow: true }, ctx)
     expect(dk).toMatchObject({ correct: false, grade: { selected: [] } })
     expect(JSON.parse(dk.resultText)).toEqual({ kind: 'ask_check', dontKnow: true })
+    // The explanation the card forces the student to write reaches the tutor (and is stored on the answer).
+    const dkWhy = askCheckTool.onAnswer!(input, { dontKnow: true, thinking: 'I never saw a secant line' }, ctx)
+    expect(JSON.parse(dkWhy.resultText)).toEqual({ kind: 'ask_check', dontKnow: true, thinking: 'I never saw a secant line' })
+    expect(dkWhy.meta).toMatchObject({ thinking: 'I never saw a secant line' })
     const multi = askCheckTool.input.parse({ ...CHECK, multiSelect: true, correctAnswer: ['a', 'b'] })
     expect(askCheckTool.onAnswer!(multi, { dontKnow: false, values: ['a'], confidence: 70 }, ctx).correct).toBe(false)
     expect(askCheckTool.onAnswer!(multi, { dontKnow: false, values: ['b', 'a'], confidence: 70 }, ctx).correct).toBe(true)
