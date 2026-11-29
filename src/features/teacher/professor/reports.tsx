@@ -1,0 +1,154 @@
+/** The professor report: Overview (two rings), Briefing (what to fix in class) and Focus (one question at a time). */
+import { useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import type { QuestionStats, SocraticReport as Report } from '@shared/modes/socratic'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
+import { hardestOf, pct } from './format'
+import { Answers, Inline, Suggest } from './shared'
+import { StatRing } from './StatRing'
+
+export function Overview({ report }: { report: Report }) {
+  const p = report.participation
+  const bands = { 'below 50%': ['stroke-red', 'bg-red'], '50–79%': ['stroke-yellow', 'bg-yellow'], '80% and above': ['stroke-green', 'bg-green'] } as const
+  return (
+    <div className="grid gap-3 md:grid-cols-2">
+      <StatRing
+        title="First-try accuracy"
+        main={pct(report.firstTry.classAverage)}
+        sub="before any follow-up"
+        parts={report.firstTry.distribution.map((d) => ({ name: d.band, value: d.students, stroke: bands[d.band][0], dot: bands[d.band][1] }))}
+      />
+      <StatRing
+        title="Finished preparing"
+        delay={0.2}
+        main={p.completed === null ? 'Hidden' : `${p.completed}`}
+        sub={p.completed !== null && report.roster !== null ? `of ${report.roster} students` : 'students'}
+        parts={
+          p.completed !== null && p.started !== null && p.notStarted !== null
+            ? [
+                { name: 'Finished', value: p.completed, stroke: 'stroke-primary', dot: 'bg-primary' },
+                { name: 'In progress', value: p.started, stroke: 'stroke-primary/40', dot: 'bg-primary/40' },
+                { name: 'Not started', value: p.notStarted, stroke: 'stroke-input', dot: 'bg-input' },
+              ]
+            : []
+        }
+      />
+    </div>
+  )
+}
+
+function Correction({ q }: { q: QuestionStats }) {
+  if (!q.topMisconception) return null
+  return (
+    <div className="space-y-1 rounded-lg bg-destructive/8 p-3 dark:bg-destructive/16">
+      <p className="text-destructive-foreground text-xs">{pct(q.topMisconception.share)} of the class believe</p>
+      <p className="text-base">
+        <Inline>{q.topMisconception.belief}</Inline>
+      </p>
+      <p className="text-text-secondary text-xs">
+        Your correction: <Inline>{q.topMisconception.correction}</Inline>
+      </p>
+    </div>
+  )
+}
+
+/** Briefing: one calm page that reads like a note before class. What to fix, nothing else. */
+export function Briefing({ report }: { report: Report }) {
+  // Three different things to fix: a misconception behind two questions is listed once, at its hardest question.
+  const top = hardestOf(report)
+    .filter((q, i, all) => !q.topMisconception || all.findIndex((x) => x.topMisconception?.id === q.topMisconception?.id) === i)
+    .slice(0, 3)
+  return (
+    <div className="space-y-12">
+      <p className="text-3xl font-semibold">
+        {report.participation.completed === null ? 'Your class is preparing.' : `${report.participation.completed} of ${report.roster} students are prepared.`}{' '}
+        <span className="text-muted-foreground">
+          {report.firstTry.classAverage === null ? '' : `They got ${pct(report.firstTry.classAverage)} right on the first try.`}
+        </span>
+      </p>
+      <section className="space-y-2">
+        <h2 className="text-muted-foreground text-sm">Fix these in class</h2>
+        {top.length === 0 && <p className="text-muted-foreground text-sm">Shown once at least 3 students have answered.</p>}
+        <ol>
+          {top.map((q, i) => (
+            <li key={q.questionId} className="grid grid-cols-[2rem_1fr] gap-3 border-border border-t py-6">
+              <span className="font-mono text-muted-foreground text-sm">{i + 1}</span>
+              <div className="space-y-3">
+                <p className="text-xl">
+                  <Inline>{q.topMisconception?.belief ?? q.stem}</Inline>
+                </p>
+                <p className="text-muted-foreground text-sm">
+                  {pct(q.correctRate)} got this right: <Inline>{q.stem}</Inline>
+                </p>
+                {q.topMisconception && (
+                  <p className="text-base text-text-secondary">
+                    <Inline>{q.topMisconception.correction}</Inline>
+                  </p>
+                )}
+                <Suggest report={report} questionId={q.questionId} />
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  )
+}
+
+/** Focus: one question at a time, large, with arrows. Could be projected in the lecture: it names no student. */
+export function Focus({ report }: { report: Report }) {
+  const list = hardestOf(report)
+  const [i, setI] = useState(0)
+  const q = list[i]
+  if (!q) return <p className="text-muted-foreground text-sm">Shown once at least 3 students have answered.</p>
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex gap-1.5">
+          {list.map((x, n) => (
+            <button
+              key={x.questionId}
+              type="button"
+              aria-label={`Question ${n + 1}`}
+              aria-current={n === i}
+              onClick={() => setI(n)}
+              className={cn('h-1.5 w-8 cursor-pointer rounded-full transition-colors', n === i ? 'bg-primary' : 'bg-input')}
+            />
+          ))}
+        </div>
+        <div className="flex gap-1">
+          <Button size="icon" variant="ghost" aria-label="Previous question" disabled={i === 0} onClick={() => setI(i - 1)}>
+            <ChevronLeft aria-hidden />
+          </Button>
+          <Button size="icon" variant="ghost" aria-label="Next question" disabled={i === list.length - 1} onClick={() => setI(i + 1)}>
+            <ChevronRight aria-hidden />
+          </Button>
+        </div>
+      </div>
+      <Card key={q.questionId} className="gap-8 p-8">
+        <p className="text-2xl leading-relaxed">
+          <Inline>{q.stem}</Inline>
+        </p>
+        <p className="text-muted-foreground text-sm">
+          <span className="mr-2 font-semibold text-5xl text-foreground">{pct(q.correctRate)}</span>
+          right on the first try, {q.answered} students
+        </p>
+        <Answers q={q} />
+        <Correction q={q} />
+        <Suggest key={q.questionId} report={report} questionId={q.questionId} />
+        <div className="flex items-center justify-between border-border border-t pt-4">
+          <Button variant="secondary" size="md" disabled={i === 0} onClick={() => setI(i - 1)}>
+            <ChevronLeft aria-hidden />
+            Back
+          </Button>
+          <Button variant="primary" size="md" disabled={i === list.length - 1} onClick={() => setI(i + 1)}>
+            Next
+            <ChevronRight aria-hidden />
+          </Button>
+        </div>
+      </Card>
+    </div>
+  )
+}

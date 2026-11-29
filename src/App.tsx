@@ -17,6 +17,9 @@ import { EntryPage } from './pages/EntryPage'
 import { GatePage } from './pages/GatePage'
 import { LecturePage } from './pages/LecturePage'
 import { StudentHome } from './pages/StudentHome'
+import { ProfessorLessonsPage } from './pages/ProfessorLessonsPage'
+import { ProfessorNewLessonPage } from './pages/ProfessorNewLessonPage'
+import { ProfessorReportPage } from './pages/ProfessorReportPage'
 import { TeacherPage } from './pages/TeacherPage'
 import { VisualHub } from './visuals/VisualHub'
 
@@ -114,7 +117,10 @@ export function AppRoutes() {
         </Route>
         <Route path="/" element={<HashRedirect />} />
         <Route element={<Shell />}>
-          <Route path="/teacher" element={<TeacherPage />} />
+          <Route path="/teacher" element={<ProfessorLessonsPage />} />
+          <Route path="/teacher/new" element={<ProfessorNewLessonPage />} />
+          <Route path="/teacher/lesson/:id" element={<ProfessorReportPage />} />
+          <Route path="/teacher/full" element={<TeacherPage />} />
           <Route path="/debug/visual/:id" element={<DebugVisualPage />} />
         </Route>
       </Route>

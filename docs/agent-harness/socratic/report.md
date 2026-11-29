@@ -1,7 +1,7 @@
 # The professor's Socratic report
 
 What the professor sees about the class before the lecture, from the Socratic mode's answers. Owner: Bart (Socratic).
-Screen: "Socratic insights" on the teacher page (`src/features/teacher/SocraticReport.tsx`). Routes: `GET /api/lectures/:id/socratic-report`, `POST /api/lectures/:id/socratic-report/questions/:questionId/suggestion` (teacher of the lecture only). Numbers: `server/socratic/report.ts` (pure code). Contract: `shared/modes/socratic.ts`.
+Screens: `/teacher/lesson/:id` with three tabs, **Overview** (two rings), **Briefing** (what to fix in class) and **Focus** (one question at a time) (`src/features/teacher/professor/`); the full report stays as "Socratic Insights" on `/teacher/full` (`src/features/teacher/SocraticReport.tsx`). Routes: `GET /api/lectures/:id/socratic-report`, `POST /api/lectures/:id/socratic-report/questions/:questionId/suggestion` (teacher of the lecture only). Numbers: `server/socratic/report.ts` (pure code). Contract: `shared/modes/socratic.ts`.
 
 ## Decisions (Bart, 2026-11-28)
 - **Class level only.** The professor never sees which student picked what; no student id or name appears in the report. A question or topic answered by **fewer than 3 students** shows neither its count nor a breakdown. With fewer than 3 students **who actually answered** (whatever the class size), every count is withheld, because "1 finished" can say who took part. The spread over score bands is also withheld when any band of a real cohort would hold 1 or 2 students.
