@@ -3,7 +3,7 @@
  * ~930 px) and one content panel. No global top bar here; each page draws its own thin one.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Outlet } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 import { PanelLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Hint } from '@/components/ui/tooltip'
@@ -11,6 +11,7 @@ import { listCoursesWithLectures } from '../../lib/api'
 import { useAsync } from '../../lib/use-async'
 import { useUser } from '../../lib/user-state'
 import { MOD } from '../session/keys'
+import { useLectureRoadmaps } from './lecture-roadmaps'
 import { Sidebar } from './Sidebar'
 import { ShellContext, type LectureChrome, type ShellState } from './shell-context'
 
@@ -21,7 +22,21 @@ export function StudentShell() {
   const [collapsed, setCollapsed] = useState(() => window.matchMedia(NARROW).matches)
   const [chrome, setChrome] = useState<LectureChrome | null>(null)
   const { data: courses, loading: lecturesLoading, error: lecturesError } = useAsync(() => listCoursesWithLectures(), user?.id)
-  const lectures = useMemo(() => (courses ?? []).flatMap((c) => c.lectures ?? []), [courses])
+  const courseList = useMemo(() => courses ?? [], [courses])
+  const lectures = useMemo(() => courseList.flatMap((c) => c.lectures ?? []), [courseList])
+  const lectureIds = useMemo(() => lectures.map((l) => l.id), [lectures])
+
+  // Progress made in a lecture shows when the student comes back to the home page: fetch the roadmaps again then.
+  const isHome = useLocation().pathname === '/student'
+  const [homeVisit, setHomeVisit] = useState({ home: isHome, count: 0 })
+  if (homeVisit.home !== isHome) setHomeVisit({ home: isHome, count: homeVisit.count + (isHome ? 1 : 0) })
+  const roadmaps = useLectureRoadmaps(user?.id, lectureIds, homeVisit.count)
+
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 60_000)
+    return () => clearInterval(t)
+  }, [])
 
   const toggleSidebar = useCallback(() => setCollapsed((c) => !c), [])
 
@@ -44,8 +59,8 @@ export function StudentShell() {
   }, [])
 
   const value = useMemo<ShellState>(
-    () => ({ collapsed, toggleSidebar, lectures, lecturesLoading, lecturesError, chrome, setChrome }),
-    [collapsed, toggleSidebar, lectures, lecturesLoading, lecturesError, chrome],
+    () => ({ collapsed, toggleSidebar, courses: courseList, lectures, roadmaps, now, lecturesLoading, lecturesError, chrome, setChrome }),
+    [collapsed, toggleSidebar, courseList, lectures, roadmaps, now, lecturesLoading, lecturesError, chrome],
   )
 
   return (

@@ -571,7 +571,7 @@ function QuestionDetail({
           <div className="space-y-3 border-t border-border pt-3">
             {/* One suggestion per question: it is cached per answer count on the server, so a second click would only repeat it. */}
             {!suggestion && (
-              <Button variant="primary" size="md" onClick={() => void ask()} loading={asking}>
+              <Button variant="secondary" size="md" onClick={() => void ask()} loading={asking}>
                 <Sparkles aria-hidden />
                 {asking ? 'Thinking…' : 'Suggest how to adapt the lecture'}
               </Button>

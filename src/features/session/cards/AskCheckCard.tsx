@@ -44,7 +44,7 @@ function AnsweredCard({ q, state, answer, grade }: ToolCardProps & { q: AskCheck
   return (
     <Card className="gap-3 p-4">
       <div className="flex items-center justify-between">
-        <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{q.type === 'predict' ? 'Predict' : 'Check'}</span>
+        <span className="text-xs font-medium text-muted-foreground">{q.type === 'predict' ? 'Predict' : 'Check'}</span>
         <OutcomeBadge outcome={outcome} />
       </div>
       <Markdown className="text-base font-medium text-foreground">{q.question}</Markdown>

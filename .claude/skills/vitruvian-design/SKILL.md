@@ -34,7 +34,7 @@ Components are coss primitives (the `coss` skill); this skill decides how they l
 - Text: `text-foreground` (#f7f8f8), `text-text-secondary` (#d0d6e0) for body prose,
   `text-muted-foreground` (#8a8f98) for labels and meta, `text-text-quaternary` (#62666d) only for
   placeholders and disabled text (it is below 4.5:1).
-- **Indigo is for the one primary action, focus and selection.** `bg-primary` (#5e6ad2) is the primary action;
+- **Indigo is for the one primary action, focus and selection.** At most one indigo button per screen, never on an action that repeats every turn (submit, check, send, next): those are `secondary`. `bg-primary` (#5e6ad2) is the primary action;
   `text-link` (#828fff dark) links; the focus ring is indigo. It never marks a state. No gradients on surfaces.
 - **Several accents, each with one job** (decided 2026-11-28 19:20): `text-red` struggling and errors, `text-orange`,
   `text-yellow` introduced, deadlines and the key-concept star, `text-green` consolidated and success, `text-blue`
@@ -61,10 +61,10 @@ features `cv01` and `ss03`, all set in the theme. Weights are Linear's: `font-me
 | `text-3xl` … `text-8xl` | 32 … 72 | page titles and the hero; tracking −0.022em is built in |
 
 A hero jumps straight from 15 px body to 56 to 72 px display with nothing between. Mono is JetBrains
-Mono (`font-mono`, standing in for Linear's commercial Berkeley Mono): code, keys, step numbers,
-small uppercase labels.
+Mono (`font-mono`, standing in for Linear's commercial Berkeley Mono): code, keys and step numbers.
+Labels (card, dock and section headers) are sentence case in the UI font, `text-xs font-medium text-muted-foreground`: never uppercase, never mono.
 
-**Space and shape.** 4 px unit (Tailwind's spacing scale already is). Controls are 24, 28, 32 or 40 px tall (our `Button` sizes xs, sm, md, lg), rows 28 to 36 px. Radii follow Linear's ladder, which is Tailwind's:
+**Space and shape.** 4 px unit (Tailwind's spacing scale already is). Controls are 24, 28 or 32 px tall (our `Button` sizes xs, sm, md; there is no larger button), rows 28 to 36 px. Radii follow Linear's ladder, which is Tailwind's:
 `rounded-sm` 4 kbd and tags, `rounded-md` 6 controls, `rounded-lg` 8 rows and inputs, `rounded-card` 9 (ours) cards,
 `rounded-xl` 12 floating panels, `rounded-2xl` 16, `rounded-full` pills and icon buttons. Group with space, not boxes.
 

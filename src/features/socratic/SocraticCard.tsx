@@ -25,7 +25,7 @@ function SocraticBody({ q, state, grade, answer }: ToolCardProps & { q: AskSocra
 
   return (
     <div className="space-y-3 rounded-lg border border-border bg-card p-4 text-sm">
-      <div className="flex items-center justify-between text-[11px] uppercase tracking-wide text-muted-foreground">
+      <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
         <span>{heading}</span>
         {state === 'dismissed' && <span>Skipped</span>}
       </div>

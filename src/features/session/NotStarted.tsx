@@ -24,19 +24,19 @@ export function NotStarted({ title, goal: givenGoal = null, roadmap, error = nul
     <div className="flex h-full overflow-y-auto">
       <div className="m-auto flex w-full max-w-[34rem] flex-col gap-6 px-6 py-12">
         <div className="flex flex-col gap-2">
-          <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Prepare</p>
+          <p className="text-xs font-medium text-muted-foreground">Prepare</p>
           <h1 className="text-3xl font-semibold text-foreground">{title}</h1>
           {goal && <p className="text-base text-text-secondary">{goal}</p>}
           {error && <p role="alert" className="text-sm text-destructive-foreground">{error}</p>}
         </div>
         {roadmap && (
           <Card className="gap-2 p-4">
-            <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Roadmap</p>
+            <p className="text-xs font-medium text-muted-foreground">Roadmap</p>
             <RoadmapMap roadmap={roadmap} />
           </Card>
         )}
         <div className="flex flex-col items-start gap-2">
-          <Button size="lg" variant="primary" onClick={onStart} autoFocus>
+          <Button size="md" variant="primary" onClick={onStart} autoFocus>
             Start
             <Kbd className="bg-transparent text-primary-foreground">↵</Kbd>
           </Button>

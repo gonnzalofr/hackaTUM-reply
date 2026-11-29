@@ -86,7 +86,7 @@ export function RoadmapPanelBody({
   return (
     <div className={cn('flex min-h-0 flex-col gap-3', className)}>
       <div className="flex items-center justify-between">
-        <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Roadmap</p>
+        <p className="text-xs font-medium text-muted-foreground">Roadmap</p>
         <div className="flex items-center gap-1">
           <span className="text-xs text-muted-foreground">
             {done}/{total} consolidated
@@ -110,7 +110,7 @@ export function RoadmapPanelBody({
       {here && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <span aria-hidden className="size-0 shrink-0 border-y-[4px] border-l-[7px] border-y-transparent border-l-primary" />
-          <span className="font-mono text-[11px] uppercase tracking-wider text-link">You are here</span>
+          <span className="text-xs font-medium text-link">You are here</span>
           <span className="min-w-0 flex-1 truncate text-foreground" style={{ fontFamily: 'var(--pele-font)', fontSize: 14 }}>
             {here.title}
           </span>
