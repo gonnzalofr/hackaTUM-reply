@@ -5,7 +5,7 @@
  * What it shows is decided by `dockState` (dock.ts).
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Check, Send } from 'lucide-react'
+import { Camera, Check, Send } from 'lucide-react'
 import { AskCheckPublicSchema, type AnswerPayload, MAX_INPUT_CHARS } from '@shared/core'
 import { AskSocraticPublicSchema } from '@shared/modes/socratic'
 import { Markdown } from '@/components/Markdown'
@@ -20,8 +20,10 @@ import { cn } from '@/lib/utils'
 import { canSubmitCheck, checkAnswer, reasoningOk, reasoningShortfall } from './answer'
 import type { DockState } from './dock'
 import { DOCK_SURFACE, MOD } from './keys'
+import { createPhotoUploader, IDLE_PHOTO_STATE, PHOTO_ACCEPT, type PhotoUploader, type PhotoUploadState } from './photo-upload'
 
 export interface DockProps {
+  sessionId: string
   state: DockState
   busy: boolean
   draft: string
@@ -56,7 +58,18 @@ export function Dock(props: DockProps) {
       </div>
     )
   }
-  if (state.kind === 'practice-answer') return <PracticeAnswerDock busy={props.busy} draft={props.draft} onDraft={props.onDraft} onSend={props.onSend} />
+  if (state.kind === 'practice-answer') {
+    return (
+      <PracticeAnswerDock
+        key={props.sessionId}
+        sessionId={props.sessionId}
+        busy={props.busy}
+        draft={props.draft}
+        onDraft={props.onDraft}
+        onSend={props.onSend}
+      />
+    )
+  }
   return <Composer {...props} lead={state.kind === 'next-problem' ? <Button variant="primary" disabled={props.busy} onClick={props.onNext}>Next problem</Button> : undefined} />
 }
 
@@ -270,23 +283,73 @@ function Composer({ busy, draft, onDraft, onSend, lead }: DockProps & { lead?: R
   )
 }
 
+export interface PracticeAnswerDockProps {
+  sessionId: string
+  busy: boolean
+  draft: string
+  onDraft: (v: string) => void
+  onSend: (text?: string) => void
+  /** Optional initial photo upload UI state (used in tests). */
+  initialPhotoState?: PhotoUploadState
+}
+
 // The working field is the session's shared draft, so a send that never reached the server comes back into it.
-function PracticeAnswerDock({ busy, draft, onDraft, onSend }: { busy: boolean; draft: string; onDraft: (v: string) => void; onSend: (text?: string) => void }) {
+export function PracticeAnswerDock({ sessionId, busy, draft, onDraft, onSend, initialPhotoState }: PracticeAnswerDockProps) {
+  const [photo, setPhoto] = useState<PhotoUploadState>(initialPhotoState ?? IDLE_PHOTO_STATE)
+  const [focusSeq, setFocusSeq] = useState(0)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const draftRef = useRef(draft)
+  const onDraftRef = useRef(onDraft)
+  useEffect(() => {
+    draftRef.current = draft
+    onDraftRef.current = onDraft
+  })
+
+  const uploaderRef = useRef<PhotoUploader | null>(null)
+  useEffect(() => {
+    const uploader = createPhotoUploader(sessionId, {
+      getDraft: () => draftRef.current,
+      onDraft: (next) => onDraftRef.current(next),
+      onState: setPhoto,
+      onFocus: () => setFocusSeq((n) => n + 1),
+    })
+    uploaderRef.current = uploader
+    return () => {
+      uploader.abort()
+      if (uploaderRef.current === uploader) uploaderRef.current = null
+    }
+  }, [sessionId])
+
+  useEffect(() => {
+    if (focusSeq === 0) return
+    const el = textareaRef.current
+    if (!el) return
+    el.focus()
+    el.setSelectionRange(el.value.length, el.value.length)
+  }, [focusSeq])
+
   const text = draft
   const has = text.trim().length > 0
   const send = () => {
-    if (!has || busy) return
+    if (!has || busy || photo.uploading) return
+    uploaderRef.current?.clearFeedback()
     onSend() // sends the draft and clears it; a failed send restores it
   }
   return (
     <div className={cn(DOCK_SURFACE, 'flex flex-col gap-2 p-3')}>
       <DockHeader label="Practice · your working" />
       <Textarea
+        ref={textareaRef}
         maxLength={MAX_INPUT_CHARS}
         autoFocus
         value={text}
         disabled={busy}
-        onChange={(e) => onDraft(e.target.value)}
+        onChange={(e) => {
+          const next = e.target.value
+          onDraft(next)
+          if (next.trim().length === 0 && photo.notice) uploaderRef.current?.clearFeedback()
+        }}
         onKeyDown={(e) => {
           if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
             e.preventDefault()
@@ -294,12 +357,51 @@ function PracticeAnswerDock({ busy, draft, onDraft, onSend }: { busy: boolean; d
           }
         }}
         className="[&_textarea]:resize-none"
-        placeholder="Write your working and your answer. Stuck? Say where, and ask for a hint."
+        placeholder="Write your working and your answer, or upload a photo. Stuck? Say where, and ask for a hint."
         aria-label="Your working"
       />
-      <div className="flex items-center justify-between">
-        <span />
-        <SubmitButton disabled={!has || busy} onClick={send} label="Send" />
+      {photo.error && (
+        <p role="alert" className="text-xs text-destructive-foreground">
+          {photo.error}
+        </p>
+      )}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={PHOTO_ACCEPT}
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden="true"
+            disabled={busy || photo.uploading}
+            onChange={(e) => void uploaderRef.current?.onInputChange(e.currentTarget)}
+          />
+          <Hint label="Upload a photo of your handwritten working">
+            <Button
+              variant="ghost"
+              size="sm"
+              loading={photo.uploading}
+              disabled={busy || photo.uploading}
+              onClick={() => fileInputRef.current?.click()}
+              aria-label={photo.uploading ? 'Reading photo…' : 'Upload photo of handwritten working'}
+            >
+              <Camera />
+              <span>Photo</span>
+            </Button>
+          </Hint>
+          {photo.uploading && (
+            <span role="status" aria-live="polite" className="truncate text-xs text-muted-foreground">
+              Reading photo…
+            </span>
+          )}
+          {!photo.uploading && !photo.error && photo.notice && (
+            <span role="status" aria-live="polite" className="truncate text-xs text-muted-foreground">
+              {photo.notice}
+            </span>
+          )}
+        </div>
+        <SubmitButton disabled={!has || busy || photo.uploading} onClick={send} label="Send" />
       </div>
     </div>
   )

@@ -215,6 +215,7 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
           <div className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-gradient-to-t from-card to-transparent" />
           <div className="relative mx-auto w-full max-w-[46rem]">
             <Dock
+              sessionId={sessionId}
               state={dock}
               busy={busy}
               draft={s.draft}
