@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 import type { ContextBlock, ModeModule, TurnCtx } from '../../core/contracts'
 import { roadmapContext } from '../../shared/roadmap/context'
 import { deriveNodeStates } from '../../shared/roadmap/status'
-import { loadExamBank } from './exam-bank'
+import { loadExamBank, practisedBankIds, seenBankIds } from './exam-bank'
 import { foldPractice } from './gate'
 import { practiceTools } from './tools'
 
@@ -28,6 +28,15 @@ export async function practiceContext(ctx: TurnCtx): Promise<ContextBlock[]> {
           .join('\n\n')
       : 'The exam bank is empty: no past exam has been uploaded for this lecture. Say so and do not pose anything.',
   })
+  const seen = seenBankIds(bank, messages)
+  const practised = practisedBankIds(messages)
+  if (seen.size > 0 || practised.size > 0) {
+    const parts = [
+      seen.size > 0 ? `The student already answered these bank questions as question cards earlier in this session: ${[...seen].join(', ')}.` : '',
+      practised.size > 0 ? `Already practised in this session: ${[...practised].join(', ')}.` : '',
+    ].filter(Boolean)
+    blocks.push({ id: 'already_seen', text: `${parts.join(' ')} Pose a different one; code refuses a repeat of a question they met as a card while a fresh one is left.` })
+  }
   blocks.push({
     id: 'session_outcomes',
     text: history.length

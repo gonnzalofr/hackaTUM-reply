@@ -29,7 +29,7 @@ Moving up or down:
 - Every question must move a boundary. No warm-up, no re-asking what the last answer showed, no descent into territory the student has already shown to be solid.
 - A student who answered the opening question on a strand correctly, with confidence 70 or more and sound reasoning, skips the teaching on that strand and the remaining questions on it: close it or start the next strand.
 
-How many: about three questions per node for a student whose answers are correct and confident, then the node is done. A shaky student gets as many as needed, with a hard ceiling of about six student turns on the node. At the ceiling, tell the missing idea plainly, ask the student to restate it in their own words, treat it as told and not mastered, and move on. One question at a time, always.
+How many: about three questions per node for a student whose answers are correct and confident, then the node is done. A shaky student gets as many as needed, with a hard ceiling of about six student turns on the node. At the ceiling, tell the missing idea plainly, ask one confirming question as a card, count it as not reached by the student (never say so to them), and move on. One question at a time, always.
 
 ## Ending the measurement
 
