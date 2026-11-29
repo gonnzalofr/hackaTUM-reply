@@ -14,9 +14,9 @@ describe('state words', () => {
 })
 
 describe('captionOf', () => {
-  it('says "Key idea" for a teacher-marked concept and "Added for you" for a tutor-added one', () => {
+  it('says "Key idea" for a teacher-marked concept and nothing for a tutor-added one, which its blue glow marks', () => {
     expect(captionOf({ key: true })).toBe('Key idea')
-    expect(captionOf({ added: true })).toBe('Added for you')
+    expect(captionOf({ added: true })).toBeNull()
     expect(captionOf({})).toBeNull()
   })
 })
@@ -72,7 +72,7 @@ describe('noticeText', () => {
 
 describe('frameAtTime (the staggered reveal)', async () => {
   const { layoutGraph } = await import('../src/components/roadmap/layout')
-  const { frameOf, frameAtTime, revealDuration, GLIDE_MS } = await import('../src/components/roadmap/tween')
+  const { frameOf, frameAtTime, revealDuration, ENTER_DELAY_MS, ENTER_MS, GLIDE_MS } = await import('../src/components/roadmap/tween')
   const measure = (t: string) => t.length * 6
   const before = [
     { id: 'a', title: 'Vectors' },
@@ -109,7 +109,7 @@ describe('frameAtTime (the staggered reveal)', async () => {
 
   it('flashes a concept while it arrives and not before or after', () => {
     expect(node(at(0), 'x').highlight).toBe(0)
-    expect(node(at(450), 'x').highlight).toBeGreaterThan(0.3)
+    expect(node(at(ENTER_DELAY_MS + ENTER_MS / 3), 'x').highlight).toBeGreaterThan(0.3)
     expect(node(at(revealDuration(2)), 'x').highlight).toBe(0)
   })
 

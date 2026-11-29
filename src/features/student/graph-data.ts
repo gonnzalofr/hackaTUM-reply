@@ -3,7 +3,7 @@ import type { RoadmapEdge, RoadmapNode } from '../../components/roadmap/RoadmapG
 
 /**
  * The effective roadmap as the graph draws it. A concept the tutor added for this student hangs off its base concept
- * by a dashed (remedial) edge, carries its reason for the hover mark, and shows as locked until the student reaches it.
+ * by an edge, carries its reason for the hover mark, and looks like any other concept apart from its glow.
  */
 export function toGraph(rm: EffectiveRoadmap): { nodes: RoadmapNode[]; edges: RoadmapEdge[] } {
   const added = new Set(rm.nodes.filter((n) => n.origin === 'student').map((n) => n.id))
@@ -11,7 +11,7 @@ export function toGraph(rm: EffectiveRoadmap): { nodes: RoadmapNode[]; edges: Ro
     nodes: rm.nodes.map((n) => ({
       id: n.id,
       title: n.title,
-      state: n.origin === 'student' && n.state === 'upcoming' ? 'locked' : n.state,
+      state: n.state,
       key: n.isKey,
       added: n.origin === 'student',
       reason: n.reason,

@@ -92,13 +92,13 @@ export function frameAt(from: AnimFrame | null, to: GraphLayout, t: number): Ani
 }
 
 /** Timing of a reveal, in ms. The concepts already there glide first; each new concept then arrives `STAGGER_MS` after the previous one. */
-export const GLIDE_MS = 450
-export const ENTER_DELAY_MS = 320
-export const ENTER_MS = 560
-export const STAGGER_MS = 600
+export const GLIDE_MS = 900
+export const ENTER_DELAY_MS = 640
+export const ENTER_MS = 1120
+export const STAGGER_MS = 1200
 /** The line toward a new concept starts a little before the concept finishes arriving, and takes this long. */
-const DRAW_LEAD_MS = 160
-const DRAW_MS = 520
+const DRAW_LEAD_MS = 320
+const DRAW_MS = 1040
 
 /** How long a reveal of `count` new concepts runs. */
 export function revealDuration(count: number): number {
