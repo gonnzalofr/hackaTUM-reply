@@ -261,6 +261,8 @@ Verdicts and hints refer to the student's own steps ("your second line", "where 
 
 Code: `server/routes/transcribe.ts` (route), `server/photo/transcribe.ts` (file checks and the model call), tests `tests/photo-input.test.ts`.
 
+**Before step 1, shrink the photo in the browser:** the card calls `compressPhoto(file)` from `src/lib/compress-photo.ts` and uploads the returned blob (phone photos are often 4-12 MB). It scales the long side to at most 2048 px, re-encodes as JPEG (quality 0.85, then down to 0.5 and 1024 px until it is under 3,750,000 bytes) and returns a JPG/PNG/WebP already within both limits unchanged. If it throws, show its `message` and offer typing instead. The server cap stays as the safety net (413 / 422 below), so a client that skips compression is still refused cleanly.
+
 **Step 1, read the photo:** `POST /api/sessions/:id/transcribe`, `multipart/form-data`, one field `file` (the same way the teacher upload sends a file; no `Content-Type` header by hand, let `FormData` set the boundary). The usual `X-User-Id` header applies. Behind the demo gate the route runs the turn guard (`access.turnGuard`) first, and a demo visitor can only reach their own sandbox student's sessions.
 
 - Allowed only for the student who owns the session, in a session whose mode is `practice`, **while a problem is open** (posed and not concluded). Offer the upload button only then.
