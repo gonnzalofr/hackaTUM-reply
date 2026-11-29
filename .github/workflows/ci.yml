@@ -23,7 +23,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: ShellCheck
-        run: shellcheck scripts/*.sh
+        run: |
+          shopt -s nullglob
+          files=(scripts/*.sh)
+          if [ ${#files[@]} -eq 0 ]; then echo "No scripts/*.sh to check"; exit 0; fi
+          shellcheck "${files[@]}"
 
   app:
     name: App (pnpm check)
