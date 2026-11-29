@@ -6,6 +6,8 @@ export interface Item {
   id: string
   role: 'user' | 'assistant' | 'marker'
   blocks: Block[]
+  /** A student message's attached photo as an object URL: kept in client memory only, so it is gone after a reload. */
+  photoUrl?: string
 }
 
 /** Tools whose card waits for the learner's answer through the card (everything else is shown and already answered). */
@@ -28,8 +30,8 @@ export function canContinueOf(payload: { canContinue?: unknown }): boolean {
 let liveCounter = 0
 const liveId = () => `live-${++liveCounter}`
 
-export function appendUser(items: Item[], text: string): Item[] {
-  return [...items, { id: liveId(), role: 'user', blocks: [{ kind: 'text', text }] }]
+export function appendUser(items: Item[], text: string, photoUrl?: string): Item[] {
+  return [...items, { id: liveId(), role: 'user', blocks: [{ kind: 'text', text }], ...(photoUrl ? { photoUrl } : {}) }]
 }
 
 /** Append `block` to the trailing assistant item, creating one when the stream gave no `turn_start`. */

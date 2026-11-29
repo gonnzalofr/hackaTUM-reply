@@ -174,19 +174,16 @@ describe('POST /api/sessions/:id/transcribe', () => {
     expect(model.requests).toHaveLength(0)
   })
 
-  it('needs the practice mode and an open problem', async () => {
-    const m1 = createScriptedModelFn([])
-    const visual = setup(m1, { practice: false })
-    // the visual session has a pose in its transcript too, so only the mode can refuse it
-    const refused = await visual.send(await visual.open(), png(10, 10))
-    expect(refused.status).toBe(409)
-    expect(await refused.json()).toMatchObject({ error: 'wrong_mode' })
-    const m2 = createScriptedModelFn([])
-    const idle = setup(m2, { problem: false })
-    const res = await idle.send(await idle.open(), png(10, 10))
-    expect(res.status).toBe(409)
-    expect(await res.json()).toMatchObject({ error: 'no_active_problem' })
-    expect(m1.requests.length + m2.requests.length).toBe(0)
+  it('reads a photo in any mode of the own session: a visual session and a practice session with no open problem', async () => {
+    const model = createScriptedModelFn([reply([textBlock(READING)]), reply([textBlock(READING)])])
+    const visual = setup(model, { practice: false })
+    const inVisual = await visual.send(await visual.open(), png(10, 10))
+    expect(inVisual.status).toBe(200)
+    expect(await inVisual.json()).toEqual({ text: READING })
+    const idle = setup(model, { problem: false })
+    const inIdle = await idle.send(await idle.open(), png(10, 10))
+    expect(inIdle.status).toBe(200)
+    expect(model.requests).toHaveLength(2)
   })
 
   it('answers "couldn\'t read" when the model fails, without crashing', async () => {
@@ -275,19 +272,13 @@ describe('POST /api/sessions/:id/transcribe behind the demo gate', () => {
     expect(model.requests).toHaveLength(1)
   })
 
-  it('does not count a transcription refused with 409 (wrong mode, no open problem) against the turn limit', async () => {
+  it('counts a transcription in a non-practice session as a turn, like any other', async () => {
     const model = createScriptedModelFn([ok()])
     const { visit } = await gated(model, { limits: { visitorTurnsPerMin: 1 } })
     const v = await visit('demo-code')
-    const wrongMode = await v.practice(v.alex, 'visual')
-    const noProblem = await v.practice(v.sam, 'practice', false)
-    for (const [id, error] of [[wrongMode, 'wrong_mode'], [noProblem, 'no_active_problem'], [wrongMode, 'wrong_mode']] as const) {
-      const refused = await v.transcribe(id, id === noProblem ? v.sam : v.alex)
-      expect(refused.status).toBe(409)
-      expect(await refused.json()).toMatchObject({ error })
-    }
-    // the one admitted turn of the budget is still there for a real transcription
-    expect((await v.transcribe(await v.practice(v.sam), v.sam)).status).toBe(200)
+    const visual = await v.practice(v.alex, 'visual')
+    expect((await v.transcribe(visual, v.alex)).status).toBe(200)
+    expect((await v.transcribe(visual, v.alex)).status).toBe(429)
     expect(model.requests).toHaveLength(1)
   })
 

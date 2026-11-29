@@ -1,36 +1,22 @@
 /**
- * `POST /sessions/:id/transcribe`: the photo of handwritten working in Practice (spec section 10). One separate model
- * call turns the image into text and returns it; nothing is written to the session. The student then submits the
- * confirmed text as a normal `text` turn. Contract: docs/agent-harness/practice/README.md "API for the photo flow".
+ * `POST /sessions/:id/transcribe`: the photo of handwritten working attached in the chat, in any mode (spec section 10).
+ * One separate model call turns the image into text and returns it; nothing is written to the session. The client then
+ * sends the transcription inside one ordinary `text` turn. Contract: docs/agent-harness/practice/README.md "API for the photo flow".
  */
-import { Hono, type Context, type MiddlewareHandler } from 'hono'
+import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { ModelQueueFullError } from '../llm/client'
-import { foldPractice } from '../agent/modes/practice/gate'
 import { MAX_PHOTO_BYTES, MAX_PHOTO_SIDE, UNREADABLE_MESSAGE, sniffImage, transcribePhoto } from '../photo/transcribe'
 import type { DataStore } from '../db/ports'
 import type { AppEnv, RouteFactory } from './index'
 
-/** The refusals that need no model call: the caller's own student session must be in Practice with a problem open. */
+/** The refusals that need no model call: the session must exist and be the caller's own student session, in any mode. */
 async function notReady(c: Context<AppEnv>, store: DataStore, id: string): Promise<Response | null> {
   const user = c.get('user')
   const session = await store.getSession(id)
   if (!session) return c.json({ error: 'not_found' }, 404)
   if (session.userId !== user.id || user.role !== 'student') return c.json({ error: 'forbidden' }, 403)
-  if (session.mode !== 'practice') return c.json({ error: 'wrong_mode', message: 'Photos of working are only read in Practice.' }, 409)
-  if (!foldPractice(await store.listMessages(session.id)).active) {
-    return c.json({ error: 'no_active_problem', message: 'There is no open problem to submit working for.' }, 409)
-  }
   return null
-}
-
-/**
- * Mounted ahead of the demo turn guard: a transcription that would end in 409 sends nothing to the model, so it must not
- * spend the visitor's turn budget. Only the 409 refusals are answered here; everything else falls through to the route.
- */
-export const photoPrecheck = (store: DataStore): MiddlewareHandler<AppEnv> => async (c, next) => {
-  const refusal = await notReady(c, store, c.req.param('id') ?? '')
-  return refusal && refusal.status === 409 ? refusal : next()
 }
 
 export const photoRoutes: RouteFactory = ({ store, turnDeps }) => {
