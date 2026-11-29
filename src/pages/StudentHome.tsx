@@ -14,7 +14,14 @@ import { useUser } from '../lib/user-state'
 function hoursUntil(iso: string | null): number | null {
   if (!iso) return null
   const t = Date.parse(iso)
-  return Number.isNaN(t) ? null : Math.max(0, Math.ceil((t - Date.now()) / 3_600_000))
+  return Number.isNaN(t) ? null : Math.ceil((t - Date.now()) / 3_600_000)
+}
+
+/** "Lecture in N h" before the lecture, "Held today" / "Held N days ago" after it. */
+function whenLabel(hours: number): string {
+  if (hours >= 0) return `Lecture in ${hours} h`
+  const days = Math.floor(-hours / 24)
+  return days === 0 ? 'Held today' : `Held ${days} ${days === 1 ? 'day' : 'days'} ago`
 }
 
 /** "Lecture in N h" and "x/y ready" (best effort; hidden when the roadmap is unavailable). */
@@ -26,7 +33,7 @@ function LectureChips({ lecture }: { lecture: ApiLecture }) {
   const { done, total } = readyCount(data)
   return (
     <div className="flex flex-wrap gap-1.5">
-      {h !== null && <Chip icon={<Clock className="text-yellow" />}>Lecture in {h} h</Chip>}
+      {h !== null && <Chip icon={<Clock className="text-yellow" />}>{whenLabel(h)}</Chip>}
       {data && <Chip icon={<ProgressPie value={total ? done / total : 0} className="text-state-introduced" />}>{done}/{total} ready</Chip>}
     </div>
   )

@@ -245,6 +245,39 @@ describe('sandbox isolation', () => {
     expect(alex.some((n) => n.markdown.includes('Known slip'))).toBe(false)
   })
 
+  it('shows a sandbox student all four courses with their lectures and each new lecture\'s roadmap, all concepts upcoming', async () => {
+    const { visit } = await setup()
+    const v = await visit()
+    const res = await v.req(v.sam, 'GET', '/api/courses')
+    expect(res.status).toBe(200)
+    const { courses } = (await res.json()) as { courses: Array<{ id: string; lectures: unknown[] }> }
+    expect(courses.map((c) => [c.id, c.lectures.length])).toEqual([
+      [SEED_IDS.course, 2],
+      ['course-linalg', 3],
+      ['course-physics', 2],
+      ['course-methods', 3],
+    ])
+    const rm = await v.req(v.sam, 'GET', '/api/lectures/lecture-linalg-1/roadmap')
+    expect(rm.status).toBe(200)
+    const body = (await rm.json()) as { status: string; roadmap: { nodes: Array<{ id: string; state: string }> } }
+    expect(body.status).toBe('published')
+    expect(body.roadmap.nodes).toHaveLength(5)
+    expect(body.roadmap.nodes.every((n) => n.state === 'upcoming')).toBe(true)
+  })
+
+  it('gives the sandbox students their notes outside pre-calculus, with Sam ahead of Alex', async () => {
+    const { visit, store } = await setup()
+    const v = await visit()
+    const count = async (student: string, course: string) => (await store.listConceptNotes(course, student)).length
+    for (const course of ['course-linalg', 'course-physics', 'course-methods']) {
+      expect(await count(v.sam, course), course).toBeGreaterThan(0)
+    }
+    expect(await count(v.sam, 'course-methods')).toBeGreaterThan(await count(v.alex, 'course-methods'))
+    expect(await count(v.sam, 'course-linalg')).toBe(3)
+    const samIntegration = (await store.listConceptNotes('course-methods', v.sam)).find((n) => n.slug === 'basic-integration')
+    expect(samIntegration?.requires).toContain('limits-intuition')
+  })
+
   it('Reset demo gives the same tier a fresh visitor id and an empty sandbox', async () => {
     const { visit, app, cookieOf } = await setup()
     const a = await visit()
