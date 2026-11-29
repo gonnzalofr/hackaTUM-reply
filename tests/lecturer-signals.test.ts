@@ -209,7 +209,7 @@ describe('Socratic report carries the tutor additions (strictly class-level, MIN
     const students = (await loadSocraticReport(store, L, 'students'))!
     const { lecturerSignals: _signals, ...rest } = students
     expect(rest.cohort).toBe('students')
-    expect(rest.topics.map((t) => t.nodeId)).toEqual(['functions-and-graphs', 'average-rate-of-change', 'secant-to-tangent']) // topics are still Bart's, untouched
+    expect(rest.topics.map((t) => t.nodeId)).toEqual(['functions-and-graphs', 'average-rate-of-change', 'secant-to-tangent']) // foundational Socratic topics are untouched
     const simulated = (await loadSocraticReport(store, L, 'simulated'))!
     expect(simulated.lecturerSignals).toBeUndefined()
     expect(JSON.stringify(simulated)).not.toContain('Plugs the number')

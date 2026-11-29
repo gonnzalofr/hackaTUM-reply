@@ -590,9 +590,10 @@ describe('teacher routes', () => {
     }
   })
 
-  it('aggregates readiness strictly at class level once >= 3 students are active, and suppresses nodes/answers backed by < 3 students', async () => {
+  it('enforces small-cell and complement suppression on summary.ready, nodes[].counts, and nodes[].correct, gating overlays and answers independently', async () => {
     const { json, store, newSession } = setup({ extraUsers: [kim, zoe] })
-    // zoe never works on this lecture: must NOT count toward roster.
+    // zoe never works on this lecture initially: must NOT count toward roster.
+    // 3 active students: 1/3 ready (alex only); limits = 1/1/1 split; functions = 1 introduced + 2 upcoming; tangent = 3/3 consolidated.
     await store.saveStudentOverlay(alex.id, 'lec-1', { addedNodes: [], nodeStates: { limits: 'consolidated', tangent: 'consolidated', functions: 'introduced' } })
     await store.saveStudentOverlay(sam.id, 'lec-1', { addedNodes: [], nodeStates: { limits: 'struggling', tangent: 'consolidated' } })
     await store.saveStudentOverlay(kim.id, 'lec-1', { addedNodes: [], nodeStates: { limits: 'introduced', tangent: 'consolidated' } })
@@ -604,46 +605,122 @@ describe('teacher routes', () => {
         { sessionId: session.id, role: 'user', mode: 'visual', modelId: null, content: [], uiPayload: null, status: 'ok' },
       )
     }
-    // 2 distinct students answer on `limits` -> answer counts stay suppressed even though 3 students have overlay states.
+    // 2 distinct students answer on `limits` -> answered stays null.
     await saveAns(alex, 'limits', 't1', true)
     await saveAns(alex, 'limits', 't2', false)
     await saveAns(sam, 'limits', 't3', true)
 
-    const before3 = (await (await json(teacher, 'GET', '/api/lectures/lec-1/readiness')).json()) as LectureReadiness
-    expect(before3.hidden).toBe(false)
-    expect(before3.summary).toEqual({ students: 3, ready: 1 })
-    expect(before3.nodes.find((n) => n.nodeId === 'limits')).toMatchObject({
-      hidden: false,
-      counts: { consolidated: 1, introduced: 1, struggling: 1, upcoming: 0 },
-      answered: null,
-      correct: null,
-    })
-    // Only 1 student touched `functions`: entire node stays withheld.
-    expect(before3.nodes.find((n) => n.nodeId === 'functions')).toMatchObject({
+    const three = (await (await json(teacher, 'GET', '/api/lectures/lec-1/readiness')).json()) as LectureReadiness
+    expect(three.hidden).toBe(false)
+    // 1/3 ready (complement 2/3): both in {1, 2} -> ready suppressed.
+    expect(three.summary).toEqual({ students: 3, ready: null })
+    // 1/1/1 state split fails noSmallBand, and < 3 students answered -> both null, so hidden: true.
+    expect(three.nodes.find((n) => n.nodeId === 'limits')).toMatchObject({
       hidden: true,
       counts: null,
       answered: null,
       correct: null,
     })
-    // 3 students consolidated `tangent`, 0 answered: counts shown, answers null.
-    expect(before3.nodes.find((n) => n.nodeId === 'tangent')).toMatchObject({
+    // 1 introduced + 2 upcoming -> fails noSmallBand -> withheld.
+    expect(three.nodes.find((n) => n.nodeId === 'functions')).toMatchObject({
+      hidden: true,
+      counts: null,
+      answered: null,
+      correct: null,
+    })
+    // 3/3 consolidated (all buckets 0 or >= 3) -> counts visible, answers still null.
+    expect(three.nodes.find((n) => n.nodeId === 'tangent')).toMatchObject({
       hidden: false,
       counts: { consolidated: 3, introduced: 0, struggling: 0, upcoming: 0 },
       answered: null,
       correct: null,
     })
 
-    // Once a 3rd distinct student answers on `limits`, class-level answered/correct become visible.
+    // 3rd distinct student answers on `limits`: answered becomes visible independently of the withheld 1/1/1 counts
+    // (hidden becomes false), while `correct` stays null because only 1 distinct student (`alex`) got an answer wrong.
     await saveAns(kim, 'limits', 't4', true)
-    const res = await json(teacher, 'GET', '/api/lectures/lec-1/readiness')
-    const text = await res.text()
-    const after3 = JSON.parse(text) as LectureReadiness
-    expect(after3).not.toHaveProperty('students')
-    expect(text).not.toMatch(/student-alex|student-sam|student-kim|student-zoe|"Alex"|"Sam"|"Kim"|"Zoe"|studentId|studentName|nodeStates/)
-    expect(after3.nodes.find((n) => n.nodeId === 'limits')).toMatchObject({
+    const after3Ans = (await (await json(teacher, 'GET', '/api/lectures/lec-1/readiness')).json()) as LectureReadiness
+    expect(after3Ans.nodes.find((n) => n.nodeId === 'limits')).toMatchObject({
       hidden: false,
-      counts: { consolidated: 1, introduced: 1, struggling: 1, upcoming: 0 },
+      counts: null,
       answered: 4,
+      correct: null,
+    })
+
+    // Once 3 distinct students also have a wrong answer (studentsCorrect=3, studentsNotCorrect=3), `correct` is safe to show.
+    await saveAns(sam, 'limits', 't5', false)
+    await saveAns(kim, 'limits', 't6', false)
+    const afterSafeCorrect = (await (await json(teacher, 'GET', '/api/lectures/lec-1/readiness')).json()) as LectureReadiness
+    expect(afterSafeCorrect.nodes.find((n) => n.nodeId === 'limits')).toMatchObject({
+      hidden: false,
+      counts: null,
+      answered: 6,
+      correct: 3,
+    })
+
+    // 4th active student (`zoe`) joins without consolidating key concepts, while alex/sam/kim consolidate both key concepts:
+    // 3/4 ready (complement 1) -> ready suppressed; `tangent` has 3 consolidated + 1 upcoming -> counts suppressed.
+    await store.saveStudentOverlay(sam.id, 'lec-1', { addedNodes: [], nodeStates: { limits: 'consolidated', tangent: 'consolidated' } })
+    await store.saveStudentOverlay(kim.id, 'lec-1', { addedNodes: [], nodeStates: { limits: 'consolidated', tangent: 'consolidated' } })
+    await store.saveStudentOverlay(zoe.id, 'lec-1', { addedNodes: [], nodeStates: { limits: 'introduced' } })
+    const res4 = await json(teacher, 'GET', '/api/lectures/lec-1/readiness')
+    const text4 = await res4.text()
+    const four = JSON.parse(text4) as LectureReadiness
+    expect(four).not.toHaveProperty('students')
+    expect(text4).not.toMatch(/student-alex|student-sam|student-kim|student-zoe|"Alex"|"Sam"|"Kim"|"Zoe"|studentId|studentName|nodeStates/)
+    expect(four.summary).toEqual({ students: 4, ready: null })
+    expect(four.nodes.find((n) => n.nodeId === 'tangent')).toMatchObject({
+      hidden: true,
+      counts: null,
+      answered: null,
+      correct: null,
+    })
+  })
+
+  it('shows readiness summary.ready and nodes[].counts for clean >= 3 splits (0/3, 3/3, 3/6 and 3+3 node split)', async () => {
+    const mia: User = { id: 'student-mia', role: 'student', name: 'Mia', profile: {} }
+    const leo: User = { id: 'student-leo', role: 'student', name: 'Leo', profile: {} }
+    const { json, store, newSession } = setup({ extraUsers: [kim, zoe, mia, leo] })
+
+    // 0/3 ready: all 3 students are introduced on limits & tangent -> 0/3 ready and 3/3 introduced visible.
+    for (const u of [alex, sam, kim]) {
+      await store.saveStudentOverlay(u.id, 'lec-1', { addedNodes: [], nodeStates: { limits: 'introduced', tangent: 'introduced' } })
+    }
+    const zeroOfThree = (await (await json(teacher, 'GET', '/api/lectures/lec-1/readiness')).json()) as LectureReadiness
+    expect(zeroOfThree.summary).toEqual({ students: 3, ready: 0 })
+    expect(zeroOfThree.nodes.find((n) => n.nodeId === 'limits')).toMatchObject({
+      hidden: false,
+      counts: { consolidated: 0, introduced: 3, struggling: 0, upcoming: 0 },
+    })
+
+    // 3/3 ready + 3/3 all-correct answers on `limits`.
+    for (const u of [alex, sam, kim]) {
+      await store.saveStudentOverlay(u.id, 'lec-1', { addedNodes: [], nodeStates: { limits: 'consolidated', tangent: 'consolidated' } })
+      const { session } = await newSession(u)
+      await store.saveAnswerWithResult(
+        { sessionId: session.id, studentId: u.id, lectureId: 'lec-1', nodeId: 'limits', toolUseId: `ok-${u.id}`, mode: 'visual', questionKind: 'ask_check', correct: true, confidence: 80, dontKnow: false, studentText: null, meta: {} },
+        { sessionId: session.id, role: 'user', mode: 'visual', modelId: null, content: [], uiPayload: null, status: 'ok' },
+      )
+    }
+    const threeOfThree = (await (await json(teacher, 'GET', '/api/lectures/lec-1/readiness')).json()) as LectureReadiness
+    expect(threeOfThree.summary).toEqual({ students: 3, ready: 3 })
+    expect(threeOfThree.nodes.find((n) => n.nodeId === 'limits')).toMatchObject({
+      hidden: false,
+      counts: { consolidated: 3, introduced: 0, struggling: 0, upcoming: 0 },
+      answered: 3,
+      correct: 3,
+    })
+
+    // 3/6 ready + 3 consolidated / 3 introduced split on `limits` -> both summary.ready and node counts visible.
+    for (const u of [zoe, mia, leo]) {
+      await store.saveStudentOverlay(u.id, 'lec-1', { addedNodes: [], nodeStates: { limits: 'introduced', tangent: 'introduced' } })
+    }
+    const threeOfSix = (await (await json(teacher, 'GET', '/api/lectures/lec-1/readiness')).json()) as LectureReadiness
+    expect(threeOfSix.summary).toEqual({ students: 6, ready: 3 })
+    expect(threeOfSix.nodes.find((n) => n.nodeId === 'limits')).toMatchObject({
+      hidden: false,
+      counts: { consolidated: 3, introduced: 3, struggling: 0, upcoming: 0 },
+      answered: 3,
       correct: 3,
     })
   })
