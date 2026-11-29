@@ -1,5 +1,5 @@
 /**
- * App shell and routes: the entry page, the student app (sidebar frame: lecture list, lecture session), the teacher stub,
+ * App shell and routes: the entry page, the student app (sidebar frame: lecture list, lecture session), the teacher platform,
  * the debug pages, and the Visual Hub at /visuals (the old `#visuals` hash still works).
  */
 import { useEffect, useState } from 'react'
