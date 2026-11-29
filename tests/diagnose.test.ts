@@ -87,6 +87,39 @@ describe('diagnose mode', () => {
     })
   })
 
+  describe('evidence lines are typeset: maths between dollar signs, never plain ASCII (demo walk S3)', () => {
+    const finishEvidence = async (evidence: string) => {
+      const { ctx } = await setup('diagnose')
+      return run(tool('diagnose', 'finish_diagnosis', ctx), { verdicts: verdicts().map((v, i) => (i === 0 ? { ...v, evidence } : v)) }, ctx)
+    }
+    it.each(["read f'(2) = -1 as a slope", '1/2 x^(-1/2) kept the exponent', '4x^3 - 6x term by term to 12x^2 - 6'])('refuses plain-text maths and says how to write it: %s', async (evidence) => {
+      const r = await finishEvidence(evidence)
+      expect(r.isError).toBe(true)
+      expect(r.model).toContain('$')
+      expect(r.model).toContain('LaTeX')
+    })
+    it('accepts plain-text maths on the third attempt: two refusals earlier in the session, then the round must be able to finish', async () => {
+      const { ctx, store, session } = await setup('diagnose')
+      const refuse = async (n: number) => {
+        await store.appendMessage(session.id, { sessionId: session.id, role: 'assistant', mode: 'diagnose', modelId: null, content: [{ type: 'tool_use', id: `f${n}`, name: 'finish_diagnosis', input: {} }], uiPayload: null, status: 'ok' })
+        await store.appendMessage(session.id, { sessionId: session.id, role: 'user', mode: 'diagnose', modelId: null, content: [{ type: 'tool_result', tool_use_id: `f${n}`, content: 'refused', is_error: true }], uiPayload: null, status: 'ok' })
+      }
+      const bare = { verdicts: verdicts().map((v, i) => (i === 0 ? { ...v, evidence: "read f'(2) = -1 as a slope" } : v)) }
+      const finish = tool('diagnose', 'finish_diagnosis', ctx)
+      await refuse(1)
+      expect((await run(finish, bare, ctx)).isError).toBe(true) // one refusal so far: still refused
+      await refuse(2)
+      expect((await run(finish, bare, ctx)).isError).toBeUndefined() // two: accepted
+      // Every other check still holds on the third attempt.
+      expect((await run(finish, { verdicts: bare.verdicts.slice(1) }, ctx)).isError).toBe(true)
+    })
+    it('accepts the same maths in dollar signs, and prose with none', async () => {
+      expect((await finishEvidence("read $f'(2) = -1$ as a slope")).isError).toBeUndefined()
+      expect((await finishEvidence('$4x^3 - 6x$ term by term to $12x^2 - 6$')).isError).toBeUndefined()
+      expect((await finishEvidence("answered 'I don't know'")).isError).toBeUndefined()
+    })
+  })
+
   it(`caps the round at ${DIAGNOSE_QUESTION_CAP} clean questions`, async () => {
     const { ctx, store, session } = await setup('diagnose')
     const ask = tool('diagnose', 'ask_check', ctx)

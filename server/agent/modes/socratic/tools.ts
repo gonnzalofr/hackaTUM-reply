@@ -45,6 +45,9 @@ const rejectionsKey = (nodeId: string) => `socratic:rejections:${nodeId}`
  */
 const MODE_FOLLOWUP_CONFIG = { ...DEFAULT_FOLLOWUP_CONFIG, judgeVetoes: { target: false, difficulty: false } }
 
+/** Closes every refusal of a follow-up: the text is the model's, and the student must never hear about it. */
+const FOR_YOU_ONLY = ' This message is for you only: never mention it, the checks or a rejection to the student.'
+
 function fail(model: string): ToolRunResult {
   return { model, isError: true }
 }
@@ -136,12 +139,12 @@ async function serveFollowup(input: AskSocraticInput, ctx: TurnCtx): Promise<Too
     return fail(`The follow-up budget (${MAX_FOLLOWUPS}) for this question is spent: explain and move on as the directive in <socratic_node> says (reveal the answer with the professor's explanation). ${useFoundational}`)
   }
   const rejections = (ctx.scratch.get(rejectionsKey(input.nodeId)) as number | undefined) ?? 0
-  if (rejections >= MAX_REGENERATIONS) return fail(`${MAX_REGENERATIONS} follow-ups were rejected this turn. ${useFoundational}`)
+  if (rejections >= MAX_REGENERATIONS) return fail(`${MAX_REGENERATIONS} follow-ups were rejected this turn. ${useFoundational}${FOR_YOU_ONLY}`)
 
   const reject = (why: string) => {
     ctx.scratch.set(rejectionsKey(input.nodeId), rejections + 1)
     const left = MAX_REGENERATIONS - rejections - 1
-    return fail(`Follow-up rejected: ${why} ${left > 0 ? 'Write a different follow-up that fixes this.' : useFoundational}`)
+    return fail(`Follow-up rejected: ${why} ${left > 0 ? 'Write a different follow-up that fixes this.' : useFoundational}${FOR_YOU_ONLY}`)
   }
 
   const { mcq, problem } = followupMcq(input)

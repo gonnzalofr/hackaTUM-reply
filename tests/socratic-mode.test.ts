@@ -251,6 +251,17 @@ describe('ask_socratic: follow-ups', () => {
     expect((await run(FOLLOWUP, ctx)).model).toContain('2 follow-ups were rejected')
   })
 
+  it('a rejection is worded as an instruction to the model, never as something to tell the student (demo walk)', async () => {
+    const ctx = ctxWith([wrongOnFg1()])
+    const bad = { ...FOLLOWUP, targetMisconceptionId: 'fx-distributes' }
+    for (const res of [await run(bad, ctx), await run(bad, ctx), await run(FOLLOWUP, ctx)]) {
+      expect(res.isError).toBe(true)
+      expect(res.model).toMatch(/for you only: never (mention|tell)[^.]*student/i)
+    }
+    const prompt = composeSystem(socraticMode).map((b) => b.text).join('\n')
+    expect(prompt).toMatch(/never (tell|mention|narrate)[^.\n]*(reject|check)/i)
+  })
+
   it('in the mode, the judge only vetoes "does not help": its difficulty and target verdicts are logged, not enforced', async () => {
     setFollowUpReviewer((graph) => ({
       graph,

@@ -46,10 +46,22 @@ const diagnoseAskCheck: ToolDef = {
   },
 }
 
+/** Plain-text maths in a line the card typesets: an `=` or `^` outside `$...$` (the card renders Markdown, so only dollar-delimited maths is typeset). */
+const MAX_EVIDENCE_REFUSALS = 2
+
+/** How many `finish_diagnosis` calls of this session came back as errors (any reason; earlier turns included). */
+async function refusedFinishCalls(ctx: TurnCtx): Promise<number> {
+  const rows = await ctx.store.listMessages(ctx.session.id)
+  const finishIds = new Set(rows.flatMap((r) => (r.role === 'assistant' ? r.content.flatMap((b) => (b.type === 'tool_use' && b.name === 'finish_diagnosis' ? [b.id] : [])) : [])))
+  return rows.reduce((n, r) => n + r.content.filter((b) => b.type === 'tool_result' && b.is_error && finishIds.has(b.tool_use_id)).length, 0)
+}
+
+const hasBareMath = (text: string): boolean => /[=^]/.test(text.replace(/\$\$[\s\S]*?\$\$|\$[^$\n]*\$/g, ''))
+
 export const finishDiagnosisTool = defineTool({
   name: 'finish_diagnosis',
   description:
-    'End the diagnostic round: one verdict for EVERY roadmap concept (holds, shaky or unseen; inferred ones marked), with one line of evidence each, ' +
+    'End the diagnostic round: one verdict for EVERY roadmap concept (holds, shaky or unseen; inferred ones marked), with one line of evidence each (maths in the evidence is LaTeX between $ signs, never plain text), ' +
     'and optionally a concept to start with plus a card label (`reason`, at most 80 characters). Code picks the mode from the verdicts: Visual when a concept is unseen or shaky, Socratic when all hold. Ends your turn. ' +
     'The card shows the verdicts, so do not repeat them in your text.',
   input: FinishDiagnosisInputSchema,
@@ -60,11 +72,14 @@ export const finishDiagnosisTool = defineTool({
     if (nodes.length === 0) return invalidInput('finish_diagnosis', ['This lecture has no published roadmap, so there is nothing to diagnose.'])
     const problems: string[] = []
     const seen = new Set<string>()
+    // A format rule only: after two refusals earlier in the session the round must be able to finish, so plain-text maths is let through.
+    const formatRuleLapsed = (await refusedFinishCalls(ctx)) >= MAX_EVIDENCE_REFUSALS
     for (const v of input.verdicts) {
       const np = nodeIdProblem(ctx.roadmap, v.nodeId, 'finish_diagnosis')
       if (np) problems.push(np)
       if (seen.has(v.nodeId)) problems.push(`"${v.nodeId}" has more than one verdict: give each concept exactly one.`)
       seen.add(v.nodeId)
+      if (!formatRuleLapsed && hasBareMath(v.evidence)) problems.push(`The evidence for "${v.nodeId}" has maths written as plain text ("${v.evidence}"). Write every formula, equation or expression as LaTeX between $ signs, for example $f'(2) = -1$ or $x^{-1/2}$.`)
     }
     const missing = nodes.filter((n) => !seen.has(n.id)).map((n) => n.id)
     if (missing.length > 0) problems.push(`Every concept needs a verdict. Missing: ${missing.join(', ')}.`)
