@@ -151,7 +151,7 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
         {/* top bar */}
         <header className={cn('flex h-11 shrink-0 items-center gap-3 border-b border-border pr-3 transition-[padding] duration-250 ease-out', collapsed ? 'pl-12' : 'pl-4')}>
           <h1 className="min-w-0 truncate text-sm font-medium text-foreground">{lectureTitle}</h1>
-          <span className="hidden shrink-0 font-mono text-[11px] uppercase tracking-wider text-muted-foreground sm:inline">{whereTag(mode)}</span>
+          <span className="hidden shrink-0 text-xs font-medium text-muted-foreground sm:inline">{whereTag(mode)}</span>
           <div className="ml-auto flex items-center gap-2">
             {group === 'prepare' && mode !== 'diagnose' && (
               <Segmented

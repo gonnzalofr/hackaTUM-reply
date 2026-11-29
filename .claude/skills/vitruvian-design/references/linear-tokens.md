@@ -22,7 +22,7 @@ Fonts (`@font-face` in the same files): `Inter Variable` (weights 100 to 900, up
 ```
 
 Component measurements seen in the same CSS (marketing site and its embedded product mock):
-controls are 24, 28, 32 or 40 px tall; icon buttons are 24 or 28 px circles (`--radius-rounded`);
+controls are 24, 28 or 32 px tall; icon buttons are 24 or 28 px circles (`--radius-rounded`);
 pill and label buttons use a 1 px hairline border (`--color-border-translucent-strong`) on a near-
 transparent fill (`#ffffff05` with an inset `0 0 0 1px #ffffff0d`); a form field is 40 px tall,
 `border-radius: 8px`, `1px solid var(--color-border-translucent)` on `var(--color-bg-translucent)`,

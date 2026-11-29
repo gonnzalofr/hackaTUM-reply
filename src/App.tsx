@@ -10,6 +10,7 @@ import { personaForRoute } from './lib/demo-access'
 import { StudentShell } from './features/student/StudentShell'
 import { UserProvider } from './lib/user-context'
 import { useUser } from './lib/user-state'
+import { CoursePage } from './pages/CoursePage'
 import { DebugVisualPage } from './pages/DebugVisualPage'
 import { GalleryPage } from './pages/GalleryPage'
 import { EntryPage } from './pages/EntryPage'
@@ -97,29 +98,38 @@ function VisualsPage() {
 
 /** Keeps old `/#visuals` links working. */
 function HashRedirect() {
-  return window.location.hash === '#visuals' ? <Navigate to="/visuals" replace /> : <EntryPage />
+  const { hash } = useLocation()
+  return hash === '#visuals' ? <Navigate to="/visuals" replace /> : <EntryPage />
+}
+
+/** The routes alone (no router, no provider), so a test can mount them on a static location. */
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<DemoGuard />}>
+        <Route element={<StudentShell />}>
+          <Route path="/student" element={<StudentHome />} />
+          <Route path="/student/lecture/:id" element={<LecturePage />} />
+          <Route path="/student/course/:id" element={<CoursePage />} />
+        </Route>
+        <Route path="/" element={<HashRedirect />} />
+        <Route element={<Shell />}>
+          <Route path="/teacher" element={<TeacherPage />} />
+          <Route path="/debug/visual/:id" element={<DebugVisualPage />} />
+        </Route>
+      </Route>
+      <Route path="/visuals" element={<VisualsPage />} />
+      <Route path="/debug/gallery" element={<GalleryPage />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
 }
 
 export default function App() {
   return (
     <BrowserRouter>
       <UserProvider>
-        <Routes>
-          <Route element={<DemoGuard />}>
-            <Route element={<StudentShell />}>
-              <Route path="/student" element={<StudentHome />} />
-              <Route path="/student/lecture/:id" element={<LecturePage />} />
-            </Route>
-            <Route element={<Shell />}>
-              <Route path="/" element={<HashRedirect />} />
-              <Route path="/teacher" element={<TeacherPage />} />
-              <Route path="/debug/visual/:id" element={<DebugVisualPage />} />
-            </Route>
-          </Route>
-          <Route path="/visuals" element={<VisualsPage />} />
-          <Route path="/debug/gallery" element={<GalleryPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <AppRoutes />
       </UserProvider>
     </BrowserRouter>
   )

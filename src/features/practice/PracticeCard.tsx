@@ -13,7 +13,7 @@ export function PoseProblemCard({ name, ui, state }: ToolCardProps) {
   if (!p.success) return <JsonCard name={name} ui={ui} state={state} />
   return (
     <Card className="gap-3 p-4">
-      <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+      <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
         <span>Practice · {DEMAND[p.data.mode] ?? p.data.mode}</span>
         <span>{state === 'pending' ? 'Open' : state === 'dismissed' ? 'Skipped' : 'Done'}</span>
       </div>
@@ -37,13 +37,13 @@ export function ConcludeProblemCard({ name, ui, state }: ToolCardProps) {
   return (
     <Card className="gap-3 p-4">
       <div className="flex items-center justify-between">
-        <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Practice · Result</span>
+        <span className="text-xs font-medium text-muted-foreground">Practice · Result</span>
         <span className={cn('inline-flex h-5 items-center rounded-full px-2 text-xs font-medium surface-ring', o.tone)}>{o.label}</span>
       </div>
       <Markdown className="text-base text-foreground">{p.data.verdict}</Markdown>
       {p.data.modelSolution && (
         <div className="space-y-1.5 border-t border-border pt-3">
-          <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Solution</p>
+          <p className="text-xs font-medium text-muted-foreground">Solution</p>
           <Markdown className="text-sm text-text-secondary">{p.data.modelSolution}</Markdown>
         </div>
       )}

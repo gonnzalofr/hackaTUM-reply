@@ -435,7 +435,7 @@ export function LessonPlanView({
               </div>
               {dirtyConcepts && (
                 <Button
-                  variant="primary"
+                  variant="secondary"
                   size="sm"
                   disabled={disabled || !conceptCountValid}
                   loading={busyAction === 'concepts'}
@@ -726,7 +726,7 @@ export function LessonPlanView({
                                   />
                                   <div className="flex items-center gap-2">
                                     <Button
-                                      variant="primary"
+                                      variant="secondary"
                                       size="xs"
                                       disabled={disabled || !rewriteInstruction.trim()}
                                       loading={busyAction === `rewrite:${q.id}`}
@@ -805,9 +805,9 @@ function QuestionEditorForm({
         {editor.options.map((opt, idx) => (
           <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr_minmax(0,11rem)] sm:items-center">
             <Button
-              variant={opt.correct ? 'primary' : 'secondary'}
+              variant="secondary"
               size="xs"
-              className={cn('justify-center')}
+              className={cn('justify-center', opt.correct && 'bg-selected text-foreground')}
               aria-pressed={opt.correct}
               onClick={() =>
                 onChange({
@@ -876,7 +876,7 @@ function QuestionEditorForm({
       )}
 
       <div className="flex items-center gap-2">
-        <Button variant="primary" size="sm" loading={saving} onClick={onSubmit}>
+        <Button variant="secondary" size="sm" loading={saving} onClick={onSubmit}>
           Save question
         </Button>
         <Button variant="ghost" size="sm" disabled={saving} onClick={onCancel}>

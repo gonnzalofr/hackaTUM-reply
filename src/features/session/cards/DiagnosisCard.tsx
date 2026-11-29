@@ -15,7 +15,7 @@ export function DiagnosisCard(props: ToolCardProps) {
   const ui = parsed.data
   return (
     <div className="space-y-3 rounded-lg border border-border bg-card p-4 text-sm">
-      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Where you stand</p>
+      <p className="text-xs font-medium text-muted-foreground">Where you stand</p>
       <ul className="space-y-1.5">
         {ui.verdicts.map((v) => (
           <li key={v.nodeId} className="flex items-start gap-2">

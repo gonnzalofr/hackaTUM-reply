@@ -7,6 +7,8 @@
  */
 import { ArrowRight, Check, Columns2, Clapperboard, Lightbulb, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Markdown } from '../components/Markdown'
+import { formulaToMarkdown } from '../features/visual/formula'
 import { Button } from '../components/ui/button'
 import { Card, SectionLabel } from '../components/ui/card'
 import { Tag } from '../components/ui/chip'
@@ -181,9 +183,7 @@ export function VisualHub({ onSwitchToSocratic }: { onSwitchToSocratic?: () => v
                 <h2 className="font-semibold text-foreground text-xl">{asset.title}</h2>
                 <p className="max-w-[68ch] text-base text-text-secondary">{asset.summary}</p>
               </div>
-              <code className="shrink-0 rounded-md bg-card px-2.5 py-1 font-mono text-sm text-text-secondary surface-ring">
-                {asset.keyFormula}
-              </code>
+              <KeyFormula formula={asset.keyFormula} />
             </div>
 
             <Separator />
@@ -271,7 +271,7 @@ export function VisualHub({ onSwitchToSocratic }: { onSwitchToSocratic?: () => v
                 <Lightbulb aria-hidden />
                 {showHint ? 'Hide hint' : 'Need a hint?'}
               </Button>
-              <Button variant="primary" size="sm" aria-expanded={showTakeaway} onClick={() => setShowTakeaway((v) => !v)}>
+              <Button variant="secondary" size="sm" aria-expanded={showTakeaway} onClick={() => setShowTakeaway((v) => !v)}>
                 {showTakeaway ? 'Hide intuition' : 'Check intuition'}
               </Button>
             </div>
@@ -291,6 +291,18 @@ export function VisualHub({ onSwitchToSocratic }: { onSwitchToSocratic?: () => v
           </Card>
         </section>
       )}
+    </div>
+  )
+}
+
+/** The key formula as typeset math (same path as VisualCard); raw text only when it cannot be converted. */
+function KeyFormula({ formula }: { formula: string }) {
+  const md = formulaToMarkdown(formula)
+  const box = 'shrink-0 max-w-full overflow-x-auto rounded-md bg-card px-2.5 py-1 text-sm text-text-secondary surface-ring'
+  if (md === null) return <span className={box}>{formula}</span>
+  return (
+    <div className={box}>
+      <Markdown className="inline-block space-y-0 [&_p]:inline">{md}</Markdown>
     </div>
   )
 }

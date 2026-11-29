@@ -385,7 +385,7 @@ export function GalleryPage() {
           </div>
         </Section>
 
-        <Section title="Buttons, chips, keys" note="28px default, radius 6, press scales to .97">
+        <Section title="Buttons, chips, keys" note="28px default, radius 6, press scales to .97 · one indigo button per screen, none on per-turn actions">
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="primary">Publish roadmap</Button>
             <Button>Secondary</Button>
@@ -396,12 +396,7 @@ export function GalleryPage() {
             <Button variant="danger">Remove</Button>
             <Button variant="link">Open the visual library</Button>
             <Button size="xs">Extra small</Button>
-            <Button size="md" variant="primary">
-              Medium
-            </Button>
-            <Button size="lg" variant="primary">
-              Start concept 1
-            </Button>
+            <Button size="md">Medium</Button>
             <Button size="icon" variant="ghost" aria-label="More">
               <MoreHorizontal />
             </Button>
@@ -548,7 +543,7 @@ export function GalleryPage() {
                         I don't know
                       </Button>
                       <Hint label="Submit" shortcut={['⌘', '↵']}>
-                        <Button variant="primary">Check</Button>
+                        <Button>Check</Button>
                       </Hint>
                     </div>
                   </Card>
@@ -564,7 +559,7 @@ export function GalleryPage() {
                 <Textarea unstyled placeholder="Reply…" className="w-full" />
                 <div className="flex items-center justify-between px-1.5 pb-1">
                   <span className="text-xs text-text-quaternary">Enter to send · Shift+Enter for a new line</span>
-                  <Button size="icon-sm" variant="primary" aria-label="Send">
+                  <Button size="icon-sm" aria-label="Send">
                     <Send />
                   </Button>
                 </div>
@@ -637,7 +632,7 @@ export function GalleryPage() {
               </MenuPopup>
             </Menu>
             <Dialog>
-              <DialogTrigger render={<Button variant="primary" />}>Publish…</DialogTrigger>
+              <DialogTrigger render={<Button />}>Publish…</DialogTrigger>
               <DialogPopup className="max-w-[420px]">
                 <DialogHeader>
                   <DialogTitle className="text-lg font-semibold">Publish to 24 students?</DialogTitle>
@@ -647,7 +642,7 @@ export function GalleryPage() {
                 </DialogHeader>
                 <DialogFooter>
                   <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
-                  <DialogClose render={<Button variant="primary" />}>Publish</DialogClose>
+                  <DialogClose render={<Button />}>Publish</DialogClose>
                 </DialogFooter>
               </DialogPopup>
             </Dialog>

@@ -63,7 +63,7 @@ export function Dock(props: DockProps) {
     )
   }
   if (state.kind === 'practice-answer') return <PracticeAnswerDock {...props} />
-  return <Composer {...props} lead={state.kind === 'next-problem' ? <Button variant="primary" disabled={props.busy || props.reading} onClick={props.onNext}>Next problem</Button> : undefined} />
+  return <Composer {...props} lead={state.kind === 'next-problem' ? <Button disabled={props.busy || props.reading} onClick={props.onNext}>Next problem</Button> : undefined} />
 }
 
 // --- shared pieces ------------------------------------------------------------------------------------------------
@@ -76,21 +76,21 @@ function typing(target: EventTarget | null): boolean {
 
 function DockHeader({ label, concept }: { label: string; concept?: string }) {
   return (
-    <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+    <p className="text-xs font-medium text-muted-foreground">
       {label}
       {concept && <span className="text-text-quaternary"> · </span>}
-      {concept && <span className="normal-case tracking-normal">{concept}</span>}
+      {concept && <span>{concept}</span>}
     </p>
   )
 }
 
 function SubmitButton({ disabled, onClick, label = 'Submit' }: { disabled: boolean; onClick: () => void; label?: string }) {
   return (
-    <Button variant="primary" disabled={disabled} onClick={onClick}>
+    <Button disabled={disabled} onClick={onClick}>
       {label}
       <KbdGroup className="ml-0.5 opacity-80">
-        <Kbd className="bg-transparent text-primary-foreground">{MOD}</Kbd>
-        <Kbd className="bg-transparent text-primary-foreground">↵</Kbd>
+        <Kbd className="bg-transparent">{MOD}</Kbd>
+        <Kbd className="bg-transparent">↵</Kbd>
       </KbdGroup>
     </Button>
   )
@@ -291,7 +291,7 @@ function Composer({ busy, draft, onDraft, onSend, lead, photo, onPhoto, reading,
           <span className="truncate text-xs text-text-quaternary">Enter to send · Shift+Enter for a new line</span>
         </div>
         <Hint label="Send" shortcut={['↵']}>
-          <Button size="icon-sm" variant={has ? 'primary' : 'ghost'} aria-label="Send" disabled={locked || !has} onClick={() => onSend()}>
+          <Button size="icon-sm" variant={has ? 'secondary' : 'ghost'} aria-label="Send" disabled={locked || !has} onClick={() => onSend()}>
             <Send />
           </Button>
         </Hint>

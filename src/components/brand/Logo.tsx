@@ -15,14 +15,14 @@ export function Symbol({ size = 16, className }: { size?: number; className?: st
 }
 
 /** Symbol + "Vitruvian" in Inter Semibold with tight tracking (the wordmark spec). */
-export function Wordmark({ size = 'sm', className }: { size?: 'sm' | 'lg'; className?: string }) {
+export function Wordmark({ size = 'sm', className }: { size?: 'sm' | 'md' | 'lg'; className?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-2', className)}>
-      <Symbol size={size === 'sm' ? 16 : 28} />
+      <Symbol size={size === 'sm' ? 16 : size === 'md' ? 24 : 28} />
       <span
         className={cn(
           'font-semibold tracking-[-0.035em] text-foreground',
-          size === 'sm' ? 'text-sm' : 'text-2xl',
+          size === 'sm' ? 'text-sm' : size === 'md' ? 'text-[17px]' : 'text-2xl',
         )}
       >
         Vitruvian
