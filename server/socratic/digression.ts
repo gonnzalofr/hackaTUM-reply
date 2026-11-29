@@ -112,16 +112,21 @@ export function digressionScore(hops: number, drift: number, config: DigressionC
   return config.weights.hops * h + config.weights.semantic * s
 }
 
+/** The free graph-hop reject: a concept `hardRejectHops` or more from the anchor, decided in code with no AI call. */
+export function hopReject(anchor: AnchorRef, candidate: QuestionRef, graph: ConceptGraph, config: DigressionConfig = DEFAULT_DIGRESSION_CONFIG): DigressionResult | null {
+  const hops = graphHops(graph, anchor.conceptId, candidate.conceptId, config.maxHops)
+  return hops >= config.hardRejectHops ? { outcome: 'reject', reason: 'too_far_in_graph', score: null, hops, drift: null } : null
+}
+
 export async function checkDigression(
   anchor: AnchorRef,
   candidate: QuestionRef,
   deps: { graph: ConceptGraph; scoreDrift: DriftScorer },
   config: DigressionConfig = DEFAULT_DIGRESSION_CONFIG,
 ): Promise<DigressionResult> {
+  const far = hopReject(anchor, candidate, deps.graph, config)
+  if (far) return far
   const hops = graphHops(deps.graph, anchor.conceptId, candidate.conceptId, config.maxHops)
-  if (hops >= config.hardRejectHops) {
-    return { outcome: 'reject', reason: 'too_far_in_graph', score: null, hops, drift: null }
-  }
 
   let drift: number
   try {

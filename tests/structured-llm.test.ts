@@ -52,6 +52,25 @@ describe('guardedCall (the Socratic mode side calls)', () => {
   })
 })
 
+describe('guardedCall: the retry backoff honours abort', () => {
+  it('an abort during the backoff sleep stops the wait at once and rejects', async () => {
+    const ac = new AbortController()
+    let calls = 0
+    const started = Date.now()
+    const p = guardedCall(
+      async () => {
+        calls++
+        throw Object.assign(new Error('throttled'), { status: 429 })
+      },
+      { modelId: MODEL, backoffMs: 5000, log: () => {}, signal: ac.signal, semaphore: createSemaphore(1) },
+    )
+    setTimeout(() => ac.abort(new Error('client gone')), 20)
+    await expect(p).rejects.toThrow('client gone')
+    expect(calls).toBe(1)
+    expect(Date.now() - started).toBeLessThan(1000)
+  })
+})
+
 describe('guardedCall: abort, timeout and error free the slot', () => {
   const hang = (signal?: AbortSignal) =>
     new Promise<typeof ok>((_, reject) => signal?.addEventListener('abort', () => reject(new Error('aborted')), { once: true }))

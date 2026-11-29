@@ -46,7 +46,7 @@ export async function guardedCall<T extends GuardedResult>(call: (signal?: Abort
         return res
       } catch (err) {
         if (opts.signal?.aborted || attempt > maxRetries || !isRetryable(err)) throw err
-        await sleep(backoffMs * 2 ** (attempt - 1) * (0.5 + Math.random()))
+        await sleep(backoffMs * 2 ** (attempt - 1) * (0.5 + Math.random()), opts.signal)
       }
     }
   } finally {

@@ -6,6 +6,7 @@ import { buildEffectiveRoadmap, type EffectiveRoadmap } from '../../../shared/ro
 import type { AnswerRow, NewAnswer, StoredMessage } from '../../db/ports'
 import { planNoteJobs } from '../../knowledge/jobs'
 import { ModelQueueFullError } from '../../llm/client'
+import { loadPlan } from '../../socratic/authoring/store'
 import { conceptNotesForTurn } from '../../knowledge/notes'
 import { profileFor } from '../../llm/profiles'
 import { routeFromCheckIn } from '../modes/diagnose/routing'
@@ -102,6 +103,8 @@ function describeStateChange(before: DerivedState, after: DerivedState): string 
 // One turn
 // ---------------------------------------------------------------------------------------------------------------
 
+const PLAN_LOAD_TIMEOUT_MS = 2000
+
 export const runTurn: RunTurn = async (deps, args) => {
   const parsed = TurnInputSchema.safeParse(args.input)
   if (!parsed.success) {
@@ -129,6 +132,18 @@ async function playTurn(deps: RunTurnDeps, args: RunTurnArgs, input: Input, user
   const now = deps.now ?? (() => new Date())
   let session = (await store.getSession(found.id)) ?? found
   const isTeacher = session.kind === 'teacher_roadmap'
+
+  // The professor's approved questions for this lecture live in the file store and are registered when loaded. After a
+  // restart that has not happened yet, and grading an open question (onAnswer) and the node states (deriveNodeStates)
+  // both read them, so load before either. A failing file store must not stop the session.
+  // It also holds the session lock, so a store that never answers is given up on after PLAN_LOAD_TIMEOUT_MS.
+  let planTimer: ReturnType<typeof setTimeout> | undefined
+  await Promise.race([
+    loadPlan(session.lectureId),
+    new Promise<void>((resolve) => (planTimer = setTimeout(() => (console.warn('lesson plan not loaded: timed out'), resolve()), PLAN_LOAD_TIMEOUT_MS))),
+  ])
+    .catch((err: Error) => console.warn('lesson plan not loaded:', err.message))
+    .finally(() => clearTimeout(planTimer))
 
   const loadAnswers = () => store.listAnswers({ studentId: session.userId, lectureId: session.lectureId })
   const loadEffective = async (derived: DerivedState | null): Promise<EffectiveRoadmap | null> => {
