@@ -53,7 +53,7 @@ function DemoGuard() {
   if (status === 'error') {
     return (
       <div className="min-h-dvh bg-background text-foreground">
-        <div role="alert" className="px-4 py-20 text-center text-sm text-red">
+        <div role="alert" className="px-4 py-20 text-center text-sm text-destructive-foreground">
           The server did not answer.{' '}
           <button type="button" onClick={reload} className="underline">
             Try again

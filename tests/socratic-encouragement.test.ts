@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { cheer, CHEERS, type CheerMoment } from '../src/features/socratic/encouragement'
 import { SocraticCard } from '../src/features/socratic/SocraticCard'
+import { Dock } from '../src/features/session/Dock'
 import type { ToolCardProps } from '../src/features/session/types'
 
 const question = 'What is $f(a+h)$?'
@@ -12,6 +13,15 @@ function render(source: 'foundational' | 'followup', extra: Partial<ToolCardProp
   const props = { name: 'ask_socratic', ui, state: 'pending', onAnswer: () => {}, ...extra } as ToolCardProps
   // Apostrophes and the like are escaped in markup; the lines use the typographic one, which is not.
   return renderToStaticMarkup(createElement(SocraticCard, props))
+}
+
+/** An open question is answered in the dock (the transcript hides a pending card), so that is where the follow-up cheer shows. */
+function renderDock(source: 'foundational' | 'followup'): string {
+  const ui = { source, nodeId: 'functions', question, options: [{ label: 'one', value: 'A' }, { label: 'two', value: 'B' }] }
+  const noop = () => {}
+  return renderToStaticMarkup(
+    createElement(Dock, { state: { kind: 'question', toolUseId: 't', tool: 'ask_socratic', ui }, busy: false, draft: '', onDraft: noop, onSend: noop, onAnswer: noop, onNext: noop, conceptTitle: () => undefined, photo: null, onPhoto: noop, reading: false, photoError: null }),
+  )
 }
 
 const answered = (correct: boolean): Partial<ToolCardProps> => ({
@@ -36,8 +46,8 @@ describe('cheering lines on the Socratic card', () => {
   })
 
   it('encourages while a follow-up is open, not on a first question', () => {
-    expect(shows(render('followup', {}), 'followup_open')).toBe(true)
-    expect(Object.values(CHEERS).flat().some((line) => render('foundational', {}).includes(line))).toBe(false)
+    expect(shows(renderDock('followup'), 'followup_open')).toBe(true)
+    expect(Object.values(CHEERS).flat().some((line) => renderDock('foundational').includes(line))).toBe(false)
   })
 
   it('claims nothing about the student’s effort or history', () => {

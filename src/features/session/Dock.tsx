@@ -22,6 +22,7 @@ import type { DockState } from './dock'
 import { DOCK_SURFACE, MOD } from './keys'
 import { AttachButton, PhotoChip, PhotoError, type PhotoProps } from './PhotoAttach'
 import { photoHandlers, TYPED_MAX_WITH_PHOTO } from './photo'
+import { cheer } from '../socratic/encouragement'
 
 export interface DockProps extends PhotoProps {
   state: DockState
@@ -47,7 +48,7 @@ export function Dock(props: DockProps) {
       if (q.success) {
         const asCheck = { type: 'check' as const, nodeId: q.data.nodeId, question: q.data.question, options: q.data.options, multiSelect: false }
         const label = q.data.source === 'followup' ? 'Socratic · Follow-up' : q.data.progress ? `Socratic · Question ${q.data.progress.index} of ${q.data.progress.total}` : 'Socratic'
-        return <CheckDock key={state.toolUseId} q={asCheck} label={label} busy={props.busy || props.reading} concept={props.conceptTitle(q.data.nodeId)} onSubmit={(a) => props.onAnswer(state.toolUseId, a)} />
+        return <CheckDock key={state.toolUseId} q={asCheck} label={label} lead={q.data.source === 'followup' ? cheer('followup_open', q.data.question) : undefined} busy={props.busy || props.reading} concept={props.conceptTitle(q.data.nodeId)} onSubmit={(a) => props.onAnswer(state.toolUseId, a)} />
       }
     }
     // A question whose payload does not parse: answer it with "I don't know" so the session is never stuck.
@@ -149,7 +150,7 @@ function QuestionFooter({ hint, canSubmit, onSubmit, left }: { hint: string; can
 
 // --- ask_check ----------------------------------------------------------------------------------------------------
 
-function CheckDock({ q, label, busy, concept, onSubmit }: { q: ReturnType<typeof AskCheckPublicSchema.parse>; label?: string; busy: boolean; concept?: string; onSubmit: (a: AnswerPayload) => void }) {
+function CheckDock({ q, label, lead, busy, concept, onSubmit }: { q: ReturnType<typeof AskCheckPublicSchema.parse>; label?: string; /** A short encouraging line under the header (a Socratic follow-up). */ lead?: string; busy: boolean; concept?: string; onSubmit: (a: AnswerPayload) => void }) {
   const [picked, setPicked] = useState<string[]>([])
   const [dontKnow, setDontKnow] = useState(false)
   const [conf, setConf] = useState(2)
@@ -209,6 +210,7 @@ function CheckDock({ q, label, busy, concept, onSubmit }: { q: ReturnType<typeof
   return (
     <div className={cn(DOCK_SURFACE, 'flex flex-col gap-3 p-4')}>
       <DockHeader label={label ?? (q.type === 'predict' ? 'Predict' : 'Check')} concept={concept} />
+      {lead && <p className="text-xs text-text-secondary">{lead}</p>}
       <Markdown className="text-base font-medium text-foreground">{q.question}</Markdown>
       {q.details && <Markdown className="text-sm text-muted-foreground">{q.details}</Markdown>}
       <div className="flex flex-col gap-0.5" role={q.multiSelect ? 'group' : 'radiogroup'} aria-label="Answer options">

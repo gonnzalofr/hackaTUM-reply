@@ -5,6 +5,8 @@ export type Block = PublicBlock
 export interface Item {
   id: string
   role: 'user' | 'assistant' | 'marker'
+  /** The mode the message was written in (from the server's copy or the stream's turn_start); absent on a live student bubble. */
+  mode?: ModeId
   blocks: Block[]
   /** A student message's attached photo as an object URL: kept in client memory only, so it is gone after a reload. */
   photoUrl?: string
@@ -19,7 +21,7 @@ const CONCLUDE_TOOL = 'conclude_problem'
 export function fromPublicMessages(messages: readonly PublicMessage[]): Item[] {
   return messages
     .filter((m) => m.blocks.length > 0)
-    .map((m) => ({ id: m.id, role: m.role, blocks: [...m.blocks] }))
+    .map((m) => ({ id: m.id, role: m.role, mode: m.mode, blocks: [...m.blocks] }))
 }
 
 /** The last turn used up its model calls: GET /api/sessions/:id says so, so a reload still offers Continue. */
@@ -44,7 +46,7 @@ function withAssistant(items: Item[], edit: (blocks: Block[]) => Block[]): Item[
 export function applyEvent(items: Item[], ev: SSEEvent): Item[] {
   switch (ev.type) {
     case 'turn_start':
-      return [...items, { id: liveId(), role: 'assistant', blocks: [] }]
+      return [...items, { id: liveId(), role: 'assistant', mode: ev.mode, blocks: [] }]
     case 'text_delta':
       return withAssistant(items, (blocks) => {
         const tail = blocks[blocks.length - 1]
@@ -157,6 +159,14 @@ export function inputPersisted(input: TurnInput, session: { mode: ModeId }, item
     case 'continue':
       return true // a stored Continue row is re-run by retry; if it was not stored, retry finds nothing and the session reloads
   }
+}
+
+/** The error line of a failed request: `persisted` keeps the server's message (Retry is offered), otherwise says what to do. */
+export function failureNotice(input: TurnInput, message: string, persisted: boolean): string {
+  if (persisted) return message
+  // Start carries no student message: say what failed and what to do
+  if (input.type === 'start') return `${message} Could not start the session: try again.`
+  return `${message} Your message was not sent: send it again.`
 }
 
 /** Remove the optimistic user bubble of a text that never reached the server (the text returns to the composer). */

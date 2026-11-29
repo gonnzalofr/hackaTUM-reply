@@ -68,8 +68,9 @@ export function Transcript({
   const lastBlock = last?.blocks[last.blocks.length - 1]
   const thinking = busy && (!last || last.role !== 'assistant' || !lastBlock || lastBlock.kind === 'tool_card')
   const lastAssistant = [...items].reverse().find((i) => i.role === 'assistant')
-  // A session starts in the check-in round, so a transcript that opens with a reply opens under a "Check-in" pill.
-  const opensWithCheckIn = items.length > 0 && items[0]!.role !== 'marker'
+  // The "Check-in" pill opens a transcript whose first message was written in the check-in round (a session opened
+  // straight in Visual or Practice has none); the later modes get their pill from the switch markers.
+  const opensWithCheckIn = items.length > 0 && items[0]!.role !== 'marker' && items[0]!.mode === 'diagnose'
 
   return (
     <div className="mx-auto flex w-full max-w-[52rem] flex-col gap-5 px-6 pb-8 pt-6">
