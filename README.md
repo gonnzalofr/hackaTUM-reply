@@ -61,7 +61,7 @@ Reply asks us to separate what we expect from what we observed. In this table, *
 | Visual interactive labs | Functional (code) | Pre-authored interactive labs (SVG and 3D, no videos); the tutor chooses which and writes the checks (live AI). |
 | Socratic multiple choice | Simulated / seeded + Functional (code) | The professor's foundational questions for Lecture 1 are authored by us (seeded); grading, the follow-up budget and what is revealed are code. |
 | Socratic follow-ups | Functional (live AI) | The model writes a follow-up against the misconception you picked; code checks structure and fit, and a judge call and a blind solver call vet it. |
-| "Explain my thinking" after a wrong answer | Not built yet (in review) | On a branch in review, not on main. |
+| "Explain my thinking" after a wrong answer | Functional (live AI) | After a wrong Socratic answer the student explains; code diagnoses the idea against the professor's misconceptions (leak-checked) and the follow-up targets it; once per wrong answer. |
 | Practice: problems, hints, verdict | Functional (live AI) | Problems come from the seeded past exams (text we entered); hints and the honest verdict are model calls inside a hint ladder enforced by code. |
 | Photo of handwritten work | Functional (live AI) | A separate model call transcribes the image; the tutor reads the transcription. |
 | Concept notes, remembered across lectures | Functional (live AI) | A separate model call writes one note per concept after you finish it; code validates it. Notes from earlier courses are seeded. There is no notes page in the app yet. |
