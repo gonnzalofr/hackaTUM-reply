@@ -11,6 +11,16 @@ export interface FunctionMachineLabParams {
   x?: number
   showSlopeRegime?: boolean
   showVerticalLine?: boolean
+  /** Show g(x) = a·f(b(x − h)) + k with f ghosted behind it (shifts, stretches, reflections). */
+  showTransform?: boolean
+  /** Vertical stretch, negative reflects in the x-axis (-3..3). */
+  a?: number
+  /** Horizontal compression, negative reflects in the y-axis (-3..3, not 0). */
+  b?: number
+  /** Shift right (-3..3). */
+  h?: number
+  /** Shift up (-4..4). */
+  k?: number
 }
 
 export interface SecantIntervalLabParams {
@@ -115,7 +125,7 @@ export interface InteractiveLabConfig {
  */
 export const LAB_PARAM_DOCS: Record<InteractiveLabId, string> = {
   'function-machine':
-    '`fnId` (`quad` = ½x²−1, `x2` = x², `cubic`, `sin`, `linear`, `custom`), `expr` (safe 1D math string when `custom`), `x` (-2.8..2.8), `showSlopeRegime` (UI: "Slope regime"), `showVerticalLine` (UI: "Vertical-line test"); button: "▶ Animate x"',
+    '`fnId` (`quad` = ½x²−1, `x2` = x², `cubic`, `sin`, `linear`, `custom`), `expr` (safe 1D math string when `custom`), `x` (-2.8..2.8), `showSlopeRegime` (UI: "Slope regime"), `showVerticalLine` (UI: "Vertical-line test"), `showTransform` (UI: "Transform": draws g(x) = a·f(b(x − h)) + k over a ghost of f, for shifts, stretches and reflections), `a` (-3..3, vertical stretch, negative reflects), `b` (-3..3, horizontal compression, negative reflects), `h` (-3..3, shift right), `k` (-4..4, shift up); setting any of `a`, `b`, `h`, `k` turns the transform on; button: "▶ Animate x"',
   'secant-interval':
     '`fnId` (`x2` = x², `cubic`, `sin`, `sqrt`, `custom`), `expr` (safe 1D math string in x for the student\'s own function, e.g. `1/x` or `2^x`; the window frames [a, b]), `a` (first endpoint), `b` (second endpoint), `showChordGap` (UI: "Gap"); buttons: "▶ Animate b → a", "Exam Q1: [1, 3]", "Zero avg: [−2, 2]", "Swap a ↔ b"',
   'limits-approach':
