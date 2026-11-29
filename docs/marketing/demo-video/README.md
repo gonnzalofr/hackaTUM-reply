@@ -3,7 +3,7 @@
 Owner: Jaime. Rubric and taglines: [problem-pain](../problem-pain/README.md). Demo path: [phase 2](../../phases/phase-2-integration/README.md).
 
 ## Purpose
-A one-minute, Linear-style product walkthrough with animations, recorded Sunday morning once the product runs. It is also the backup if the live demo fails.
+A 2 to 3 minute product walkthrough (the brief sets no video length; its pitch limit is 3 minutes, so the cut stays under 3:00), recorded Sunday morning once the product runs. It is also the backup if the live demo fails. The shot list, voice-over, preparation and fallbacks are in [`script.md`](script.md); the tick-list for recording is [`storyboard.md`](storyboard.md).
 
 ## What it must show
 - The web app with pre-calculus exercises and graphs (meeting notes, S26).
