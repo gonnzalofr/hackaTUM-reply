@@ -2,7 +2,7 @@
  * The sidebar: wordmark with the theme toggle and collapse, Home, the Up next card and the courses
  * (SidebarCourses), and at the bottom the account switcher, which opens upward.
  */
-import { Check, ChevronsUpDown, GraduationCap, Home, Moon, NotebookPen, PanelLeft, Sun } from 'lucide-react'
+import { Check, ChevronsUpDown, GraduationCap, Home, Moon, Network, NotebookPen, PanelLeft, Sun } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useMatch, useNavigate } from 'react-router'
 import { Wordmark } from '@/components/brand/Logo'
@@ -24,6 +24,7 @@ export function Sidebar() {
   const lectureMatch = useMatch('/student/lecture/:id')
   const openId = lectureMatch?.params.id ? decodeURIComponent(lectureMatch.params.id) : null
   const onHome = useMatch({ path: '/student', end: true }) !== null
+  const onKnowledge = useMatch({ path: '/student/knowledge', end: true }) !== null
   return (
     <aside
       aria-label="Sidebar"
@@ -50,6 +51,10 @@ export function Sidebar() {
           <Row size="md" selected={onHome} render={<Link to="/student" />}>
             <Home />
             <span className="flex-1">Home</span>
+          </Row>
+          <Row size="md" selected={onKnowledge} render={<Link to="/student/knowledge" />}>
+            <Network />
+            <span className="flex-1">Knowledge</span>
           </Row>
           <div className="h-2.5 shrink-0" />
           <SidebarCourses openId={openId} />
