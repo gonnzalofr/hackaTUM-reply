@@ -32,9 +32,9 @@ export function StatRing({ title, main, sub, parts, note, delay = 0 }: { title: 
   }))
 
   return (
-    <Card className="items-center gap-4 p-6">
+    <Card className="items-center gap-3 p-4">
       <h3 className="font-medium text-sm text-text-secondary">{title}</h3>
-      <div className="relative size-52">
+      <div className="relative size-32">
         <svg aria-hidden viewBox="0 0 200 200" className="size-full -rotate-90">
           <mask id={mask} maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
             <motion.circle
@@ -72,8 +72,8 @@ export function StatRing({ title, main, sub, parts, note, delay = 0 }: { title: 
           animate={{ opacity: 1 }}
           transition={{ duration: 0.6, delay: delay + 0.3 }}
         >
-          <span className="tabular font-semibold text-4xl">{main}</span>
-          <span className="max-w-32 text-center text-muted-foreground text-xs">{sub}</span>
+          <span className="tabular font-semibold text-2xl">{main}</span>
+          <span className="max-w-20 text-center text-muted-foreground text-xs leading-tight">{sub}</span>
         </motion.div>
       </div>
       {parts.length > 0 && (

@@ -1,6 +1,7 @@
 /** The professor report: Overview (two rings), Briefing (what to fix in class) and Focus (one question at a time). */
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
 import type { QuestionStats, SocraticReport as Report } from '@shared/modes/socratic'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -17,25 +18,34 @@ const ZONES = {
 
 /** The class on one spectrum, frustrated to bored. Estimated from right and wrong answers, never from emotions. */
 function Engagement({ report }: { report: Report }) {
+  const still = useReducedMotion()
   const zones = report.engagement ?? []
   const total = zones.reduce((s, z) => s + z.students, 0)
   return (
-    <Card className="gap-4 p-6">
+    <Card className="justify-between gap-3 p-4">
       <div>
         <h2 className="font-medium text-sm text-text-secondary">How hard it likely felt</h2>
-        <p className="text-muted-foreground text-xs">Estimated from right and wrong answers, not from emotions. A first, untuned estimate.</p>
+        <p className="text-muted-foreground text-xs">Estimated from right and wrong answers, not from emotions. Untuned.</p>
       </div>
       {total === 0 ? (
         <p className="text-muted-foreground text-sm">Hidden until each group is large enough to stay anonymous.</p>
       ) : (
         <>
-          <div aria-hidden className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-muted">
-            {zones.map((z) => z.students > 0 && <div key={z.zone} className={ZONES[z.zone].color} style={{ flexGrow: z.students, flexBasis: 0 }} />)}
+          <div aria-hidden className="h-3 overflow-hidden rounded-full bg-muted">
+            {/* Uncovered from left to right, in step with the rings beside it. */}
+            <motion.div
+              className="flex h-full gap-0.5 overflow-hidden rounded-full"
+              initial={still ? false : { clipPath: 'inset(0 100% 0 0)' }}
+              animate={{ clipPath: 'inset(0 0% 0 0)' }}
+              transition={{ duration: 1.4, delay: 0.4, ease: [0.455, 0.03, 0.515, 0.955] }}
+            >
+              {zones.map((z) => z.students > 0 && <div key={z.zone} className={ZONES[z.zone].color} style={{ flexGrow: z.students, flexBasis: 0 }} />)}
+            </motion.div>
           </div>
-          <ul className="grid grid-cols-3 gap-2">
-            {zones.map((z, i) => (
-              <li key={z.zone} className={cn(i === 1 && 'text-center', i === 2 && 'text-right')}>
-                <span className="block font-semibold text-2xl tabular">{z.students}</span>
+          <ul className="space-y-1">
+            {zones.map((z) => (
+              <li key={z.zone} className="flex items-center justify-between gap-2">
+                <span className="tabular block font-semibold text-xl">{z.students}</span>
                 <span className={cn('inline-flex items-center gap-1.5 text-muted-foreground text-xs')}>
                   <span aria-hidden className={cn('size-2 rounded-full', ZONES[z.zone].color)} />
                   {ZONES[z.zone].name}
@@ -49,11 +59,54 @@ function Engagement({ report }: { report: Report }) {
   )
 }
 
+/** More of the class in little space: what follow-ups fixed, and each topic's first-try accuracy. */
+function Figures({ report }: { report: Report }) {
+  const after = report.questions.flatMap((q) => (q.afterWrong ? [q.afterWrong] : []))
+  const wrong = after.reduce((n, a) => n + a.wrong, 0)
+  const share = (key: 'resolved' | 'revealed') => (wrong ? after.reduce((n, a) => n + a[key] * a.wrong, 0) / wrong : null)
+  const topics = report.topics.filter((t) => !t.hidden)
+  const figures = [
+    { label: 'Fixed in the follow-ups', value: pct(share('resolved')) },
+    { label: 'Needed the answer after 3', value: pct(share('revealed')) },
+    { label: 'Questions under 60% right', value: `${report.questions.filter((q) => q.correctRate !== null && q.correctRate < 0.6).length}` },
+    { label: 'Foundational questions', value: `${report.questions.length}` },
+  ]
+  return (
+    <>
+      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {figures.map((f) => (
+          <Card key={f.label} className="gap-0.5 p-3">
+            <dd className="tabular font-semibold text-2xl">{f.value}</dd>
+            <dt className="text-muted-foreground text-xs">{f.label}</dt>
+          </Card>
+        ))}
+      </dl>
+      {topics.length > 0 && (
+        <Card className="gap-2 p-4">
+          <h2 className="font-medium text-sm text-text-secondary">First-try accuracy per topic</h2>
+          <ul className="space-y-2">
+            {topics.map((t) => (
+              <li key={t.nodeId} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_3rem] items-center gap-3 text-sm">
+                <span className="truncate">{t.title}</span>
+                <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <span className="block h-full rounded-full bg-primary" style={{ width: `${(t.firstTryCorrectRate ?? 0) * 100}%` }} />
+                </span>
+                <span className="tabular text-right font-medium">{pct(t.firstTryCorrectRate)}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </>
+  )
+}
+
 export function Overview({ report }: { report: Report }) {
   const p = report.participation
   const bands = { 'below 50%': ['stroke-red', 'bg-red'], '50–79%': ['stroke-yellow', 'bg-yellow'], '80% and above': ['stroke-green', 'bg-green'] } as const
   return (
-    <div className="grid gap-3 md:grid-cols-2">
+    <div className="space-y-3">
+    <div className="grid gap-3 md:grid-cols-3">
       <StatRing
         title="First-try accuracy"
         main={pct(report.firstTry.classAverage)}
@@ -75,9 +128,9 @@ export function Overview({ report }: { report: Report }) {
             : []
         }
       />
-      <div className="md:col-span-2">
-        <Engagement report={report} />
-      </div>
+      <Engagement report={report} />
+    </div>
+    <Figures report={report} />
     </div>
   )
 }

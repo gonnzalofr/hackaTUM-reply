@@ -24,7 +24,7 @@ export function ProfessorReportPage() {
       { replace: true },
     )
   return (
-    <main className="mx-auto max-w-3xl space-y-6 px-4 pt-8 pb-24">
+    <main className="mx-auto max-w-4xl space-y-4 px-4 pt-6 pb-24">
       <Link to="/teacher" className="inline-flex items-center gap-1.5 text-muted-foreground text-sm transition-colors hover:text-foreground">
         <ArrowLeft aria-hidden className="size-3.5" />
         Lessons
