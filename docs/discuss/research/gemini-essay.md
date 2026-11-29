@@ -2,15 +2,15 @@
 
 You are asking the right question—and you are in danger of answering it with three seductive myths.
 
-The first myth, inherited from [LearnHarness]((local file)), is that understanding terminates in a *feeling*: "the goal feels obviously true." The second myth, the collaborator's, is that entangled knowledge looks like a *branching fractal tree* and a persistent *second brain*. The third myth, shared by almost every physics and engineering student alive, is that *3Blue1Brown-style animations* are the summit of pedagogy.
+The first myth, inherited from the reference tutor, is that understanding terminates in a *feeling*: "the goal feels obviously true." The second myth, the collaborator's, is that entangled knowledge looks like a *branching fractal tree* and a persistent *second brain*. The third myth, shared by almost every physics and engineering student alive, is that *3Blue1Brown-style animations* are the summit of pedagogy.
 
-Each of these contains a real insight. Each also hides an epistemological trap that will quietly turn your "best learning product ever built" into a very pretty fluency machine. Below is an opinionated case for what technical learning actually is, what is broken in every existing tool (including LearnHarness and your own instincts), and what a serious system should be built on instead.
+Each of these contains a real insight. Each also hides an epistemological trap that will quietly turn your "best learning product ever built" into a very pretty fluency machine. Below is an opinionated case for what technical learning actually is, what is broken in every existing tool (including the reference tutor and your own instincts), and what a serious system should be built on instead.
 
 ---
 
 ## 1. What Technical Learning Actually Is—and Why "Obviously True" Is a Trap
 
-LearnHarness's [teaching-methodology.md]((local file)) is unusually clear-headed. Its description of the *click*—loose, lonely facts collapsing into a smaller set of generators—captures real cognitive compression. Yet its terminal condition ("learning is the goal feeling obviously true") fails on two separate grounds: psychological and epistemological.
+The reference tutor's teaching methodology is unusually clear-headed. Its description of the *click*—loose, lonely facts collapsing into a smaller set of generators—captures real cognitive compression. Yet its terminal condition ("learning is the goal feeling obviously true") fails on two separate grounds: psychological and epistemological.
 
 **Psychologically, "obviously true" is a metacognitive feeling, not an epistemic state—and it is easily counterfeited.** In Rozenblit and Keil's (2002) classic work on the *Illusion of Explanatory Depth*, people rated their understanding of everyday mechanisms (zippers, toilets, locks) high precisely because familiarity felt obvious—until asked to trace the causal chain step by step, at which point their confidence collapsed. Worse, Deslauriers et al. (2019, *PNAS*) ran a randomized trial in Harvard introductory physics comparing polished lectures against active learning: students in active classrooms learned significantly more while *feeling* they had learned less. Smooth, single-step derivations where every step feels "of course" maximize *processing fluency*. The brain systematically mistakes processing fluency for durable ownership. A chain of effortless nods is often the exact sensation of forgetting tomorrow.
 
@@ -18,7 +18,7 @@ LearnHarness's [teaching-methodology.md]((local file)) is unusually clear-headed
 
 So what *is* technical learning, and what is the real "click"? It is not attaching propositions to a graph until they feel cozy. It is three harder transformations:
 
-1. **Reification (Anna Sfard, 1991).** Technical students usually begin *operationally*—they can run a procedure (differentiate a polynomial, row-reduce a matrix, execute Dijkstra). The true technical "click" is the ontological leap from *process* to *object*: suddenly seeing a matrix not as a grid of arithmetic steps, but as a geometric transformation you can compose, invert, and diagonalize; seeing a function as a vector in an inner-product space. LearnHarness's propositional graph barely touches this transition.
+1. **Reification (Anna Sfard, 1991).** Technical students usually begin *operationally*—they can run a procedure (differentiate a polynomial, row-reduce a matrix, execute Dijkstra). The true technical "click" is the ontological leap from *process* to *object*: suddenly seeing a matrix not as a grid of arithmetic steps, but as a geometric transformation you can compose, invert, and diagonalize; seeing a function as a vector in an inner-product space. the reference tutor's propositional graph barely touches this transition.
 2. **Knowing the monsters (Imre Lakatos, *Proofs and Refutations*).** You do not understand a theorem, law, or algorithm when you know why it works; you understand it when you know the *counterexamples* its hypotheses are guarding against. Knowing Dijkstra means knowing *why* negative edges poison its greedy invariant, not just reciting its loop.
 3. **Generative invariance across representations (Shaaron Ainsworth, 2006).** Understanding is the ability to perturb a system—double the resistance, push $\omega \to \infty$, break symmetry—and predict the consequence across equation, graph, and physical behavior *without being prompted*.
 
@@ -35,10 +35,10 @@ The collaborator is right that every feature should trace back to a specific fai
 - **Problem Sheets — *Cued Execution & Output-Only Grading.*** Why it happens: Grouping exercises under "Chapter 4: Laplace Transforms" removes the hardest part of engineering—deciding *which* tool applies—and grades final numbers rather than causal models.
 - **Exams — *Local Optimization for Template Recall.*** Why it happens: Timed, high-stakes scoring rewards fast surface pattern-matching over slow structural consolidation, incentivizing cramming that decays immediately afterward.
 - **Plain AI Chatbots — *Cognitive Offloading & Premature Closure.*** Why it happens: Chatbots optimize for conversational helpfulness, collapsing the retrieval effort and *desirable difficulties* (Bjork) that rewire memory—producing Bastani et al.'s (2025) 17% drop once the crutch is removed.
-- **LearnHarness — *The Interrogation Treadmill* (you named this).*** Why it happens: Checking every atomic reasoning step creates conversational exhaustion and treats unfamiliar territory as something a novice can guess into existence.
-- **LearnHarness — *The Rigid Minimal Tree* (you named this).*** Why it happens: Optimizing strictly for shortest derivation depth forbids lateral curiosity, analogies, and "wait, what if...?" detours.
-- **LearnHarness — *The Propositional Fallacy* (unnamed).*** Why it happens: Modeling STEM knowledge as verbal propositions connected by logical edges misses operational fluency, spatial intuition, and Sfard's process-to-object reification.
-- **LearnHarness — *Context-Blind State Modeling* (unnamed).*** Why it happens: Assuming a proposition is cleanly "held" or "unheld" ignores diSessa's finding that intuitive knowledge is fragmented and context-cued—a student applies energy conservation correctly on a pendulum and violates it five minutes later on a circuit.
+- **The reference tutor — *The Interrogation Treadmill* (you named this).*** Why it happens: Checking every atomic reasoning step creates conversational exhaustion and treats unfamiliar territory as something a novice can guess into existence.
+- **The reference tutor — *The Rigid Minimal Tree* (you named this).*** Why it happens: Optimizing strictly for shortest derivation depth forbids lateral curiosity, analogies, and "wait, what if...?" detours.
+- **The reference tutor — *The Propositional Fallacy* (unnamed).*** Why it happens: Modeling STEM knowledge as verbal propositions connected by logical edges misses operational fluency, spatial intuition, and Sfard's process-to-object reification.
+- **The reference tutor — *Context-Blind State Modeling* (unnamed).*** Why it happens: Assuming a proposition is cleanly "held" or "unheld" ignores diSessa's finding that intuitive knowledge is fragmented and context-cued—a student applies energy conservation correctly on a pendulum and violates it five minutes later on a circuit.
 - **Almost Every AI Tutor — *The Single-Session Delusion* (unnamed).*** Why it happens: Products optimize for the dopamine of an in-session epiphany while ignoring forgetting and reconsolidation (Bjork & Bjork's *New Theory of Disuse*: high immediate retrieval strength masks low storage strength).
 
 ---
@@ -138,7 +138,7 @@ If I were designing this product from first principles, I would make five rules 
 
 ### The One Idea You Are Missing Entirely: *The Blank-Canvas Problem (Uncued Recognition)*
 
-Look back at everything on the table—the collaborator's vision, LearnHarness, 3Blue1Brown, Claude's concept layers, even Kai. **Every single one of them begins with the concept already named on the screen.** The user opens a session titled *"Fourier Transform"*, *"Eigenvalues"*, or *"Dijkstra's Algorithm."*
+Look back at everything on the table—the collaborator's vision, the reference tutor, 3Blue1Brown, Claude's concept layers, even Kai. **Every single one of them begins with the concept already named on the screen.** The user opens a session titled *"Fourier Transform"*, *"Eigenvalues"*, or *"Dijkstra's Algorithm."*
 
 In 1981, **Chi, Feltovich, and Glaser** asked physics novices and physics PhDs to sort textbook problems into groups. Novices sorted by *surface features* ("inclined-plane problems," "pulley problems," "spring problems"). Experts sorted by *deep structural principles* ("conservation of energy," "Newton's second law").
 

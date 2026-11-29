@@ -31,7 +31,7 @@ Evidence tags: **checked** = DOI verified against Crossref or the publisher by r
 - Evidence: Chi, Feltovich & Glaser 1981, Cogn. Sci. 5(2): novices sort problems by surface features, experts by principle (small N). doi:10.1207/s15516709cog0502_2 · Sfard 1991 (reification): **unchecked**.
 
 **P6. Hidden misconceptions that depend on context.** Wrong models survive behind correct procedures and resurface when the framing changes.
-- Addressed: partly. Every student answers the professor's foundational multiple-choice questions, where each wrong option maps to a known misconception, and every answer carries a confidence rating ([socratic](../agent-harness/socratic/README.md), [learning model](learning-model.md)). Teacher-written common mistakes exist in Jaime's practice spec, whose adoption is open ([practice](../agent-harness/practice/README.md)).
+- Addressed: partly. Every student answers the professor's foundational multiple-choice questions, where each wrong option maps to a known misconception, and every answer carries a confidence rating ([socratic](../agent-harness/socratic/README.md), [learning model](learning-model.md)). Teacher-written common mistakes are not part of the built Practice mode ([practice](../agent-harness/practice/README.md)).
 - Evidence: diSessa 1993, Cogn. Instr. 10(2-3): knowledge in pieces, p-prims (theory, no effect size).
 
 **P7. Doubts with nowhere to go.** Fixed lectures and rigid lesson paths leave no room to unpack a confusion or follow an insight.
@@ -53,7 +53,7 @@ Evidence tags: **checked** = DOI verified against Crossref or the publisher by r
 - Evidence: none collected.
 
 **P11. Late feedback that checks only the output.** A grade days later says "wrong" without locating which step broke.
-- Addressed: every check and Socratic question is answered in the session; practice feedback per part of a solution is in Jaime's spec, whose adoption is open ([practice](../agent-harness/practice/README.md)).
+- Addressed: every check and Socratic question is answered in the session; in practice the verdict points at the first step that broke ([practice](../agent-harness/practice/README.md)).
 - Evidence: none collected beyond the tutoring figures below.
 
 ## IV. Transfer and retention
@@ -63,7 +63,7 @@ Evidence tags: **checked** = DOI verified against Crossref or the publisher by r
 - Evidence: Rohrer & Taylor 2007: interleaved 63% vs blocked 20% after a week (N=18, small). Chi et al. 1981 above.
 
 **P13. Forgetting.** Understanding decays without spaced recall.
-- Addressed: not in MVP. The tutor has no flashcards; they are on the skip list and whether they come back for this problem is open ([core loop](../agent-harness/core-loop/README.md)).
+- Addressed: not in MVP. The tutor has no flashcards; whether they come back for this problem is open.
 - Evidence: Roediger & Karpicke 2006: testing 61% vs restudy 40% after a week. Cepeda et al. 2006: spacing meta-analysis. Karpicke & Blunt 2011, Science (retrieval beats concept mapping): **unchecked**.
 
 **P14. Tools start from zero.** Sessions do not remember each other; nothing carries over between sessions or courses.
@@ -73,7 +73,7 @@ Evidence tags: **checked** = DOI verified against Crossref or the publisher by r
 ## V. Guardrails
 
 **R1. The AI does the thinking, and students escape the effort.** Answer-giving AI, or a costless switch from effortful Socratic work to passive explanation. The collaborator's position: a tutor that gives answers is a guardrail, not a problem, since students can tell their agents not to give solutions.
-- Addressed: the model never holds the right to reveal; code decides what is revealed, and Socratic and practice replies are checked for leaked answers (proposed, not agreed: [core loop](../agent-harness/core-loop/README.md)). **Open:** how mode switching is designed, given "visual first, then Socratic".
+- Addressed: the model never holds the right to reveal; code decides what is revealed: answer keys never reach the browser and the prompts forbid saying them (there is no check of the tutor's prose, [core loop](../agent-harness/core-loop/README.md)). The tutor suggests a mode with a one-click card and the student decides.
 - Evidence: Bastani et al. 2025, PNAS 122(26) e2422633122: about 1,000 students; plain GPT left students with 17% lower grades once it was removed; a tutor with safeguards "largely mitigated" the harm (it did not improve results). doi:10.1073/pnas.2422633122 · Kestin et al. 2025, Sci. Rep. 15:17458: an AI tutor gave over double the median learning gain of in-class active learning, 49 vs 60 min, N=194, one Harvard physics course. doi:10.1038/s41598-025-97652-6 · Deslauriers et al. 2019, PNAS (students prefer lecture while learning less): **unchecked**.
 
 **R2. Exploration without limits.** Branching with no visible main thread and no summary on return.
@@ -85,7 +85,7 @@ Evidence tags: **checked** = DOI verified against Crossref or the publisher by r
 - Evidence: Tversky, Morrison & Bétrancourt 2002, Int. J. Hum.-Comput. Stud. 57: animation is often no better than static (review). doi:10.1006/ijhc.2002.1017 · Höffler & Leutner 2007: animation d=0.37 overall, 0.40 representational, 1.06 procedural-motor; a later update gives g about 0.23 · Muller 2008 (videos raise confidence in wrong answers), Lowe 2003 and 2004: **unchecked**.
 
 **R4. Wrong AI content.** A subtly wrong derivation, diagram or simulation installs a lasting misconception.
-- Addressed: the model emits a validated JSON scene spec, never code, and numbers on screen are computed by the renderer ([visual](../agent-harness/visual/README.md)); tutoring is grounded in the teacher's uploaded material and the teacher approves the roadmap.
+- Addressed: the model picks a scene from the validated catalog (`sceneId` and `params`), never writes code, and the numbers on screen are computed by the scene ([visual](../agent-harness/visual/README.md)); tutoring is grounded in the teacher's uploaded material and the teacher approves the roadmap.
 - Evidence: Ku et al. 2025, ACL (TheoremExplainAgent, arXiv:2502.19400): AI-generated Manim videos, where "success" meant the video was completed, not that it was correct: o3-mini 93.8%, GPT-4o 55%, Claude 3.5 Sonnet 2.1%, near zero without retries; layout errors are hard to detect from code.
 
 ## Evidence that backs the whole approach

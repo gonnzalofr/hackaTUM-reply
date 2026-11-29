@@ -43,8 +43,8 @@ Mode cards (visual, Socratic, practice) use these components and do not restyle 
 - **Diagrams: [Pele](https://pele.run/)** (MIT), a light renderer that draws Mermaid syntax as SVG, synchronously (`src/components/diagram/`). A ```` ```mermaid ```` fence in any Markdown becomes a `Diagram`. **Style: academic LaTeX/TikZ, not Linear** (20:40): Computer Modern (`KaTeX_Main`, loaded with KaTeX), ink lines in the text colour, square unfilled nodes, 0.8 px strokes, no card around it; the `--pele-*` tokens in `src/index.css` hold it, so both themes work without re-rendering. TeX in `$$...$$` labels renders through Temml. Images, links and untrusted TeX are off. Test: `tests/diagram.test.ts` (seen failing with the TeX path broken).
 - **Keyboard:** a shortcut map with a `?` cheat sheet and direct shortcuts; every shortcut shows in its tooltip (`Hint`). No command menu.
 
-## Pages (recorded, not built: each is prototyped and approved first)
-Linear-style sidebar (no top bar) · student dashboard (bento of panels: enrolled courses, to-dos, nearest deadlines, readiness) · course page · lecture (roadmap rail + tutor) · knowledge-graph page · teacher courses → lecture tabs (material, roadmap, readiness) · entry. Decisions and the remaining groups (lecture screen, transitions, visual stage, teacher screens): [`discuss/2026-11-28-design.md`](../../discuss/2026-11-28-design.md).
+## Pages (each is prototyped and approved first; built: the sidebar shell and the lecture screen, main #68; the rest decided, not built)
+Linear-style sidebar (built: `StudentShell` + `Sidebar` on `/student` and `/student/lecture/:id`; `TopBar.tsx` stays on `/`, `/teacher` and the debug routes) · student dashboard (bento of panels: enrolled courses, to-dos, nearest deadlines, readiness) · course page · lecture (roadmap column + tutor; built) · knowledge-graph page · teacher courses → lecture tabs (material, roadmap, readiness) · entry. Decisions (the lecture screen, transitions and the visual stage are settled; remaining: teacher screens, other): [`discuss/2026-11-28-design.md`](../../discuss/2026-11-28-design.md).
 
 ## Open questions
-- Groups D–G of the design session.
+- Groups F–G of the design session (teacher screens, other).

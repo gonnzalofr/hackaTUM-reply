@@ -19,7 +19,7 @@ Give each lecture a short, high-level roadmap the teacher fully agrees with, and
 - `roadmap_extend{nodes[{id, title, attachesTo, reason}]}`: code checks the slug, an unused id, that `attachesTo` exists in base or overlay, no cycle, a cap per node. The student sees the added node with its reason.
 
 ## Interface with the core loop
-Folders: `server/agent/modes/teacher-roadmap/`, `server/agent/shared/roadmap/` (DAG validation, status, struggle signal), `shared/roadmap.ts`. Tools: `propose_roadmap`, `roadmap_extend`, `flag_struggle`. UI: roadmap view in the teacher platform and the student app.
+Folders: `server/agent/modes/teacher-roadmap/`, `server/agent/shared/roadmap/` (DAG validation, status, struggle signal), `shared/roadmap.ts`. Tools: `propose_roadmap`, `roadmap_extend` (the struggle signal is computed in code, not a tool). UI: roadmap view in the teacher platform and the student app.
 
 ## First tasks
 1. Tables and DAG validation with tests (cycle, unknown id, cap).
@@ -30,4 +30,3 @@ Folders: `server/agent/modes/teacher-roadmap/`, `server/agent/shared/roadmap/` (
 - How "key concept" is stored (a flag on a node is assumed).
 - Whether a teacher's edits after publishing reach students who already started.
 - Node count cap (the demo path assumes about 4 nodes); the earlier research sources disagree on plan size.
-- `flag_struggle` versus code-computed trigger (shared with core-loop).

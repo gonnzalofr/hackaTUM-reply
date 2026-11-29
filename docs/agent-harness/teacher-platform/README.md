@@ -1,6 +1,6 @@
 # Teacher platform
 
-Owner: **unassigned**. Not a mode: web screens plus routes. Roadmap logic: [roadmap](../roadmap/README.md); loop: [core-loop](../core-loop/README.md).
+Owner: Bart (decision 2026-11-28 22:40: teacher dashboard and statistics). Not a mode: web screens plus routes. Roadmap logic: [roadmap](../roadmap/README.md); loop: [core-loop](../core-loop/README.md).
 
 ## Purpose
 Let a teacher set the context and content of their classes: courses, uploaded material per lecture, lecture dates, and a high-level roadmap agreed with the AI, so students arrive prepared.
@@ -14,8 +14,8 @@ Let a teacher set the context and content of their classes: courses, uploaded ma
 - Cuts: pings become a static badge (assumed, the collaborator to confirm); multi-course admin polish is minimal; seed one pre-calculus course but keep "upload PDF and draft roadmap" working live (consultation §8, S53).
 
 ## Interface with the core loop
-- Folders: `src/features/teacher/`, `server/routes/teacher/`. Mode used: `teacher-roadmap` (tools `read_material`, `propose_roadmap`).
-- Needs: upload route, PDF text extraction into document chunks, S3 or volume storage (`BlobStore`), the `roadmaps` table, SSE `roadmap_diff` events for the live roadmap view.
+- Folders: `src/features/teacher/`, `src/pages/TeacherPage.tsx`, `server/routes/teacher.ts`. Mode used: `teacher-roadmap` (tools `read_material`, `propose_roadmap`).
+- Needs: upload route, PDF text extraction into document chunks, S3 or volume storage (`BlobStore`), the `roadmaps` table, the `roadmap_updated` SSE event for the live roadmap view.
 - UI cards: roadmap editor (nodes and edges, edit titles and sections, mark key concepts, approve button).
 
 ## First tasks
@@ -25,7 +25,6 @@ Let a teacher set the context and content of their classes: courses, uploaded ma
 
 ## Open questions
 - Proposed in the roadmap doc, not agreed: publishing the approved roadmap is a UI button.
-- Owner. The screens are the product judges see in the pitch.
 - Readiness overview content: which numbers per student (position, struggle flags, answers).
 - What "lecture in N hours, x of y concepts ready" counts for the student badge.
 - Whether the teacher sees individual students or only aggregates (privacy is deferred as backend, not evaluated).

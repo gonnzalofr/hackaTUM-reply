@@ -6,7 +6,7 @@ Date: 2026-11-28. Repo and registry figures (stars, releases, last push, weekly 
 
 - Default stack: **React 19 + Mafs (interactive SVG maths) + KaTeX + a small spec player we write**. Pre-rendered video (Manim) is an optional extra for one or two hero clips, not the main path.
 - Agents emit a **constrained JSON scene spec** (Zod, component name + props + steps) via structured output. They do not write code. Numbers on screen are computed by the renderer, never typed by the agent.
-- A code path (sandboxed HTML/SVG, as in LearnHarness) is only an escape hatch for something the library cannot express, and each use gets logged as "missing component". Do not build it in the 12 hours.
+- A code path (sandboxed HTML/SVG, as in the reference tutor) is only an escape hatch for something the library cannot express, and each use gets logged as "missing component". Do not build it in the 12 hours.
 - Why: the failure data (section 2) says free-form Manim code fails on invented APIs, LaTeX, and layout, and fixing that takes minutes of loops. A spec fails closed at a schema, and the check can run in milliseconds.
 
 ## 1. Stack comparison
@@ -119,15 +119,15 @@ Source: https://arxiv.org/abs/2502.19400 and https://arxiv.org/html/2502.19400 *
 5. **Check after rendering**, because layout defects are invisible in the source (OmniManim, Code2Video critic).
 6. **Bounded retries with errors fed back** (TheoremExplainAgent N=5, ScopeRefine).
 
-### 2.4 LearnHarness as local prior art
+### 2.4 The reference tutor as local prior art
 
-Source: `learnharness-map.md` section 5, in this folder.
+Source: the earlier map of the reference tutor, section 5 (file since removed).
 
-- `visual` tool: sub-agent `visual-maker.ts` (479 lines) writes SVG, rasterises it with `@resvg/resvg-js`, shows the image back to the model, loops until the model is satisfied. Code renders and shows before finishing if the model skipped it. This is the render-and-look loop; static only.
-- `demo` tool: `demo-builder.ts` (257 lines) writes single-file HTML, `run_demo` loads it in headless Chromium for about 2 s, returns console errors, uncaught errors and failed requests, optional probe expression. Max 24 steps, code re-verifies before delivery. Shown in an iframe with `sandbox="allow-scripts"` plus a bridge script (`demo-resize`, `demo-error`).
+- `visual` tool: its visual-maker sub-agent (479 lines) writes SVG, rasterises it with `@resvg/resvg-js`, shows the image back to the model, loops until the model is satisfied. Code renders and shows before finishing if the model skipped it. This is the render-and-look loop; static only.
+- `demo` tool: its demo-builder sub-agent (257 lines) writes single-file HTML, `run_demo` loads it in headless Chromium for about 2 s, returns console errors, uncaught errors and failed requests, optional probe expression. Max 24 steps, code re-verifies before delivery. Shown in an iframe with `sandbox="allow-scripts"` plus a bridge script (`demo-resize`, `demo-error`).
 - Each request writes code from scratch with no component library. That is the pattern Bart's library replaces.
 - Reusable: the sandboxed iframe card with the bridge script (about 40 lines per the map), and the headless "load and read errors" verification idea (puppeteer-core or Playwright). Not reusable as the main path: `resvg` (static) and the free-form demo builder.
-- Not found in LearnHarness: Manim, TikZ, Excalidraw (the map says so; `@rive-app/react-webgl2` is a dependency nothing imports).
+- Not found in the reference tutor: Manim, TikZ, Excalidraw (the map says so; `@rive-app/react-webgl2` is a dependency nothing imports).
 
 ## 3. Agent-facing design
 
@@ -151,7 +151,7 @@ The structured-output feature supports this directly (https://platform.claude.co
 
 Repair loop: validation errors go back to the agent as the tool result, with the JSON path and a message. Cap at 3 to 5 tries (TheoremExplainAgent used 5).
 
-When the escape hatch is built later: a `custom` component rendering agent-written HTML or SVG in the `sandbox="allow-scripts"` iframe from LearnHarness, tested headlessly before delivery, and each use writes a "missing component" record for Bart. That turns each gap into a library task.
+When the escape hatch is built later: a `custom` component rendering agent-written HTML or SVG in the `sandbox="allow-scripts"` iframe from the reference tutor, tested headlessly before delivery, and each use writes a "missing component" record for Bart. That turns each gap into a library task.
 
 ### 3.2 Organising libraries per course
 

@@ -12,7 +12,7 @@ A one-minute, Linear-style product walkthrough with animations, recorded Sunday 
 - Easy, practised, precomputed examples stored in a folder, extended later (meeting notes).
 
 ## Dependencies on the product
-The demo path working on the live URL (Phase 2) and the seeded pre-calculus course. The design system sets the look. Visual scenes come from `src/viz/course-calculus/examples/`.
+The demo path working on the live URL (Phase 2) and the seeded pre-calculus course. The design system sets the look. Visual scenes come from the catalog in `public/visuals/manifest.json` and the labs in `src/visuals/`.
 
 ## Open questions
 - Recording tool and where the file is stored (not in git if large).

@@ -16,11 +16,11 @@ The AI does not manage the student's calendar or pressure them. Dates are the te
 
 ## What the student gets
 - A short roadmap per lecture, the same starting point for everyone, growing only for the student who struggles.
-- Three modes the student chooses between: **visual** (interactive, 3Blue1Brown-style scenes), **Socratic** (multiple-choice questions from the professor's foundational questions that find each student's gaps), **practice** (past exams). Every lecture session opens with a short check-in round (hard questions across the roadmap) that sets where teaching starts.
+- Two modes the student chooses between: **Prepare** (a short check-in round of hard questions across the roadmap that routes the student, then **visual**: interactive, 3Blue1Brown-style scenes, and **Socratic**: multiple-choice questions from the professor's foundational questions that find each student's gaps) and **practice** (past exams).
 - Concept notes and a map of them: the second brain and the learning tool are one thing (S2).
 
 ## MVP scope for the event
-In: teacher platform (course, upload, dates, AI-drafted roadmap the teacher approves, readiness overview), student roadmap with overlay, the three modes, concept notes with one simple map, one pre-seeded course. The phases and tasks are in [`../phases/`](../phases/); what is cut for the event is in [`../../TASKS.md`](../../TASKS.md) → Cut list.
+In: teacher platform (course, upload, dates, AI-drafted roadmap the teacher approves, readiness overview), student roadmap with overlay, the Prepare and Practice modes, concept notes with one simple map, one pre-seeded course. The phases and tasks are in [`../phases/`](../phases/); what is cut for the event is in [`../../TASKS.md`](../../TASKS.md) → Cut list.
 
 Later, outside the event (S31): a free mode where students upload their own content and explore new topics; links between subjects; more proofs of the approach. Data privacy (EU rules, what the teacher may see) is backend work, not evaluated at the event: later.
 

@@ -23,10 +23,10 @@ Where to find what. Current truth lives in `product/`, `decisions.md`, the phase
 | [`agent-harness/`](agent-harness/) | one folder per item of the tutor: `core-loop`, `roadmap`, `knowledge-base`, `visual`, `socratic`, `practice`, `teacher-platform`, `student-app`, `persona-testing` |
 | [`design/`](design/) | `design-system`, `mascot` |
 | [`marketing/`](marketing/) | `problem-pain` (also the Reply rubric and taglines), `app-structure`, `decision-making`, `demo-video`, `playtests` |
-| [`diagrams/`](diagrams/) | `app-parts.excalidraw` (the owners board) and `phases.excalidraw` (the phases progress board, generated from `phases.spec.json`) |
+| [`diagrams/`](diagrams/) | `app-parts.excalidraw` (a snapshot of the parts and owners from Saturday evening; `roles.md` is current) and `phases.excalidraw` (the phases progress board, generated from `phases.spec.json`) |
 | [`research/`](research/socratic/README.md) | `socratic/`: research behind the Socratic mode (summary, full report, value proposition, notes) |
 | [`socratic-to-revise.md`](socratic-to-revise.md) | preliminary thresholds and decisions of the Socratic follow-up prototype, to revisit with playtest data |
-| [`../branding/`](../branding/README.md) | logo, slogan, palette and type, and the orb mascot (proposed; the app loads the logo and the orb from here) |
+| [`../branding/`](../branding/README.md) | logo, slogan, palette and type, and the orb mascot (proposed; the app loads the logo and the orb from here; the orb shows in the session view and the design gallery) |
 | [`reply/`](reply/) | Reply's decks for the event; reference only, never edit |
 | `team-plan.jpg` | the team's whiteboard plan from Saturday |
 

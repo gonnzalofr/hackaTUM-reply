@@ -146,7 +146,7 @@ The seeded demo lecture (*Limits & Derivatives Intuition*) has 4 roadmap nodes. 
 - **Mode module (`server/agent/modes/visual/`):**
   - `catalog.ts` loads `public/visuals/manifest.json` and describes each node's interactive labs, focus steps, and `LAB_PARAM_DOCS` inside `<scene_catalog>`.
   - `prompts/`: `10-visual-mode.md`, `20-visual-checks.md`.
-  - Tools: `show_visual` (non-terminal), `ask_check` (terminal), `roadmap_extend`, `suggest_mode`, `read_material`, `read_concept_note`.
+  - Tools: `show_visual` (non-terminal), `ask_check` (terminal), `roadmap_extend`, `suggest_mode` (terminal), `read_material`, `read_concept_note`, `flag_for_lecturer`.
 - **Chat card (`src/features/visual/VisualCard.tsx`):** Always renders the interactive lab directly inside Linear-styled app chrome (`bg-surface-2`, `surface-ring`, `rounded-xl`), displays a compact **"Look for:"** banner when `focusStep` is provided, and forwards `ui.params` cleanly for both `kind: 'asset'` and `kind: 'lab'`. Never imports `VideoStage` or renders `<video>`.
 
 ---
