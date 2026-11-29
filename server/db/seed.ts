@@ -5,6 +5,7 @@
  * shows the tutor reading them (see `relatedNotes` in server/knowledge/notes.ts).
  * Fixed ids (readable slugs) make every row an upsert. No binary files are committed: the slide and exam
  * documents are text written here; their `storageKey` points at a path that does not exist on disk.
+ * Three more courses (Linear Algebra I, Physics I, the past Mathematical Methods) and the students' notes on them are defined in `seed-extra.ts` and seeded after this one.
  */
 import { pathToFileURL } from 'node:url'
 import { sql } from 'drizzle-orm'
@@ -15,6 +16,7 @@ import { createMemoryStore } from './memory-store'
 import { createPgDb, createPgStoreFromDb, type Db } from './pg-store'
 import type { Course, DataStore, DocumentKind, Lecture, NewConceptNote } from './ports'
 import * as t from './schema'
+import { COURSE_ORDER_STEP_MS, EXTRA_COURSES, extraLectureDate, extraNotesFor } from './seed-extra'
 
 export const SEED_IDS = {
   teacher: 'prof-mueller',
@@ -45,12 +47,12 @@ export const DEMO_USERS: User[] = [
   },
 ]
 
-const demoCourse = (): Course => ({
+const demoCourse = (now: number = Date.now()): Course => ({
   id: SEED_IDS.course,
   teacherId: SEED_IDS.teacher,
   title: 'Pre-Calculus: Preparing for Calculus',
   subjectType: 'math',
-  createdAt: new Date().toISOString(),
+  createdAt: new Date(now).toISOString(),
 })
 
 const DAY_MS = 24 * 3600 * 1000
@@ -346,10 +348,27 @@ const SEED_ROADMAPS: Array<{ lectureId: string; nodes: RoadmapNode[]; edges: Roa
   { lectureId: SEED_IDS.lecture2, nodes: DEMO_NODES_2, edges: DEMO_EDGES_2 },
 ]
 
+/** The extra demo courses (server/db/seed-extra.ts) as store rows, dated from this seed run. */
+function extraCourseRows(now: number): { courses: Course[]; lectures: Lecture[]; roadmaps: Roadmap[] } {
+  const updatedAt = new Date(now).toISOString()
+  const out = { courses: [] as Course[], lectures: [] as Lecture[], roadmaps: [] as Roadmap[] }
+  EXTRA_COURSES.forEach((c, i) => {
+    // Staggered after pre-calculus (demoCourse(now)), so the dashboard order is fixed whatever the insert order.
+    const createdAt = new Date(now + (i + 1) * COURSE_ORDER_STEP_MS).toISOString()
+    out.courses.push({ id: c.id, teacherId: SEED_IDS.teacher, title: c.title, subjectType: c.subjectType, createdAt })
+    c.lectures.forEach((l, n) => {
+      out.lectures.push({ id: l.id, courseId: c.id, title: l.title, scheduledAt: extraLectureDate(l.inDays, now), orderIndex: n + 1, meta: {} })
+      out.roadmaps.push({ lectureId: l.id, status: 'published', version: 1, nodes: l.nodes, edges: l.edges, updatedAt })
+    })
+  })
+  return out
+}
+
 /** Seed (or refresh) the demo into Postgres. Safe to run any number of times. */
 export async function seedPostgres(db: Db): Promise<void> {
   const store = createPgStoreFromDb(db)
-  const course = demoCourse()
+  const now = Date.now()
+  const course = demoCourse(now)
 
   await db.transaction(async (tx) => {
     for (const u of DEMO_USERS) {
@@ -360,7 +379,7 @@ export async function seedPostgres(db: Db): Promise<void> {
     }
     await tx
       .insert(t.courses)
-      .values({ id: course.id, teacherId: course.teacherId, title: course.title, subjectType: course.subjectType })
+      .values({ id: course.id, teacherId: course.teacherId, title: course.title, subjectType: course.subjectType, createdAt: new Date(course.createdAt) })
       .onConflictDoUpdate({ target: t.courses.id, set: { title: course.title, teacherId: course.teacherId, subjectType: course.subjectType } })
     for (const lecture of demoLectures()) {
       await tx
@@ -396,19 +415,51 @@ export async function seedPostgres(db: Db): Promise<void> {
     }
   })
 
+  // The dashboard lists courses by `created_at`: explicit, staggered values (pre-calculus first) make the order the same
+  // on a fresh database. They are inserted only, never in the conflict `set`, so an existing row keeps its date.
+  const extra = extraCourseRows(now)
+  await db.transaction(async (tx) => {
+    for (const c of extra.courses) {
+      await tx
+        .insert(t.courses)
+        .values({ id: c.id, teacherId: c.teacherId, title: c.title, subjectType: c.subjectType, createdAt: new Date(c.createdAt) })
+        .onConflictDoUpdate({ target: t.courses.id, set: { title: c.title, teacherId: c.teacherId, subjectType: c.subjectType } })
+    }
+    for (const l of extra.lectures) {
+      await tx
+        .insert(t.lectures)
+        .values({ id: l.id, courseId: l.courseId, title: l.title, scheduledAt: new Date(l.scheduledAt!), orderIndex: l.orderIndex, meta: l.meta })
+        .onConflictDoUpdate({ target: t.lectures.id, set: { title: l.title, scheduledAt: new Date(l.scheduledAt!), orderIndex: l.orderIndex } })
+    }
+    for (const r of extra.roadmaps) {
+      await tx
+        .insert(t.roadmaps)
+        .values({ lectureId: r.lectureId, status: 'published', version: 1, nodes: r.nodes, edges: r.edges })
+        .onConflictDoUpdate({ target: [t.roadmaps.lectureId, t.roadmaps.status], set: { nodes: r.nodes, edges: r.edges, updatedAt: sql`now()` } })
+    }
+  })
+
   for (const d of SEED_DOCUMENTS) {
     await store.insertChunks(d.id, d.lectureId, chunkPages(d.pages).chunks)
   }
   for (const s of [SEED_IDS.alex, SEED_IDS.sam]) {
     for (const note of notesFor(s)) await store.upsertConceptNote(note)
+    for (const note of extraNotesFor(s, s === SEED_IDS.sam ? 'struggling' : 'strong')) await store.upsertConceptNote(note)
   }
 }
 
 /** The same demo in an in-memory store: for tests and for running the server without Postgres. */
 export async function createSeededMemoryStore(): Promise<DataStore> {
-  const updatedAt = new Date().toISOString()
+  const now = Date.now()
+  const updatedAt = new Date(now).toISOString()
   const roadmaps: Roadmap[] = SEED_ROADMAPS.map((r) => ({ ...r, status: 'published', version: 1, updatedAt }))
-  const store = createMemoryStore({ users: DEMO_USERS, courses: [demoCourse()], lectures: demoLectures(), roadmaps })
+  const extra = extraCourseRows(now)
+  const store = createMemoryStore({
+    users: DEMO_USERS,
+    courses: [demoCourse(now), ...extra.courses],
+    lectures: [...demoLectures(), ...extra.lectures],
+    roadmaps: [...roadmaps, ...extra.roadmaps],
+  })
   for (const d of SEED_DOCUMENTS) {
     const row = await store.createDocument({
       lectureId: d.lectureId,
@@ -422,6 +473,7 @@ export async function createSeededMemoryStore(): Promise<DataStore> {
   }
   for (const s of [SEED_IDS.alex, SEED_IDS.sam]) {
     for (const note of notesFor(s)) await store.upsertConceptNote(note)
+    for (const note of extraNotesFor(s, s === SEED_IDS.sam ? 'struggling' : 'strong')) await store.upsertConceptNote(note)
   }
   return store
 }
@@ -437,7 +489,7 @@ async function main(): Promise<void> {
   const { db, close } = createPgDb(url)
   try {
     await seedPostgres(db)
-    console.log('seeded: 3 users, 1 course, 2 lectures with a published roadmap each (4 nodes), slides and a past exam per lecture, lecture 1 concept notes for both students')
+    console.log('seeded: 3 users, 4 courses (pre-calculus 2 lectures, Linear Algebra I 3, Physics I 2, Mathematical Methods 3) with a published roadmap each, slides and a past exam per pre-calculus lecture, lecture 1 concept notes and notes on the other courses for both students')
   } finally {
     await close()
   }

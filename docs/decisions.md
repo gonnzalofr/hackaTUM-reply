@@ -2,6 +2,9 @@
 
 Append-only, newest first. One line of what, one line of why. A new decision goes at the top; a changed decision gets a new entry, never an edit. Entries that stopped holding after the pivot sit in the "Superseded" section at the end. Ids like (S19) are the item numbers in the Saturday tracker, [`discuss/2026-11-28-direction.md`](discuss/2026-11-28-direction.md), and are only a lookup aid. What is true now, by topic, is in [`product/`](product/).
 
+## 2026-11-29 03:00
+- **The seed adds three courses besides pre-calculus for breadth only: Linear Algebra I (3 lectures, one held 4 days ago), Physics I: Mechanics (2 upcoming) and the past course Mathematical Methods (3 lectures 8–12 weeks ago), each with an approved roadmap, no documents and no foundational questions, plus stored concept notes for Sam and Alex with a few links across courses.** Pre-calculus stays the demo path and is unchanged. No progress is seeded outside pre-calculus (the roadmap state is recomputed from answers on the first turn); past courses show progress through the notes. Why: the collaborator wants the dashboard and sidebar organised by course, with earlier courses folded away, and a knowledge graph that spans courses. Refines the 16:55 "seed one pre-calculus course".
+
 ## 2026-11-29 02:05
 - **The photo of handwritten work is attached in the chat composer, like any AI chat, in any mode; it shows as an attached image in the student's message; no separate photo area and no confirm step.** Why: the owner's call: it should feel like any AI chat. Supersedes the "this is what I read" confirm step of the photo flow and the Practice-only gate on `POST /sessions/:id/transcribe` ([`agent-harness/practice/`](agent-harness/practice/README.md), section 10).
 

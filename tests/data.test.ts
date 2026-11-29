@@ -8,6 +8,9 @@ import { createMemoryStore } from '../server/db/memory-store'
 import { createPgDb } from '../server/db/pg-store'
 import type { DataStore, NewAnswer, NewMessage } from '../server/db/ports'
 import { createSeededMemoryStore, DEMO_NODES, EXAM_QUESTIONS, SEED_IDS } from '../server/db/seed'
+import { EXTRA_COURSES, EXTRA_IDS, extraNotesFor } from '../server/db/seed-extra'
+import { roadmapProblem } from '../server/routes/teacher'
+import { RoadmapEdgeSchema, RoadmapNodeSchema } from '../shared/roadmap'
 import * as schema from '../server/db/schema'
 import { createBlobStore, createLocalBlobStore } from '../server/ingestion/blob-store'
 import { chunkPages, chunkText, CHUNK_CHARS, createIngestDocument, MAX_CHUNKS, ingestPdf, OVERLAP_CHARS } from '../server/ingestion/ingest'
@@ -227,7 +230,7 @@ describe('demo seed', () => {
   it('seeds users, a slide document with chunks, an exam with 2 questions, and notes for both students', async () => {
     const store = await createSeededMemoryStore()
     expect((await store.listUsers()).map((u) => u.id).sort()).toEqual(['prof-mueller', 'student-alex', 'student-sam'])
-    expect((await store.listCourses('student-sam')).map((c) => c.id)).toEqual([SEED_IDS.course])
+    expect((await store.listCourses('student-sam')).map((c) => c.id)).toEqual([SEED_IDS.course, EXTRA_IDS.linalg, EXTRA_IDS.physics, EXTRA_IDS.methods])
     const docs = await store.listDocuments(SEED_IDS.lecture)
     const exam = docs.find((d) => d.kind === 'exam')
     expect(exam?.meta.questions).toHaveLength(2)
@@ -237,6 +240,128 @@ describe('demo seed', () => {
     expect(hits[0]?.content).toContain('secant')
     expect(await store.listConceptNotes(SEED_IDS.course, 'student-alex')).toHaveLength(4)
     expect(await store.listConceptNotes(SEED_IDS.course, 'student-sam')).toHaveLength(4)
+  })
+})
+
+describe('extra demo courses', () => {
+  const DAY = 24 * 3600 * 1000
+
+  it('gives the demo teacher four courses, pre-calculus first and the past course last, and every student all four with their lectures', async () => {
+    const store = await createSeededMemoryStore()
+    const titles = (await store.listCourses(SEED_IDS.teacher)).map((c) => c.title)
+    expect(titles).toEqual(['Pre-Calculus: Preparing for Calculus', 'Linear Algebra I', 'Physics I: Mechanics', 'Mathematical Methods'])
+    for (const student of [SEED_IDS.sam, SEED_IDS.alex]) {
+      const courses = await store.listCourses(student)
+      expect(courses.map((c) => c.id)).toEqual([SEED_IDS.course, EXTRA_IDS.linalg, EXTRA_IDS.physics, EXTRA_IDS.methods])
+      const counts = await Promise.all(courses.map(async (c) => (await store.listLectures(c.id)).length))
+      expect(counts).toEqual([2, 3, 2, 3])
+    }
+  })
+
+  it('dates the new lectures relative to the seed run and leaves pre-calculus as it was', async () => {
+    const store = await createSeededMemoryStore()
+    const days = async (courseId: string) =>
+      (await store.listLectures(courseId)).map((l) => Math.round((new Date(l.scheduledAt!).getTime() - Date.now()) / DAY))
+    expect(await days(EXTRA_IDS.linalg)).toEqual([-4, 3, 10])
+    expect(await days(EXTRA_IDS.physics)).toEqual([5, 12])
+    expect(await days(EXTRA_IDS.methods)).toEqual([-84, -70, -56]) // 12, 10 and 8 weeks ago
+    expect((await store.listLectures(SEED_IDS.course)).map((l) => l.id)).toEqual([SEED_IDS.lecture, SEED_IDS.lecture2])
+    expect((await store.getRoadmap(SEED_IDS.lecture, 'published'))?.nodes).toEqual(DEMO_NODES)
+  })
+
+  it('publishes a roadmap of 4 to 5 concepts for every new lecture, with a key concept, a valid graph and known scenes', async () => {
+    const store = await createSeededMemoryStore()
+    for (const course of EXTRA_COURSES) {
+      for (const lecture of course.lectures) {
+        const rm = await store.getRoadmap(lecture.id, 'published')
+        expect(rm, lecture.id).not.toBeNull()
+        expect(rm!.nodes.length).toBeGreaterThanOrEqual(4)
+        expect(rm!.nodes.length).toBeLessThanOrEqual(5)
+        expect(rm!.nodes.some((n) => n.isKey)).toBe(true)
+        expect(roadmapProblem(rm!.nodes, rm!.edges), lecture.id).toBeNull()
+        expect(RoadmapNodeSchema.array().safeParse(rm!.nodes).success).toBe(true)
+        expect(RoadmapEdgeSchema.array().safeParse(rm!.edges).success).toBe(true)
+        for (const n of rm!.nodes) for (const sceneId of n.sceneIds ?? []) expect(resolveSceneId(manifest, { sceneId }).ok, `${n.id}: ${sceneId}`).toBe(true)
+      }
+    }
+  })
+
+  it('starts every new lecture with no seeded progress: states are derived from session records, never seeded', async () => {
+    const store = await createSeededMemoryStore()
+    for (const course of EXTRA_COURSES) {
+      for (const lecture of course.lectures) {
+        for (const student of [SEED_IDS.sam, SEED_IDS.alex]) {
+          expect(await store.getStudentOverlay(student, lecture.id), `${student} ${lecture.id}`).toEqual({ addedNodes: [], nodeStates: {} })
+        }
+        expect(await store.listSessionsForLecture(lecture.id)).toEqual([])
+      }
+    }
+  })
+
+  it('lists the courses in a fixed order by created_at: pre-calculus, Linear Algebra, Physics, then the past course', async () => {
+    const store = await createSeededMemoryStore()
+    const times = (await store.listCourses(SEED_IDS.teacher)).map((c) => Date.parse(c.createdAt))
+    expect(times[0]).toBeLessThan(times[1]!)
+    expect(times[1]).toBeLessThan(times[2]!)
+    expect(times[2]).toBeLessThan(times[3]!)
+  })
+
+  const allNotes = async (store: DataStore, student: string) =>
+    (await Promise.all((await store.listCourses(student)).map((c) => store.listConceptNotes(c.id, student)))).flat()
+
+  it('gives Sam concept notes in at least three courses, with every link pointing at a note he has', async () => {
+    const store = await createSeededMemoryStore()
+    const notes = await allNotes(store, SEED_IDS.sam)
+    expect(new Set(notes.map((n) => n.courseId)).size).toBeGreaterThanOrEqual(3)
+    const slugs = notes.map((n) => n.slug)
+    expect(new Set(slugs).size, 'a slug is used in two courses').toBe(slugs.length)
+    for (const n of notes) {
+      for (const link of [...n.requires, ...n.contrastsWith]) expect(slugs, `${n.slug} -> ${link}`).toContain(link)
+      expect(n.meta.sourceLectureId, n.slug).toEqual(expect.any(String))
+      expect(await store.getLecture(n.meta.sourceLectureId as string), n.slug).not.toBeNull()
+      expect((await store.getLecture(n.meta.sourceLectureId as string))!.courseId, n.slug).toBe(n.courseId)
+      expect(['introduced', 'struggling', 'consolidated']).toContain(n.meta.state)
+    }
+    const methods = notes.filter((n) => n.courseId === EXTRA_IDS.methods)
+    expect(methods.length).toBeGreaterThanOrEqual(6)
+    expect(methods.filter((n) => n.meta.state === 'consolidated').length).toBeGreaterThan(methods.length / 2)
+    expect(notes.filter((n) => n.courseId === EXTRA_IDS.linalg).map((n) => n.slug).sort()).toEqual(['linear-combinations', 'span', 'vectors'])
+  })
+
+  it('links the courses: velocity needs the derivative, span needs vectors in 2D, integration needs the limit', async () => {
+    const store = await createSeededMemoryStore()
+    for (const student of [SEED_IDS.sam, SEED_IDS.alex]) {
+      const bySlug = new Map((await allNotes(store, student)).map((n) => [n.slug, n]))
+      expect(bySlug.get('position-velocity-acceleration')?.requires, student).toContain('secant-to-tangent')
+      expect(bySlug.get('basic-integration')?.requires, student).toContain('limits-intuition')
+    }
+    const sam = new Map((await allNotes(store, SEED_IDS.sam)).map((n) => [n.slug, n]))
+    expect(sam.get('span')?.requires).toContain('vectors-2d')
+  })
+
+  it('gives Alex fewer notes than Sam, with weaker states, and keeps every link valid', async () => {
+    const store = await createSeededMemoryStore()
+    const sam = await allNotes(store, SEED_IDS.sam)
+    const alex = await allNotes(store, SEED_IDS.alex)
+    const extra = (ns: typeof sam) => ns.filter((n) => n.courseId !== SEED_IDS.course)
+    expect(extra(alex).length).toBeGreaterThan(0)
+    expect(extra(alex).length).toBeLessThan(extra(sam).length)
+    expect(extra(alex).filter((n) => n.meta.state === 'consolidated').length).toBeLessThan(extra(sam).filter((n) => n.meta.state === 'consolidated').length)
+    const slugs = alex.map((n) => n.slug)
+    for (const n of alex) for (const link of n.requires) expect(slugs, `${n.slug} -> ${link}`).toContain(link)
+  })
+
+  it('seeds the same notes every time (same keys, same content), so a second seed run changes nothing', () => {
+    for (const persona of ['strong', 'struggling']) {
+      expect(extraNotesFor('s1', persona)).toEqual(extraNotesFor('s1', persona))
+      const keys = extraNotesFor('s1', persona).map((n) => `${n.courseId}:${n.slug}`)
+      expect(new Set(keys).size).toBe(keys.length)
+    }
+  })
+
+  it('puts the sign convention before velocity and acceleration in the first physics roadmap', () => {
+    const lecture = EXTRA_COURSES.find((c) => c.id === EXTRA_IDS.physics)!.lectures[0]!
+    expect(lecture.nodes.map((n) => n.id).indexOf('sign-conventions')).toBeLessThan(lecture.nodes.map((n) => n.id).indexOf('position-velocity-acceleration'))
   })
 })
 

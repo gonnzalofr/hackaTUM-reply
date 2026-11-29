@@ -17,6 +17,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import type { User } from '../shared/core'
 import type { DataStore } from './db/ports'
 import { DEMO_USERS, SEED_IDS, notesFor } from './db/seed'
+import { extraNotesFor } from './db/seed-extra'
 import { env } from './env'
 import { createLimits, type Limits, type TurnLimitConfig } from './limits'
 import type { AppEnv } from './routes'
@@ -196,6 +197,10 @@ export function createAccess(store: DataStore, opts: AccessOptions) {
           if (await store.getUser(u.id)) continue
           await store.upsertUser(u)
           for (const note of notesFor(u.id, u.profile.persona === 'struggling')) await store.upsertConceptNote(note)
+          // A database seeded before the extra courses has no such lecture: skip those notes rather than fail the visitor's entry.
+          for (const note of extraNotesFor(u.id, u.profile.persona)) {
+            if (await store.getLecture(String(note.meta.sourceLectureId))) await store.upsertConceptNote(note)
+          }
         }
       })()
       provisioned.set(vid, p)

@@ -130,7 +130,7 @@ describe.skipIf(!TEST_DATABASE_URL)('pg seed', () => {
       const first = await snap()
       await seedPostgres(db)
       expect(await snap()).toBe(first)
-      expect(first).toContain('"n":2') // two lectures
+      expect(first).toContain('{"t":"lectures","n":10') // 2 pre-calculus + 3 linear algebra + 2 physics + 3 past-course lectures
     } finally {
       await close()
     }
