@@ -26,6 +26,6 @@ Persona: Sam (switch from Alex in the sidebar's top menu). Lecture: Limits & Der
 
 - Use the top-bar "Acting as" buttons to reach Sam from the teacher page (lands on Alex). Use the sidebar menu.
 - Type "next" in Socratic (the tutor may stall). Ask in words, or retake.
-- Click "Approve & publish", the tab "Your students", the Lesson Plan tab of L1 (approval is locked there; use L2), "Explain my thinking" (not built yet), the page `/visuals`, or look for an upload or roadmap-approval screen (not built).
+- Click "Approve & publish", the tab "Your students", the Lesson Plan tab of L1 (approval is locked there; use L2), the page `/visuals`, or look for an upload or roadmap-approval screen (not built).
 - Linger on `h /= 0` in questions, "R0" in the Practice result, or the dock covering the lab. Show no concept-notes page (there is none).
 - Say "real class", "students learned", or any measured effect. The class is simulated and nothing was measured.

@@ -2,6 +2,14 @@
 
 Append-only, newest first. One line of what, one line of why. A new decision goes at the top; a changed decision gets a new entry, never an edit. Entries that stopped holding after the pivot sit in the "Superseded" section at the end. Ids like (S19) are the item numbers in the Saturday tracker, [`discuss/2026-11-28-direction.md`](discuss/2026-11-28-direction.md), and are only a lookup aid. What is true now, by topic, is in [`product/`](product/).
 
+## 2026-11-29 03:30 (design, the collaborator): decided, not yet built
+These hold for every UI agent; the builds are on unmerged branches for the collaborator's morning review.
+- **The student's concept notes live inside the Knowledge page:** a node graph of the student's concepts (dots and plain hairlines, titles only when zoomed in close), where a concept's note opens in a floating side pane; no separate Notes page. Why: one place for the second brain and the map (product vision). Supersedes the audit's `/student/notes` proposal and the design discussion's "your notes panel, map later".
+- **Buttons: no large size; the indigo accent at most once per screen, never on repeated per-turn actions (submit, send, next); labels in sentence case, never uppercase mono.** Why: the collaborator's call: indigo was used too often.
+- **Entry page: a split layout,** the brand, the orb (looping its idle, corrected and wrong moods; no "confused") and "Prepare to learn." on the left, "Continue as" personas on the right; no top bar on `/`.
+- **Sidebar: Home, Knowledge, then courses;** a bigger logo, the theme switch at the top, the account switcher at the bottom (no settings in the MVP), minimal fold chevrons, past courses folded under "Earlier". **Dashboard:** this quartile's course cards plus the collapsed earlier courses; no course colour.
+- **Roadmap language:** no star for key concepts; plain words for the completed and current states; a node the tutor adds when the student is stuck appears live with a short reveal.
+
 ## 2026-11-29 03:00
 - **The seed adds three courses besides pre-calculus for breadth only: Linear Algebra I (3 lectures, one held 4 days ago), Physics I: Mechanics (2 upcoming) and the past course Mathematical Methods (3 lectures 8–12 weeks ago), each with an approved roadmap, no documents and no foundational questions, plus stored concept notes for Sam and Alex with a few links across courses.** Pre-calculus stays the demo path and is unchanged. No progress is seeded outside pre-calculus (the roadmap state is recomputed from answers on the first turn); past courses show progress through the notes. Why: the collaborator wants the dashboard and sidebar organised by course, with earlier courses folded away, and a knowledge graph that spans courses. Refines the 16:55 "seed one pre-calculus course".
 

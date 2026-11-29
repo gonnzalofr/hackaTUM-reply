@@ -101,7 +101,7 @@ Times are the length each shot runs in the final cut. Cumulative times are in th
 
 **Voice-over.** "Socratic mode asks the professor's own questions. Every wrong option is tied to a known misconception, and a wrong answer reveals nothing. Sam gets a follow-up that attacks that exact mistake, and the explanation comes only after Sam gets it right. The grading is code, so the tutor cannot be talked into giving the answer."
 **Rubric.** Creativity (teacher-driven Socratic), Technical (guards in code), and the brief's question "does this help someone think, or does it think for them?".
-**Avoid.** "Explain my thinking" is not built on main yet (it is on a branch in review): do not show it or mention it. Do not answer more than 2 or 3 Socratic questions: after a finished concept the tutor can stall (B4, above).
+**Optional beat (only if the cut has time).** After the wrong answer, "Explain my thinking" opens a field; one sentence of reasoning gets a follow-up aimed at that idea. It adds about 10 s of model time; skip it if the cut runs over. Do not answer more than 2 or 3 Socratic questions: after a finished concept the tutor can stall (B4, above).
 
 ### Shot 5: Practice with a photo (1:39 to 2:07, 28 s)
 **Screen.** Sidebar entry "Practice" under the lecture, an exam question card, the working field, the photo in the chat, the result card.
@@ -175,5 +175,5 @@ The full list with screenshots: `.claude/sessions/2026-11-29-orchestrator/walk/w
 - Class Readiness showing the simulated class by default was fixed after the walk (collab #41, import #80); read in code, not walked live.
 - Photo transcription and the whole photo path were not exercised in the walk: do a dry run, and note how long "Reading your photo..." takes.
 - Shot 7 part C needs the presenter code (on the public code the Lesson Plan writes are disabled and the server answers 403); the generation time and the quality of the questions are known only from the walk, so dry-run it.
-- "Explain my thinking" in Socratic: not on main (branch `feat/explain-thinking` is in review), so it is not in the script. Update the shot if it lands.
+- "Explain my thinking" in Socratic: on main (62942a63); an optional beat in shot 4, not yet dry-run on the live server.
 - The exact check-in questions and the Visual check: written live by the model, so only the rules above are stable.
