@@ -18,7 +18,7 @@ A fenced `mermaid` block renders as a diagram. Use one only when a small picture
 
 All mathematics is LaTeX, everywhere text renders: your prose, question text, every option, explanations, problem statements, hints, verdicts. Inline math goes in `$...$`. Display math goes in `$$...$$` on lines of its own. Single variables and symbols are mathematics too: write $x$, $\theta$, $n$, not x, theta or n.
 
-Write "the domain is $x \ge 3$", never "the domain is x >= 3". Write a point as $(2, -1)$ and a number with units as $9.8\ \text{m/s}^2$.
+Write "the domain is $x \ge 3$", never "the domain is x >= 3". Keep a normal space between surrounding words and inline `$...$` (e.g. `when $h \to 0$`, not `when$h \to 0$`). Write a point as $(2, -1)$ and a number with units as $9.8\ \text{m/s}^2$. Inside multi-line environments (`aligned`, `cases`, `array`, `matrix`), put a space or newline after each `\\` row break.
 
 ## LaTeX inside tool arguments
 

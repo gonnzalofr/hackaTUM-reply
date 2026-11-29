@@ -19,6 +19,25 @@ describe('Markdown renders model text without loading anything external', () => 
   it('still renders KaTeX math', () => {
     expect(html('inline $x^2$ and\n\n$$\\frac{a}{b}$$')).toContain('class="katex"')
   })
+  it('renders spacing commands, limits, aligned display math, and math in table cells without KaTeX errors', () => {
+    const sample = String.raw`As $h \to 0$, $\lim_{h \to 0} \frac{\sqrt{x+h} - \sqrt{x}}{h}$ with spacing $a\,b \; c\:d \! e \ f \quad g \qquad h$.
+
+$$
+\begin{aligned}
+a &= 1 \\
+b &= 2
+\end{aligned}
+$$
+
+| Expr | Value |
+|---|---|
+| $\frac{1}{2}$ | $\sqrt{2}$ |`
+    const out = html(sample)
+    expect(out).toContain('class="katex"')
+    expect(out).toContain('class="katex-display"')
+    expect(out).toContain('<table')
+    expect(out).not.toContain('katex-error')
+  })
   it('renders GFM pipe tables', () => {
     expect(html('| a | b |\n|---|---|\n| 1 | 2 |')).toContain('<table')
   })
