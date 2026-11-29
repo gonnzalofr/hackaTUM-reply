@@ -54,6 +54,11 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
   }, [onRoadmap, onNodeStates])
 
   const s = useSession({ sessionId, focusNodeId: focused, onNodeStates, onRoadmap })
+  // a mode switch from the bar or the sidebar uses up a picked concept
+  const switchTo = (m: ModeId) => {
+    s.switchMode(m)
+    setFocused(null)
+  }
   const { items, mode, busy } = s
   const group = mode ? modeGroupOf(mode) : null
   // a Start that failed before anything came back counts as not started: the Start screen comes back (derived, no effect)
@@ -71,8 +76,8 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
   useEffect(() => {
     go.current = (g) => {
       if (busy || !mode) return
-      if (g === 'practice' && mode !== 'practice') s.switchMode('practice')
-      else if (g === 'prepare' && group !== 'prepare') s.switchMode(lastPrepare.current)
+      if (g === 'practice' && mode !== 'practice') switchTo('practice')
+      else if (g === 'prepare' && group !== 'prepare') switchTo(lastPrepare.current)
     }
   })
   const started = items.length > 0 || (startedHere && !startFailed) || busy
@@ -120,9 +125,14 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
   if (!s.loaded) return <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Opening your session…</div>
 
   if (notStarted) {
-    return <NotStarted title={lectureTitle} goal={lectureGoal} roadmap={roadmap} onStart={() => { setStartedHere(true); s.start() }} />
+    return <NotStarted title={lectureTitle} goal={lectureGoal} roadmap={roadmap} error={startFailed ? (s.error?.message ?? null) : null} onStart={() => {
+      setStartedHere(true)
+      if (s.error?.retryable) s.retry()
+      else s.start()
+    }} />
   }
 
+  const pick = (id: string | null) => setFocused((cur) => (cur === id ? null : id))
   const studyNode = (m: ModeId, nodeId: string) => {
     // the server refuses a switch to the mode the session is already in: then it is a message about that concept
     if (m === mode) s.sendText('Let us work on this concept.', nodeId)
@@ -144,7 +154,7 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
                 layoutId="prepare-mode"
                 aria-label="Prepare mode"
                 value={mode ?? 'visual'}
-                onValueChange={(v) => !busy && v !== mode && s.switchMode(v as ModeId)}
+                onValueChange={(v) => !busy && v !== mode && switchTo(v as ModeId)}
                 items={[
                   { value: 'visual', label: 'Visual' },
                   { value: 'socratic', label: 'Socratic' },
@@ -164,7 +174,7 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
                     <ProgressPie value={popoverCount} className="text-state-introduced" />
                   </PopoverTrigger>
                   <PopoverPopup align="end" className="w-[380px]">
-                    <RoadmapPanelBody roadmap={roadmap} selectedId={focused} onSelect={setFocused} onStudy={mode === 'diagnose' ? undefined : studyNode} disabled={busy} zoomable className="max-h-[70vh] w-full" />
+                    <RoadmapPanelBody roadmap={roadmap} selectedId={focused} onSelect={pick} onStudy={mode === 'diagnose' ? undefined : studyNode} disabled={busy} zoomable className="max-h-[70vh] w-full" />
                   </PopoverPopup>
                 </Popover>
               </>
@@ -190,7 +200,10 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
             suggestion={s.suggestion}
             error={s.error}
             onAnswer={s.answer}
-            onSwitchMode={s.switchMode}
+            onSwitchMode={(m, nodeId) => {
+              s.switchMode(m, nodeId)
+              setFocused(null)
+            }}
             onContinue={() => void s.send({ type: 'continue' })}
             onRetry={s.retry}
           />
@@ -207,8 +220,9 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
               draft={s.draft}
               onDraft={s.setDraft}
               onSend={(t) => {
+                const goes = !busy && (t ?? s.draft).trim().length > 0
                 s.sendText(t)
-                setFocused(null) // a picked concept applies to the next message only
+                if (goes) setFocused(null) // a picked concept applies to the next message only
               }}
               onAnswer={s.answer}
               onNext={() => void s.send({ type: 'next' })}
@@ -221,7 +235,7 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
       {/* the persistent roadmap column */}
       {columnShown && roadmap && (
         <aside aria-label="Roadmap" className="hidden w-[380px] shrink-0 flex-col border-l border-border p-4 md:flex">
-          <RoadmapPanelBody roadmap={roadmap} selectedId={focused} onSelect={setFocused} onStudy={mode === 'diagnose' ? undefined : studyNode} disabled={busy} className="h-full" />
+          <RoadmapPanelBody roadmap={roadmap} selectedId={focused} onSelect={pick} onStudy={mode === 'diagnose' ? undefined : studyNode} disabled={busy} className="h-full" />
         </aside>
       )}
     </div>

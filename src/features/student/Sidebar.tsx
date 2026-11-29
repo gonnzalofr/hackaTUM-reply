@@ -26,7 +26,7 @@ import { useShell } from './shell-context'
 export const SIDEBAR_WIDTH = 280
 
 export function Sidebar() {
-  const { collapsed, toggleSidebar, lectures } = useShell()
+  const { collapsed, toggleSidebar, lectures, lecturesLoading } = useShell()
   const match = useMatch('/student/lecture/:id')
   const openId = match?.params.id ? decodeURIComponent(match.params.id) : null
   return (
@@ -51,7 +51,7 @@ export function Sidebar() {
         <PersonaMenu />
         <nav aria-label="Lectures" className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
           <SectionLabel>Lectures</SectionLabel>
-          {lectures.length === 0 && <p className="px-2 py-1 text-xs text-muted-foreground">No lectures yet.</p>}
+          {lectures.length === 0 && !lecturesLoading && <p className="px-2 py-1 text-xs text-muted-foreground">No lectures yet.</p>}
           {lectures.map((l) => (
             <LectureEntry key={l.id} lecture={l} open={l.id === openId} />
           ))}

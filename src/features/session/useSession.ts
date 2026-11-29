@@ -12,6 +12,7 @@ import {
   canContinueOf,
   applyEvent,
   dismissPending,
+  dismissPendingQuestions,
   dropLastUser,
   dropTrailingAssistant,
   fromPublicMessages,
@@ -183,7 +184,7 @@ export function useSession({ sessionId, focusNodeId, onNodeStates, onRoadmap }: 
       const text = (raw ?? draft).trim()
       if (!text || busy) return
       setDraft('')
-      setItems((cur) => appendUser(cur, text))
+      setItems((cur) => appendUser(dismissPendingQuestions(cur), text)) // the server abandons an open question when text arrives
       // A concept picked on the roadmap makes the message about it (the server makes it the current concept).
       const nodeId = nodeIdIn ?? focusNodeId
       void send(nodeId ? { type: 'text', text, nodeId } : { type: 'text', text })

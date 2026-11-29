@@ -7,7 +7,7 @@ import { Kbd } from '@/components/ui/kbd'
 import { goalOf } from '../student/roadmap-utils'
 import { RoadmapMap } from '../student/RoadmapView'
 
-export function NotStarted({ title, goal: givenGoal = null, roadmap, onStart }: { title: string; goal?: string | null; roadmap: EffectiveRoadmap | null; onStart: () => void }) {
+export function NotStarted({ title, goal: givenGoal = null, roadmap, error = null, onStart }: { title: string; goal?: string | null; roadmap: EffectiveRoadmap | null; error?: string | null; onStart: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
@@ -27,6 +27,7 @@ export function NotStarted({ title, goal: givenGoal = null, roadmap, onStart }: 
           <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Prepare</p>
           <h1 className="text-3xl font-semibold text-foreground">{title}</h1>
           {goal && <p className="text-base text-text-secondary">{goal}</p>}
+          {error && <p role="alert" className="text-sm text-destructive-foreground">{error}</p>}
         </div>
         {roadmap && (
           <Card className="gap-2 p-4">
