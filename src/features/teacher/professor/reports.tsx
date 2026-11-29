@@ -9,6 +9,46 @@ import { hardestOf, pct } from './format'
 import { Answers, Inline, Suggest } from './shared'
 import { StatRing } from './StatRing'
 
+const ZONES = {
+  frustration: { name: 'Frustrated', color: 'bg-red' },
+  sweet_spot: { name: 'Sweet spot', color: 'bg-green' },
+  boredom: { name: 'Bored', color: 'bg-blue' },
+} as const
+
+/** The class on one spectrum, frustrated to bored. Estimated from right and wrong answers, never from emotions. */
+function Engagement({ report }: { report: Report }) {
+  const zones = report.engagement ?? []
+  const total = zones.reduce((s, z) => s + z.students, 0)
+  return (
+    <Card className="gap-4 p-6">
+      <div>
+        <h2 className="font-medium text-sm text-text-secondary">How hard it likely felt</h2>
+        <p className="text-muted-foreground text-xs">Estimated from right and wrong answers, not from emotions. A first, untuned estimate.</p>
+      </div>
+      {total === 0 ? (
+        <p className="text-muted-foreground text-sm">Hidden until each group is large enough to stay anonymous.</p>
+      ) : (
+        <>
+          <div aria-hidden className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-muted">
+            {zones.map((z) => z.students > 0 && <div key={z.zone} className={ZONES[z.zone].color} style={{ flexGrow: z.students, flexBasis: 0 }} />)}
+          </div>
+          <ul className="grid grid-cols-3 gap-2">
+            {zones.map((z, i) => (
+              <li key={z.zone} className={cn(i === 1 && 'text-center', i === 2 && 'text-right')}>
+                <span className="block font-semibold text-2xl tabular">{z.students}</span>
+                <span className={cn('inline-flex items-center gap-1.5 text-muted-foreground text-xs')}>
+                  <span aria-hidden className={cn('size-2 rounded-full', ZONES[z.zone].color)} />
+                  {ZONES[z.zone].name}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Card>
+  )
+}
+
 export function Overview({ report }: { report: Report }) {
   const p = report.participation
   const bands = { 'below 50%': ['stroke-red', 'bg-red'], '50–79%': ['stroke-yellow', 'bg-yellow'], '80% and above': ['stroke-green', 'bg-green'] } as const
@@ -35,6 +75,9 @@ export function Overview({ report }: { report: Report }) {
             : []
         }
       />
+      <div className="md:col-span-2">
+        <Engagement report={report} />
+      </div>
     </div>
   )
 }
@@ -63,7 +106,7 @@ export function Briefing({ report }: { report: Report }) {
   return (
     <div className="space-y-12">
       <p className="text-3xl font-semibold">
-        {report.participation.completed === null ? 'Your class is preparing.' : `${report.participation.completed} of ${report.roster} students are prepared.`}{' '}
+        {report.participation.completed === null || report.roster === null ? 'Your class is preparing.' : `${report.participation.completed} of ${report.roster} students are prepared.`}{' '}
         <span className="text-muted-foreground">
           {report.firstTry.classAverage === null ? '' : `They got ${pct(report.firstTry.classAverage)} right on the first try.`}
         </span>
@@ -143,7 +186,7 @@ export function Focus({ report }: { report: Report }) {
             <ChevronLeft aria-hidden />
             Back
           </Button>
-          <Button variant="primary" size="md" disabled={i === list.length - 1} onClick={() => setI(i + 1)}>
+          <Button variant="secondary" size="md" disabled={i === list.length - 1} onClick={() => setI(i + 1)}>
             Next
             <ChevronRight aria-hidden />
           </Button>

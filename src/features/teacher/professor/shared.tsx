@@ -71,7 +71,7 @@ export function WithReport({ lectureId, children }: { lectureId: string; childre
 /** The one "Next" of a report view, in the bottom-right corner of the window. */
 export function NextButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
   return (
-    <Button variant="primary" size="md" className="fixed right-6 bottom-6 z-10" disabled={disabled} onClick={onClick}>
+    <Button variant="secondary" size="md" className="fixed right-6 bottom-6 z-10" disabled={disabled} onClick={onClick}>
       Next
       <ChevronRight aria-hidden />
     </Button>
@@ -125,7 +125,7 @@ export function Suggest({ report, questionId }: { report: Report; questionId: st
   if (suggestion) return <SuggestionCard suggestion={suggestion} />
   return (
     <div className="space-y-2">
-      <Button variant="primary" size="md" loading={state === 'asking'} onClick={() => void ask()}>
+      <Button variant="secondary" size="md" loading={state === 'asking'} onClick={() => void ask()}>
         <Sparkles aria-hidden />
         Suggest how to adapt the lecture
       </Button>

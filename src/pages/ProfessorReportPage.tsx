@@ -36,15 +36,22 @@ export function ProfessorReportPage() {
           <TabsTab value="briefing">Briefing</TabsTab>
           <TabsTab value="focus">Focus</TabsTab>
         </TabsList>
-        <TabsPanel value="overview">
-          <WithReport lectureId={id}>{(report) => <Overview report={report} />}</WithReport>
-        </TabsPanel>
-        <TabsPanel value="briefing">
-          <WithReport lectureId={id}>{(report) => <Briefing report={report} />}</WithReport>
-        </TabsPanel>
-        <TabsPanel value="focus">
-          <WithReport lectureId={id}>{(report) => <Focus key={report.cohort} report={report} />}</WithReport>
-        </TabsPanel>
+        {/* One load for the three tabs: switching tabs neither refetches nor shows the skeleton again. */}
+        <WithReport lectureId={id}>
+          {(report) => (
+            <>
+              <TabsPanel value="overview">
+                <Overview report={report} />
+              </TabsPanel>
+              <TabsPanel value="briefing">
+                <Briefing report={report} />
+              </TabsPanel>
+              <TabsPanel value="focus">
+                <Focus key={report.cohort} report={report} />
+              </TabsPanel>
+            </>
+          )}
+        </WithReport>
       </Tabs>
       {/* Focus has Back and Next inside its card: they move through the questions. */}
       {tab !== 'focus' && (

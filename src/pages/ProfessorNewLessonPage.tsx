@@ -1,7 +1,8 @@
-/** /teacher/new : the lesson plan in steps. There is no "create lecture" route yet, so it drafts on the first lecture and says so. */
+/** /teacher/new : the lesson plan in steps. There is no "create lecture" route yet, so it drafts on the first lecture that is not the demo one, and says so. */
 import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router'
 import { LessonSteps } from '@/features/teacher/professor/create'
+import { DEMO_LECTURE_ID } from '@/features/teacher/professor/format'
 import { listCoursesWithLectures } from '@/lib/api'
 import { useAsync } from '@/lib/use-async'
 import { useUser } from '@/lib/user-state'
@@ -9,7 +10,7 @@ import { useUser } from '@/lib/user-state'
 export function ProfessorNewLessonPage() {
   const { user, demo } = useUser()
   const { data } = useAsync(() => listCoursesWithLectures(), user?.id)
-  const lecture = (data ?? []).flatMap((c) => c.lectures ?? [])[0]
+  const lecture = (data ?? []).flatMap((c) => c.lectures ?? []).find((l) => l.id !== DEMO_LECTURE_ID)
   const readOnly = demo?.tier === 'demo' // the presenter tier may edit
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">

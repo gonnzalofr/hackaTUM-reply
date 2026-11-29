@@ -3,9 +3,8 @@
  * the full Lesson Plan editor (/teacher/full).
  */
 import { useState, type ReactNode } from 'react'
-import { Check, ChevronRight, FileText, TriangleAlert } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, FileText, TriangleAlert } from 'lucide-react'
 import { MAX_CONCEPTS, MIN_CONCEPTS, type LessonPlan, type LessonPlanResponse } from '@shared/modes/socratic-authoring'
-import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
@@ -135,18 +134,20 @@ function PlanQuestions({ flow }: { flow: Flow }) {
       <Button variant={questions.length ? 'secondary' : 'primary'} size="md" loading={flow.busy === 'questions'} disabled={flow.readOnly || !flow.plan?.concepts.length} onClick={() => flow.run('questions', () => generateLessonPlanQuestions(flow.lectureId))}>
         Write the missing questions
       </Button>
-      <Accordion className="space-y-1.5">
+      <div className="space-y-1.5">
         {questions.map((q) => (
-          <AccordionItem key={q.id} value={q.id} className="rounded-lg border-b-0 px-3 surface-ring">
-            <AccordionTrigger className="items-center py-3">
+          // A shared `name` keeps one question open at a time.
+          <details key={q.id} name="plan-question" className="group rounded-lg px-3 surface-ring">
+            <summary className="flex cursor-pointer list-none items-center gap-3 py-3 [&::-webkit-details-marker]:hidden">
               <Inline className="min-w-0 flex-1 text-base">{q.stem}</Inline>
               {q.check.status === 'flagged' && (
                 <span className="flex items-center gap-1 text-warning-foreground text-xs">
                   <TriangleAlert aria-hidden className="size-3.5" /> Check
                 </span>
               )}
-            </AccordionTrigger>
-            <AccordionPanel className="space-y-1.5 text-foreground">
+              <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="space-y-1.5 pb-3">
               {q.check.note && <p className="text-warning-foreground text-xs">{q.check.note}</p>}
               {q.options.map((o) => (
                 <p key={o.id} className={cn('rounded-md px-2 py-1 text-sm', o.correct ? 'bg-success/8 text-success-foreground dark:bg-success/16' : 'bg-accent')}>
@@ -154,10 +155,10 @@ function PlanQuestions({ flow }: { flow: Flow }) {
                   {o.correct && <span className="ml-2 text-xs">Correct</span>}
                 </p>
               ))}
-            </AccordionPanel>
-          </AccordionItem>
+            </div>
+          </details>
         ))}
-      </Accordion>
+      </div>
     </div>
   )
 }
@@ -210,31 +211,31 @@ export function LessonSteps({ lectureId, readOnly }: { lectureId: string; readOn
           {flow.error}
         </p>
       )}
-          <ol className="grid grid-cols-4 gap-2">
-            {STEPS.map((s, i) => (
-              <li key={s}>
-                <button type="button" aria-current={i === step ? 'step' : undefined} onClick={() => setStep(i)} className="w-full cursor-pointer space-y-2 text-left">
-                  <span className={cn('block h-1 rounded-full transition-colors duration-250', i <= step ? 'bg-primary' : 'bg-input')} />
-                  <span className={cn('flex items-center gap-1.5 text-sm', i === step ? 'text-foreground' : 'text-muted-foreground')}>
-                    {done(flow)[i] && i !== step && <Check aria-hidden className="size-3.5" />}
-                    {s}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
-          <div className="space-y-1">
-            <h2 className="font-semibold text-2xl">{STEPS[step]}</h2>
-            <p className="text-muted-foreground text-sm">{summary(flow)[step]}</p>
-          </div>
-          {stepBody(flow, step)}
-          {step < STEPS.length - 1 && (
-            <div className="flex justify-end">
-              <Button variant="ghost" size="md" onClick={() => setStep(step + 1)}>
-                Next <ChevronRight aria-hidden />
-              </Button>
-            </div>
-          )}
+      <ol className="grid grid-cols-4 gap-2">
+        {STEPS.map((s, i) => (
+          <li key={s}>
+            <button type="button" aria-current={i === step ? 'step' : undefined} onClick={() => setStep(i)} className="w-full cursor-pointer space-y-2 text-left">
+              <span className={cn('block h-1 rounded-full transition-colors duration-250', i <= step ? 'bg-primary' : 'bg-input')} />
+              <span className={cn('flex items-center gap-1.5 text-sm', i === step ? 'text-foreground' : 'text-muted-foreground')}>
+                {done(flow)[i] && i !== step && <Check aria-hidden className="size-3.5" />}
+                {s}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className="space-y-1">
+        <h2 className="font-semibold text-2xl">{STEPS[step]}</h2>
+        <p className="text-muted-foreground text-sm">{summary(flow)[step]}</p>
+      </div>
+      {stepBody(flow, step)}
+      {step < STEPS.length - 1 && (
+        <div className="flex justify-end">
+          <Button variant="ghost" size="md" onClick={() => setStep(step + 1)}>
+            Next <ChevronRight aria-hidden />
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

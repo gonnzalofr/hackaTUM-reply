@@ -177,6 +177,11 @@ export interface SocraticReport {
     students: number | null
     distribution: Array<{ band: 'below 50%' | '50–79%' | '80% and above'; students: number }>
   }
+  /**
+   * Students by where the accuracy-based engagement estimate ends after all their Socratic answers. An estimate from
+   * answers, not emotions. Empty when a group would be too small to stay anonymous.
+   */
+  engagement?: Array<{ zone: 'frustration' | 'sweet_spot' | 'boredom'; students: number }>
   topics: TopicStats[]
   /** Up to 5 hardest questions by first-try wrong rate (visible ones only). */
   hardest: string[]
