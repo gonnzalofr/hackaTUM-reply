@@ -150,6 +150,46 @@ export const EXAM_QUESTIONS = [
       '(a) $4 + h$ approaches $4$ as $h$ goes to $0$. (b) It is the slope of the tangent line to the graph at $x = 2$, that is the derivative $f\'(2) = 4$.',
     hints: ['What happens to $4 + h$ when $h$ becomes very small?', 'Think of the secant line as the second point slides towards the first.'],
   },
+  {
+    id: 'exam-q3',
+    topics: ['functions-and-graphs', 'average-rate-of-change'],
+    points: 4,
+    statement:
+      'Let $g(x) = \\frac{1}{x}$. (a) Compute the average rate of change of $g$ on the interval $[1, 4]$. (b) What does the sign of your answer say about the graph of $g$ on that interval?',
+    teacherSolution:
+      '(a) $\\frac{g(4) - g(1)}{4 - 1} = \\frac{\\frac{1}{4} - 1}{3} = -\\frac{1}{4}$. (b) It is negative: the secant line falls, so on average $g$ decreases from $x = 1$ to $x = 4$.',
+    hints: ['Evaluate $g$ at both endpoints first.', 'A negative slope means the line goes which way?'],
+  },
+  {
+    id: 'exam-q4',
+    topics: ['limits-intuition'],
+    points: 5,
+    statement:
+      'Consider $h(x) = \\frac{x^2 - 9}{x - 3}$. (a) Why can you not find $\\lim_{x \\to 3} h(x)$ by substituting $x = 3$? (b) Compute the limit.',
+    teacherSolution:
+      '(a) Substituting gives $\\frac{0}{0}$, which is not a number; $h(3)$ is undefined. (b) For $x \\neq 3$, $h(x) = \\frac{(x - 3)(x + 3)}{x - 3} = x + 3$, so the limit is $3 + 3 = 6$.',
+    hints: ['What do numerator and denominator give at $x = 3$?', 'Factor the numerator as a difference of squares.'],
+  },
+  {
+    id: 'exam-q5',
+    topics: ['limits-intuition'],
+    points: 5,
+    statement:
+      'Let $p(x) = x + 1$ for $x < 2$ and $p(x) = x^2$ for $x \\geq 2$. (a) Find the limits of $p(x)$ as $x$ approaches $2$ from the left and from the right. (b) Does $\\lim_{x \\to 2} p(x)$ exist? Explain.',
+    teacherSolution:
+      '(a) From the left $p(x) = x + 1 \\to 3$; from the right $p(x) = x^2 \\to 4$. (b) No: the two one-sided limits differ ($3 \\neq 4$), so the graph jumps at $x = 2$ and the limit does not exist, even though $p(2) = 4$ is defined.',
+    hints: ['Use the piece that applies on each side of $x = 2$.', 'A two-sided limit needs both sides to approach the same number.'],
+  },
+  {
+    id: 'exam-q6',
+    topics: ['secant-to-tangent'],
+    points: 6,
+    statement:
+      'Let $f(x) = x^2$ and $a = 3$. (a) Simplify the secant slope $\\frac{f(3 + h) - f(3)}{h}$ for $h \\neq 0$. (b) Use it to find the slope of the tangent line at $x = 3$.',
+    teacherSolution:
+      '(a) $\\frac{(3 + h)^2 - 9}{h} = \\frac{6h + h^2}{h} = 6 + h$. (b) As $h$ goes to $0$ the secant slope $6 + h$ approaches $6$, so the tangent slope at $x = 3$ is $f\'(3) = 6$.',
+    hints: ['Expand $(3 + h)^2$ before dividing.', 'Simplify first, then let $h$ shrink.'],
+  },
 ]
 
 /**
@@ -226,6 +266,35 @@ export const EXAM_QUESTIONS_2 = [
     statement: 'Let $f(x) = 3x^2 - 5x + 7$. (a) Find $f\'(x)$. (b) At which $x$ is the graph of $f$ momentarily flat?',
     teacherSolution: '(a) $f\'(x) = 6x - 5$, term by term (the constant $7$ disappears). (b) The graph is flat where $f\'(x) = 0$, that is $6x - 5 = 0$, so $x = \\frac{5}{6}$.',
     hints: ['Differentiate each term separately.', 'What is the slope of a flat part of the graph?'],
+  },
+  {
+    id: 'exam2-q3',
+    topics: ['derivative-as-a-function'],
+    points: 5,
+    statement:
+      'Let $f(x) = x^2 + x$. (a) Simplify the difference quotient $\\frac{f(x + h) - f(x)}{h}$ for $h \\neq 0$. (b) Use it to find $f\'(x)$ as a function of $x$.',
+    teacherSolution:
+      '(a) $\\frac{(x + h)^2 + (x + h) - x^2 - x}{h} = \\frac{2xh + h^2 + h}{h} = 2x + 1 + h$. (b) As $h$ goes to $0$ this approaches $2x + 1$, so $f\'(x) = 2x + 1$.',
+    hints: ['Expand $f(x + h)$ and cancel what you can before dividing.', 'Which term still depends on $h$?'],
+  },
+  {
+    id: 'exam2-q4',
+    topics: ['power-rule', 'sum-and-constant-rules'],
+    points: 4,
+    statement: 'Let $f(x) = x^4 - 2x^3$. (a) Find $f\'(x)$. (b) Compute $f\'(1)$ and say whether $f$ is rising or falling at $x = 1$.',
+    teacherSolution:
+      '(a) $f\'(x) = 4x^3 - 6x^2$, by the power rule term by term. (b) $f\'(1) = 4 - 6 = -2 < 0$, so the graph of $f$ is falling at $x = 1$.',
+    hints: ['Apply the power rule to each term and keep the constant factor $-2$ in front.', 'What does a negative slope tell you about the graph?'],
+  },
+  {
+    id: 'exam2-q5',
+    topics: ['reading-the-graph-of-f-prime', 'power-rule'],
+    points: 6,
+    statement:
+      'Let $f(x) = x^3 - 3x$. (a) Find all $x$ where the graph of $f$ is momentarily flat. (b) On which intervals is $f$ increasing, and on which is it decreasing?',
+    teacherSolution:
+      '(a) $f\'(x) = 3x^2 - 3 = 0$ gives $x = -1$ and $x = 1$. (b) $f\'(x) > 0$ for $x < -1$ and $x > 1$, so $f$ increases there; $f\'(x) < 0$ for $-1 < x < 1$, so $f$ decreases there.',
+    hints: ['Flat means the slope is zero: solve $f\'(x) = 0$.', 'Test the sign of $f\'$ at one point in each interval between the flat points.'],
   },
 ]
 

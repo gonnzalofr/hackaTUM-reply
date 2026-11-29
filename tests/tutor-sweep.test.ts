@@ -201,9 +201,11 @@ describe('3. the check-in does not pose a past-exam problem, and Practice picks 
     })
     await store.appendMessage(session.id, { ...userRow([{ type: 'tool_result', tool_use_id: 'k1', content: 'ok' }]), sessionId: session.id })
     const pose = tool('practice', 'pose_exam_problem', ctx)
-    // q1 was met as a card and q2 practised: the only other question is no fresh one, so q1 is not refused.
+    // q1 was met as a card and q2 practised: q1 is refused for a fresh question, and the practised q2 is not offered.
     const out = await pose.run(pose.input.parse({ examQuestionId: 'exam-q1', mode: 'recall', modelSolution: 'SOL' }), ctx)
-    expect(out.isError).toBeUndefined()
+    expect(out.isError).toBe(true)
+    expect(out.model).toContain('exam-q3')
+    expect(out.model).not.toContain('exam-q2')
     const text = (await MODES.practice.context!(ctx)).find((b) => b.id === 'already_seen')?.text
     expect(text).toContain('Already practised in this session: exam-q2')
     expect(text).toContain('exam-q1')
