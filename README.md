@@ -35,8 +35,8 @@ Vitruvian always calls live Bedrock, so the AWS variables are required (region `
 ## Demo steps
 The live demo address and the access code are shared outside Git. A judge needs about 10 minutes; the recorded walkthrough is the backup ([script](docs/marketing/demo-video/script.md)). Use a large window (1920x1080 is best) and the dark theme.
 
-1. Open the address, type the access code on the "Demo code" page and press "Enter the demo". The entry page shows "I'm a teacher" and "I'm a student". Each visitor works in their own sandbox; the "Reset demo" link at the bottom of the sidebar clears it.
-2. **Student, first path (struggling).** Press "I'm a student" (you start as Alex), open the menu at the top of the sidebar and pick **Sam**. Open the card "Limits & Derivatives Intuition" and press **Start**.
+1. Open the address, type the access code on the "Demo code" page and press "Enter the demo". The entry page shows "Continue as" with the personas: Prof. Müller (teacher), and the students Alex (strong) and Sam (struggling). Each visitor works in their own sandbox; "Reset demo" (bottom corner of the entry page, and the bottom of the student sidebar) clears it.
+2. **Student, first path (struggling).** Under "Continue as", pick **Sam**. Open the Pre-calculus course and the card "Limits & Derivatives Intuition" and press **Start**.
    - **Check-in:** answer the round: one question per concept, up to 8 (you do not choose how many). Each takes an option, a confidence slider and an optional "Why this answer?"; give at least one confident wrong answer. A "Where you stand" card marks each concept holds, shaky or unseen and ends with a single button (its text is written by the model). With a shaky concept the button starts **Visual**; click it.
    - **Visual:** play with the interactive lab, then answer its check wrongly. The tutor adds a prerequisite concept to your roadmap ("Added to your roadmap", a dashed node in the roadmap column).
    - **Socratic:** press "Socratic" at the top right. A wrong answer reveals nothing and brings a follow-up aimed at your mistake; a right answer then explains the first one.
