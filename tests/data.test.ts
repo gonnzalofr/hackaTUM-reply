@@ -227,13 +227,13 @@ describe('demo seed', () => {
     expect(first.sceneIds).not.toContain('precalc-unit-circle-euler')
   })
 
-  it('seeds users, a slide document with chunks, an exam with 2 questions, and notes for both students', async () => {
+  it('seeds users, a slide document with chunks, an exam with at least 5 questions, and notes for both students', async () => {
     const store = await createSeededMemoryStore()
     expect((await store.listUsers()).map((u) => u.id).sort()).toEqual(['prof-mueller', 'student-alex', 'student-sam'])
     expect((await store.listCourses('student-sam')).map((c) => c.id)).toEqual([SEED_IDS.course, EXTRA_IDS.linalg, EXTRA_IDS.physics, EXTRA_IDS.methods])
     const docs = await store.listDocuments(SEED_IDS.lecture)
     const exam = docs.find((d) => d.kind === 'exam')
-    expect(exam?.meta.questions).toHaveLength(2)
+    expect((exam?.meta.questions as unknown[] | undefined)?.length ?? 0).toBeGreaterThanOrEqual(5)
     expect(EXAM_QUESTIONS.every((q) => q.topics.every((id) => DEMO_NODES.some((n) => n.id === id)))).toBe(true)
     const hits = await store.searchChunks(SEED_IDS.lecture, 'secant slope', 3)
     expect(hits[0]?.filename).toMatch(/slides|limits/)
