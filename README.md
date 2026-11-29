@@ -83,4 +83,4 @@ Reply asks us to separate what we expect from what we observed. In this table, *
 
 ## Collaboration
 
-- Work happens on short-lived branches in this repo, opened as PRs into `main`, one topic per PR. HackaTum (the review bot) reviews each PR's latest commit; it is squash-merged after a clean review and green CI. Pushing a fix dismisses the approval and the review reruns. Don't self-merge.
+- Work happens on short-lived branches in this repo, opened as PRs into `main`, one topic per PR. HackaTum (the review bot) reviews each PR's latest commit; it is squash-merged after a clean review and green CI. Pushing a fix dismisses the approval and the review reruns. Don't self-merge. The repo owner's own PRs can't be self-approved; they merge via the admin bypass, only after a clean review of that exact commit and green CI.
