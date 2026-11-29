@@ -8,6 +8,8 @@ import { useEffect, useState } from 'react'
 import { ShowVisualUiSchema, type ShowVisualUi } from '@shared/modes/visual'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
 import { Eye } from 'lucide-react'
+import { Markdown } from '../../components/Markdown'
+import { formulaToMarkdown } from './formula'
 import { Button } from '../../components/ui/button'
 import { Card } from '../../components/ui/card'
 import { Tag } from '../../components/ui/chip'
@@ -98,7 +100,7 @@ export function InteractiveVisualCard({
           <span aria-hidden className="text-text-quaternary">
             ·
           </span>
-          <span className="truncate font-mono text-text-secondary">{asset.keyFormula}</span>
+          <StepFormula formula={asset.keyFormula} className="min-w-0 truncate text-text-secondary" />
         </p>
       </header>
 
@@ -126,20 +128,29 @@ export function InteractiveVisualCard({
               )
             })}
           </div>
-          <p className="flex gap-2 px-1 text-sm text-text-secondary leading-relaxed">
+          <div className="flex gap-2 px-1 text-sm text-text-secondary leading-relaxed">
             <Eye aria-hidden className="mt-[3px] size-3.5 shrink-0 text-muted-foreground" />
-            <span>
+            <span className="min-w-0">
               <span className="font-medium text-foreground">Look for:</span> {activeStep.note}
-              {activeStep.formula ? (
-                <span className="ml-1.5 font-mono text-muted-foreground text-xs">{activeStep.formula}</span>
-              ) : null}
+              {activeStep.formula ? <StepFormula formula={activeStep.formula} /> : null}
             </span>
-          </p>
+          </div>
         </div>
       )}
 
       {/* Always-dark obsidian interactive math stage */}
       <InteractiveLab labId={asset.interactiveLab} initialParams={labParams} />
     </Card>
+  )
+}
+
+/** A focus step's (or the header's key) formula: TeX-shaped ones through KaTeX, Unicode ones as plain text (never raw TeX source). */
+function StepFormula({ formula, className = 'ml-1.5 text-muted-foreground' }: { formula: string; className?: string }) {
+  const md = formulaToMarkdown(formula)
+  if (md === null) return <span data-step-formula className={className}>{formula}</span>
+  return (
+    <span data-step-formula className={cn('inline-block max-w-full overflow-x-auto align-middle', className)}>
+      <Markdown className="inline-block space-y-0 [&_p]:inline">{md}</Markdown>
+    </span>
   )
 }

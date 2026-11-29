@@ -3,9 +3,11 @@ import { resolve } from 'node:path'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { visualContext } from '../server/agent/modes/visual'
+import { resolveNodeScenes, visualContext } from '../server/agent/modes/visual'
+import { resolveSceneId } from '../shared/modes/visual'
+import { formulaToMarkdown } from '../src/features/visual/formula'
 import { describeAsset, loadSceneCatalog } from '../server/agent/modes/visual/catalog'
-import { createSeededMemoryStore, DEMO_NODES, SEED_IDS } from '../server/db/seed'
+import { createSeededMemoryStore, DEMO_NODES, DEMO_NODES_2, SEED_IDS } from '../server/db/seed'
 import { buildEffectiveRoadmap } from '../shared/roadmap'
 import { InteractiveVisualCard } from '../src/features/visual/VisualCard'
 import {
@@ -483,5 +485,40 @@ describe('Section E: session VisualCard is strictly interactive-lab-only', () =>
       const html = renderToStaticMarkup(createElement(InteractiveVisualCard, { asset }))
       expect(html, `missing Animate control for ${labId}`).toContain(`data-viz-animate="${labId}"`)
     }
+  })
+})
+
+describe('visual reconciliation: step formulas and per-node scenes', () => {
+  const cat = loadSceneCatalog()
+
+  it('renders every focus-step formula without raw TeX and without <video>', () => {
+    for (const asset of loadManifest().assets) {
+      for (const step of asset.chapters) {
+        if (!step.formula) continue
+        const html = renderToStaticMarkup(createElement(InteractiveVisualCard, { asset, initialFocusStep: step.id }))
+        expect(html, `video in ${asset.id}`).not.toMatch(/<video[\s>]/i)
+        expect(html).toContain('data-step-formula')
+        const md = formulaToMarkdown(step.formula)
+        if (md) {
+          expect(html, `${asset.id}/${step.id} not typeset`).toContain('class="katex"')
+          expect(html).not.toContain('katex-error')
+          expect(html).not.toMatch(/>[^<\\]*lim_\{/)
+        }
+      }
+    }
+    expect(formulaToMarkdown("f'(x₀) = lim_{h→0} Δy / Δx")).toBe("$f'(x₀) = \\lim_{h→0} Δy / Δx$")
+    expect(formulaToMarkdown('Δy / Δx')).toBeNull()
+  })
+
+  it('lists each scene once per node while asset ids and lab ids both resolve', () => {
+    for (const node of [...DEMO_NODES, ...DEMO_NODES_2]) {
+      const ids = node.sceneIds ?? []
+      const scenes = resolveNodeScenes(cat.assets, ids)
+      expect(new Set(scenes.map((a) => a.id)).size).toBe(scenes.length)
+      expect(scenes.length).toBeGreaterThan(0)
+      for (const id of ids) expect(resolveSceneId(cat, { sceneId: id }).ok, id).toBe(true)
+    }
+    const a = cat.assets[0]!
+    expect(resolveNodeScenes(cat.assets, [a.id, a.interactiveLab, a.id])).toEqual([a])
   })
 })
