@@ -1,17 +1,19 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SocraticReport as SocraticReportData } from '@shared/modes/socratic'
 import type { LessonPlanResponse } from '@shared/modes/socratic-authoring'
 import type { LectureReadiness } from '@shared/readiness'
 import { LessonPlanView } from '@/features/teacher/LessonPlanPanel'
 import { ReadinessView } from '@/features/teacher/ReadinessPanel'
-import { SocraticReportView } from '@/features/teacher/SocraticReport'
+import { getLectureReadiness } from '@/lib/api'
+import { SocraticReportView, SuggestionCard } from '@/features/teacher/SocraticReport'
 import { UserContext, type UserState } from '@/lib/user-state'
 import { TeacherPage } from '@/pages/TeacherPage'
 
 const render = (el: React.ReactElement) => renderToStaticMarkup(el)
+afterEach(() => vi.unstubAllGlobals())
 
 const mockTeacherUser: UserState = {
   user: { id: 'prof-mueller', role: 'teacher', name: 'Prof. Müller', profile: { label: 'Teacher' } },
@@ -44,6 +46,9 @@ const suppressedReadiness: LectureReadiness = {
     { nodeId: 'functions-and-graphs', title: 'Functions & Graphs', isKey: true, hidden: true, counts: null, answered: null, correct: null },
     { nodeId: 'limits-intuition', title: 'Limits Intuition', isKey: true, hidden: true, counts: null, answered: null, correct: null },
   ],
+  cohort: 'students',
+  simulatedAvailable: false,
+  simulatedStudents: 0,
 }
 
 const partialReadiness: LectureReadiness = {
@@ -64,6 +69,9 @@ const partialReadiness: LectureReadiness = {
       correct: null,
     },
   ],
+  cohort: 'students',
+  simulatedAvailable: false,
+  simulatedStudents: 0,
 }
 
 const fullReadiness: LectureReadiness = {
@@ -92,6 +100,9 @@ const fullReadiness: LectureReadiness = {
       correct: 12,
     },
   ],
+  cohort: 'students',
+  simulatedAvailable: false,
+  simulatedStudents: 0,
 }
 
 const sampleReport: SocraticReportData = {
@@ -297,6 +308,27 @@ describe('ReadinessPanel (#55 class-level readiness)', () => {
   })
 })
 
+describe('ReadinessPanel simulated cohort', () => {
+  it('labels the simulated demo class and shows no label for real students', () => {
+    const simulated = render(<ReadinessView readiness={{ ...fullReadiness, cohort: 'simulated', simulatedAvailable: true, simulatedStudents: 30 }} />)
+    expect(simulated).toContain('Simulated')
+    expect(simulated).toContain('12 of 30 simulated students have started, not real data')
+    expect(render(<ReadinessView readiness={fullReadiness} />)).not.toContain('Simulated')
+  })
+
+  it('offers the cohort switch only where a simulated class exists, and sends ?cohort= for the real students', async () => {
+    const withClass = { ...fullReadiness, simulatedAvailable: true }
+    expect(render(<ReadinessView readiness={withClass} onCohortChange={() => {}} />)).toContain('Your students')
+    expect(render(<ReadinessView readiness={fullReadiness} onCohortChange={() => {}} />)).not.toContain('Your students')
+    const fetchMock = vi.fn(async (_url: string) => new Response(JSON.stringify(fullReadiness), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await getLectureReadiness('lecture-precalc-1', 'students')
+    await getLectureReadiness('lecture-precalc-1', null)
+    expect(String(fetchMock.mock.calls[0]![0])).toMatch(/\/lectures\/lecture-precalc-1\/readiness\?cohort=students$/)
+    expect(String(fetchMock.mock.calls[1]![0])).toMatch(/\/readiness$/)
+  })
+})
+
 describe('SocraticReport (#65 + PR #74 lecturerSignals)', () => {
   it('renders overview metrics, distribution chart, topics, drilldown, and class-level lecturerSignals with semantic tokens', () => {
     const html = render(
@@ -318,6 +350,50 @@ describe('SocraticReport (#65 + PR #74 lecturerSignals)', () => {
     expect(html).toContain('Suggest how to adapt the lecture')
     expect(html).not.toContain('NaN')
     expect(html).not.toMatch(HARDCODED_PALETTE_RE)
+  })
+})
+
+describe('SocraticReport without foundational questions', () => {
+  it('says so, keeps the lecturer signals, and renders no empty Socratic sections', () => {
+    const empty: SocraticReportData = {
+      ...sampleReport,
+      participation: { completed: null, started: null, notStarted: null, foundationalQuestions: 0 },
+      demoClassAvailable: false,
+      topics: [],
+      hardest: [],
+      questions: [],
+      lecturerSignals: [{ nodeId: 'power-rule', title: 'The power rule', flaggedStudents: 4, misconceptions: null }],
+    }
+    const html = render(<SocraticReportView lectureId="lecture-precalc-2" report={empty} />)
+    expect(html).toContain('No foundational questions for this lecture')
+    expect(html).toContain('Class tutor signals')
+    expect(html).toContain('4 flagged stuck')
+    expect(html).not.toContain('All foundational questions')
+    expect(html).not.toContain('NaN')
+  })
+})
+
+describe('math in teacher views', () => {
+  it('typesets $..$ in a question option and its explanation instead of showing raw dollars', () => {
+    const q0 = demoLockedPlan.plan!.questions[0]!
+    const plan: LessonPlanResponse = {
+      ...demoLockedPlan,
+      plan: {
+        ...demoLockedPlan.plan!,
+        questions: [{ ...q0, options: [{ id: 'A', text: 'The graph of $y = x^2$', correct: true, misconceptionId: null }, ...q0.options.slice(1)], explanation: 'Because $x^2 \\ge 0$.' }],
+      },
+    }
+    const html = render(<LessonPlanView lectureId="lecture-precalc-2" data={plan} />)
+    expect(html).not.toContain('$y = x^2$')
+    expect(html).not.toContain('$x^2 \\ge 0$')
+    expect(html).toMatch(/The graph of <span class="katex">/)
+    expect(html).toMatch(/Explanation:<\/span><div[^>]*>.*?<span class="katex">/)
+  })
+
+  it('typesets $..$ in a suggestion slide hint', () => {
+    const html = render(<SuggestionCard suggestion={{ reviseConcepts: ['Expanding $(a+h)^2$'], adaptLesson: 'Open with a counterexample.', slideHint: 'slides.pdf, page 4: $f(x) = x^2$', source: 'ai' }} />)
+    expect(html).not.toContain('$f(x) = x^2$')
+    expect(html).toMatch(/Slide:<\/span><div[^>]*>.*?<span class="katex">/)
   })
 })
 

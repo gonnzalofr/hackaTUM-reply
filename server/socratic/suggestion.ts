@@ -62,6 +62,10 @@ export function setSuggestionWriter(fn: SuggestionWriter | null): void {
 }
 
 const cache = new Map<string, QuestionSuggestion>()
+/** Most suggestions kept; past it the oldest is evicted (the key carries the lecture, question and answer count). */
+export const SUGGESTION_CACHE_MAX = 200
+/** Entries in the cache (tests). */
+export const suggestionCacheSize = (): number => cache.size
 /** Clear cached suggestions (tests). */
 export function clearSuggestionCache(): void {
   cache.clear()
@@ -102,5 +106,9 @@ export async function questionSuggestion(
     out = templateSuggestion(input)
   }
   cache.set(key, out)
+  for (const oldest of cache.keys()) {
+    if (cache.size <= SUGGESTION_CACHE_MAX) break
+    cache.delete(oldest)
+  }
   return out
 }

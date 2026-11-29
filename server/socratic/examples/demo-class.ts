@@ -11,8 +11,19 @@
  */
 import type { AnswerRow } from '../../db/ports'
 import type { PrerequisiteLesson } from '../lesson'
+import { precalcDemoLessons } from './precalc-demo'
 
 export const SIMULATED_STUDENTS = 30
+
+const HAND_WRITTEN_QUESTIONS = new Set(precalcDemoLessons.flatMap((l) => l.pool.map((q) => q.id)))
+
+/**
+ * The simulated class answered the hand-written demo questions: a professor's own plan replaces them, and then there is
+ * no simulated class. The one check behind "is a simulated class available", used by the Socratic report and by the
+ * readiness overview so the two screens always agree (vacuously true for a lecture without questions).
+ */
+export const onlyHandWrittenQuestions = (lessons: readonly PrerequisiteLesson[]): boolean =>
+  lessons.every((l) => l.pool.every((q) => HAND_WRITTEN_QUESTIONS.has(q.id)))
 
 /** Target first-try accuracy per question (a realistic spread: some questions are clearly harder). */
 const TARGET: Record<string, number> = {

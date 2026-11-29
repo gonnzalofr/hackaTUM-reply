@@ -700,13 +700,16 @@ export function LessonPlanView({
                                         <Badge variant={o.correct ? 'success' : 'secondary'} size="sm">
                                           {o.correct ? `${o.id} · Correct` : o.id}
                                         </Badge>
-                                        <span className="text-foreground">{o.text}</span>
+                                        <Markdown className="min-w-0 text-foreground">{o.text}</Markdown>
                                         {!o.correct && o.misconceptionId && <Tag>{o.misconceptionId}</Tag>}
                                       </li>
                                     ))}
                                   </ul>
                                   {q.explanation && (
-                                    <p className="text-xs text-muted-foreground">Explanation: {q.explanation}</p>
+                                    <div className="flex flex-wrap items-baseline gap-1 text-xs text-muted-foreground">
+                                      <span>Explanation:</span>
+                                      <Markdown className="min-w-0 text-muted-foreground">{q.explanation}</Markdown>
+                                    </div>
                                   )}
                                 </>
                               )}

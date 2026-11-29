@@ -10,6 +10,10 @@ import { lectureAccess, requireTeacher } from '../auth'
 import type { DocumentKind, DocumentRow } from '../db/ports'
 import { MIN_GROUP } from '../socratic/report'
 import { loadQuestionSuggestion, loadSocraticReport } from '../socratic/report-data'
+import { loadPlan } from '../socratic/authoring/store'
+import { onlyHandWrittenQuestions, SIMULATED_STUDENTS } from '../socratic/examples/demo-class'
+import { SIMULATED_READINESS_LECTURES, simulatedReadiness } from '../socratic/examples/demo-readiness'
+import { foundationalLessons } from '../socratic/foundational'
 import { REPORT_COHORTS } from '../../shared/modes/socratic'
 import type { AppEnv, RouteFactory } from './index'
 import { lessonPlanRoutes } from './lesson-plan'
@@ -153,6 +157,8 @@ export const teacherRoutes: RouteFactory = (deps) => {
     const access = await lectureAccess(store, c.get('user'), c.req.param('id'))
     if (!access.ok) return c.json({ error: access.error }, access.status)
     const lectureId = access.lecture.id
+    const requested = CohortSchema.safeParse(c.req.query('cohort'))
+    if (!requested.success) return c.json({ error: 'invalid_input', message: `"cohort" must be one of ${REPORT_COHORTS.join(', ')}` }, 400)
     const [roadmap, users, allOverlays, allAnswers] = await Promise.all([
       store.getRoadmap(lectureId, 'published'),
       store.listUsers(),
@@ -161,19 +167,38 @@ export const teacherRoutes: RouteFactory = (deps) => {
     ])
     if (!roadmap) return c.json({ error: 'not_found', message: 'no published roadmap yet' }, 404)
 
-    const visible = readinessRoster(users, c.get('visitor'))
-    // The store returns every student's rows; only the visible students' count (in the public demo, other visitors' sandboxes are not ours).
-    const visibleIds = new Set(visible.map((u) => u.id))
-    const overlays = allOverlays.filter((o) => visibleIds.has(o.studentId))
-    const answers = allAnswers.filter((a) => visibleIds.has(a.studentId))
-    const overlayOf = new Map(overlays.map((o) => [o.studentId, o.overlay]))
-    const active = new Set([...overlays.map((o) => o.studentId), ...answers.map((a) => a.studentId)])
-    const roster = visible.filter((u) => active.has(u.id))
+    // Like the Socratic report: the seeded demo lectures show a labelled SIMULATED class by default, never mixed with
+    // real students (`?cohort=students` shows the real ones, always under MIN_GROUP). Real students are never relaxed.
+    // The report loads the teacher's plan before it decides this, so readiness does too: the two must agree.
+    await loadPlan(lectureId).catch((err: Error) => console.warn('lesson plan not loaded:', err.message))
+    const simulatedAvailable = SIMULATED_READINESS_LECTURES.has(lectureId) && onlyHandWrittenQuestions(foundationalLessons(lectureId))
+    const cohort = simulatedAvailable ? (requested.data ?? 'simulated') : 'students'
+    const simulated = cohort === 'simulated'
+    const minGroup = simulated ? 1 : MIN_GROUP
+
+    let roster: Array<{ id: string }>
+    let overlayOf: Map<string, { nodeStates: Record<string, NodeState> }>
+    let answers: typeof allAnswers
+    if (simulated) {
+      const sim = simulatedReadiness(lectureId, roadmap.nodes.map((n) => n.id))
+      roster = sim.studentIds.map((id) => ({ id }))
+      overlayOf = new Map([...sim.nodeStates].map(([id, nodeStates]) => [id, { nodeStates }]))
+      answers = sim.answers
+    } else {
+      const visible = readinessRoster(users, c.get('visitor'))
+      // The store returns every student's rows; only the visible students' count (in the public demo, other visitors' sandboxes are not ours).
+      const visibleIds = new Set(visible.map((u) => u.id))
+      const overlays = allOverlays.filter((o) => visibleIds.has(o.studentId))
+      answers = allAnswers.filter((a) => visibleIds.has(a.studentId))
+      overlayOf = new Map(overlays.map((o) => [o.studentId, o.overlay]))
+      const active = new Set([...overlays.map((o) => o.studentId), ...answers.map((a) => a.studentId)])
+      roster = visible.filter((u) => active.has(u.id))
+    }
     const keyNodes = roadmap.nodes.filter((n) => n.isKey)
     const stateOf = (studentId: string, nodeId: string): NodeState => overlayOf.get(studentId)?.nodeStates[nodeId] ?? 'upcoming'
-    const isSafeBucket = (count: number) => count === 0 || count >= MIN_GROUP
+    const isSafeBucket = (count: number) => count === 0 || count >= minGroup
 
-    const lectureHidden = roster.length < MIN_GROUP
+    const lectureHidden = roster.length < minGroup
     const readyCount =
       keyNodes.length > 0 ? roster.filter((u) => keyNodes.every((n) => stateOf(u.id, n.id) === 'consolidated')).length : 0
     const showReady = !lectureHidden && isSafeBucket(readyCount) && isSafeBucket(roster.length - readyCount)
@@ -189,7 +214,7 @@ export const teacherRoutes: RouteFactory = (deps) => {
 
       const mine = answers.filter((a) => a.nodeId === n.id)
       const answeredStudents = new Set(mine.map((a) => a.studentId))
-      const showAnswers = !lectureHidden && answeredStudents.size >= MIN_GROUP
+      const showAnswers = !lectureHidden && answeredStudents.size >= minGroup
       const studentsCorrect = new Set(mine.filter((a) => a.correct === true).map((a) => a.studentId)).size
       const studentsNotCorrect = new Set(mine.filter((a) => a.correct !== true).map((a) => a.studentId)).size
       const showCorrect = showAnswers && isSafeBucket(studentsCorrect) && isSafeBucket(studentsNotCorrect)
@@ -214,6 +239,9 @@ export const teacherRoutes: RouteFactory = (deps) => {
       hidden: lectureHidden,
       summary: lectureHidden ? { students: null, ready: null } : { students: roster.length, ready: showReady ? readyCount : null },
       nodes,
+      cohort,
+      simulatedAvailable,
+      simulatedStudents: simulated ? SIMULATED_STUDENTS : 0,
     }
     return c.json(body)
   })
@@ -231,7 +259,6 @@ export const teacherRoutes: RouteFactory = (deps) => {
     const cohort = CohortSchema.safeParse(c.req.query('cohort'))
     if (!cohort.success) return c.json({ error: 'invalid_input', message: `"cohort" must be one of ${REPORT_COHORTS.join(', ')}` }, 400)
     const report = await loadSocraticReport(store, access.lecture.id, cohort.data, await visibleIds(c))
-    if (!report) return c.json({ error: 'not_found', message: 'this lecture has no foundational questions yet' }, 404)
     return c.json(report)
   })
 

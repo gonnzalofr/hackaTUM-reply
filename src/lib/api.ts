@@ -5,7 +5,7 @@
  * Response shapes below are what server/routes returns (checked against tests/api.test.ts).
  */
 import type { ModeId, PublicMessage, Session, TurnInput, User } from '@shared/core'
-import type { LectureReadiness } from '@shared/readiness'
+import type { LectureReadiness, ReadinessCohort } from '@shared/readiness'
 import type { EffectiveRoadmap } from '@shared/roadmap'
 import type { SSEEvent } from '@shared/core'
 import { readOrStall } from './stream-idle'
@@ -169,8 +169,8 @@ export async function getLectureRoadmap(lectureId: string, signal?: AbortSignal)
 }
 
 /** GET /api/lectures/:id/readiness: strictly class-level readiness overview (teacher only, MIN_GROUP = 3). */
-export const getLectureReadiness = (lectureId: string, signal?: AbortSignal) =>
-  apiFetch<LectureReadiness>(`/lectures/${encodeURIComponent(lectureId)}/readiness`, { signal })
+export const getLectureReadiness = (lectureId: string, cohort: ReadinessCohort | null = null, signal?: AbortSignal) =>
+  apiFetch<LectureReadiness>(`/lectures/${encodeURIComponent(lectureId)}/readiness${cohort ? `?cohort=${cohort}` : ''}`, { signal })
 
 /** POST /api/sessions: idempotent get-or-create for (user, lecture, kind). */
 export const openSession = (lectureId: string, mode?: ModeId, signal?: AbortSignal) =>

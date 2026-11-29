@@ -339,6 +339,27 @@ export function createAccess(store: DataStore, opts: AccessOptions) {
     )
   }
 
+  /**
+   * `POST /lectures/:id/socratic-report/questions/:questionId/suggestion`: one live model call, open to the demo tier
+   * (judges click it on the simulated report), so it gets a turn's queue check and per-visitor and per-IP limits. The
+   * counter key carries the visitor, so the per-session cap is per visitor and question, never shared between visitors.
+   */
+  const suggestionGuard: MiddlewareHandler<AppEnv> = async (c, next) => {
+    const visitor = visitorOf(c)
+    if (visitor?.tier !== 'presenter' && opts.modelQueueFull?.()) {
+      log({ event: 'rate_limited', scope: 'model_queue', ip: ip(c) })
+      c.header('Retry-After', '5')
+      return c.json({ error: 'busy', message: 'The assistant is busy right now.', retryAfterSec: 5 }, 503)
+    }
+    // Students pass through for the route's own 403, as in uploadGuard: only a teacher's call can reach the model.
+    if (!visitor || c.get('user').role !== 'teacher') return next()
+    const key = `suggestion:${visitor.vid}:${(c.req.param('id') ?? '').slice(0, 80)}:${(c.req.param('questionId') ?? '').slice(0, 80)}`
+    const refusal = limits.admitTurn({ vid: visitor.vid, ip: ip(c), sessionId: key, presenter: visitor.tier === 'presenter' })
+    if (!refusal) return next()
+    log({ event: 'rate_limited', scope: refusal.scope, ip: ip(c), vid: visitor.vid, path: c.req.path, retryAfterSec: refusal.retryAfterSec })
+    return tooMany(c, refusal.retryAfterSec, 'You are going a little fast. Wait a moment.')
+  }
+
   function blockTeacherWrite(c: Context<AppEnv>, message = 'Teacher editing is read-only in the public demo.'): Response {
     log({ event: 'teacher_write_blocked', ip: ip(c), vid: visitorOf(c)?.vid, path: c.req.path })
     return c.json({ error: 'demo_read_only', message }, 403)
@@ -378,5 +399,5 @@ export function createAccess(store: DataStore, opts: AccessOptions) {
     return tooMany(c, refusal.retryAfterSec, 'You are going a little fast. Wait a moment.')
   }
 
-  return { enabled, routes, guard, checkUser, turnGuard, requireTeacherWrite, uploadGuard, guardSessionRead, ip }
+  return { enabled, routes, guard, checkUser, turnGuard, suggestionGuard, requireTeacherWrite, uploadGuard, guardSessionRead, ip }
 }

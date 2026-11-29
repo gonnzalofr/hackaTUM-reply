@@ -107,6 +107,7 @@ export function SocraticReportView({
   }
 
   const question = report.questions.find((q) => q.questionId === selected) ?? null
+  const noQuestions = report.participation.foundationalQuestions === 0
   const topicTitle = (nodeId: string) => report.topics.find((t) => t.nodeId === nodeId)?.title ?? nodeId
 
   return (
@@ -150,10 +151,21 @@ export function SocraticReportView({
         </div>
       )}
 
-      <Overview report={report} />
+      {noQuestions ? (
+        <Card className="gap-1 p-4" role="status">
+          <p className="text-sm font-medium text-foreground">No foundational questions for this lecture</p>
+          <p className="text-xs text-muted-foreground">
+            Add them in the lesson plan to see how the class does on them here. What the tutor flags for you appears below.
+          </p>
+        </Card>
+      ) : (
+        <Overview report={report} />
+      )}
 
       {report.lecturerSignals && report.lecturerSignals.length > 0 && <LecturerSignalsSection signals={report.lecturerSignals} />}
 
+      {!noQuestions && (
+      <>
       <Topics topics={report.topics} />
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -202,6 +214,8 @@ export function SocraticReportView({
           topic={topicTitle(question.nodeId)}
           onClose={() => setSelected(null)}
         />
+      )}
+      </>
       )}
     </section>
   )
@@ -390,6 +404,31 @@ function QuestionRow({ q, topic, active, onClick, index }: { q: QuestionStats; t
   )
 }
 
+/** The AI (or template) suggestion for one question. */
+export function SuggestionCard({ suggestion }: { suggestion: QuestionSuggestion }) {
+  return (
+    <div className="space-y-2.5 rounded-lg bg-card p-3.5 text-sm surface-ring">
+      <p className="text-xs text-muted-foreground">
+        {suggestion.source === 'ai' ? 'AI suggestion, from these results and your slides' : 'From your correction text (the AI was unavailable)'}
+      </p>
+      <div className="flex flex-wrap gap-1.5">
+        {suggestion.reviseConcepts.map((c) => (
+          <Chip key={c}>
+            <Inline>{c}</Inline>
+          </Chip>
+        ))}
+      </div>
+      <Markdown className="text-text-secondary">{suggestion.adaptLesson}</Markdown>
+      {suggestion.slideHint && (
+        <div className="flex flex-wrap items-baseline gap-1 text-xs text-muted-foreground">
+          <span>Slide:</span>
+          <Markdown className="min-w-0 text-muted-foreground">{suggestion.slideHint}</Markdown>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function QuestionDetail({
   lectureId,
   cohort,
@@ -525,33 +564,19 @@ function QuestionDetail({
           )}
 
           <div className="space-y-3 border-t border-border pt-3">
-            <Button variant="primary" size="md" onClick={() => void ask()} loading={asking}>
-              <Sparkles aria-hidden />
-              {asking ? 'Thinking…' : suggestion ? 'Refresh suggestion' : 'Suggest how to adapt the lecture'}
-            </Button>
+            {/* One suggestion per question: it is cached per answer count on the server, so a second click would only repeat it. */}
+            {!suggestion && (
+              <Button variant="primary" size="md" onClick={() => void ask()} loading={asking}>
+                <Sparkles aria-hidden />
+                {asking ? 'Thinking…' : 'Suggest how to adapt the lecture'}
+              </Button>
+            )}
             {failed && (
               <p role="alert" className="text-sm text-destructive-foreground">
                 Could not get a suggestion right now. Try again.
               </p>
             )}
-            {suggestion && (
-              <div className="space-y-2.5 rounded-lg bg-card p-3.5 text-sm surface-ring">
-                <p className="text-xs text-muted-foreground">
-                  {suggestion.source === 'ai'
-                    ? 'AI suggestion, from these results and your slides'
-                    : 'From your correction text (the AI was unavailable)'}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {suggestion.reviseConcepts.map((c) => (
-                    <Chip key={c}>
-                      <Inline>{c}</Inline>
-                    </Chip>
-                  ))}
-                </div>
-                <Markdown className="text-text-secondary">{suggestion.adaptLesson}</Markdown>
-                {suggestion.slideHint && <p className="text-xs text-muted-foreground">Slide: {suggestion.slideHint}</p>}
-              </div>
-            )}
+            {suggestion && <SuggestionCard suggestion={suggestion} />}
           </div>
         </>
       )}

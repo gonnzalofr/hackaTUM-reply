@@ -36,6 +36,10 @@ export interface ReadinessSummary {
   ready: number | null
 }
 
+/** Whose progress an overview counts; the two are never mixed. */
+export const READINESS_COHORTS = ['students', 'simulated'] as const
+export type ReadinessCohort = (typeof READINESS_COHORTS)[number]
+
 export interface LectureReadiness {
   lectureId: string
   roadmapVersion: number
@@ -44,4 +48,10 @@ export interface LectureReadiness {
   hidden: boolean
   summary: ReadinessSummary
   nodes: ReadinessNode[]
+  /** Whose data this is. 'simulated' = the demo lecture's simulated class (never real people, never mixed with real students). */
+  cohort: ReadinessCohort
+  /** true when this lecture also has a simulated demo class (the default view of the seeded demo lectures). */
+  simulatedAvailable: boolean
+  /** Simulated students in the class: 30 in the 'simulated' cohort (summary.students of them have started), 0 otherwise. */
+  simulatedStudents: number
 }

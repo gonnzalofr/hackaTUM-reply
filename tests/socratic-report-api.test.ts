@@ -98,8 +98,10 @@ describe('GET /api/lectures/:id/socratic-report', () => {
     expect((await call(alex, 'POST', `/api/lectures/${DEMO_LECTURE_ID}/socratic-report/questions/fg-1/suggestion`)).status).toBe(403)
   })
 
-  it('404s for a lecture without foundational questions, and has no simulated class outside the demo lecture', async () => {
-    expect((await setup('lec-plain').call(teacher, 'GET', '/api/lectures/lec-plain/socratic-report')).status).toBe(404)
+  it('has no simulated class outside the demo lecture, and an empty report (not a 404) without foundational questions', async () => {
+    const plain = await setup('lec-plain').call(teacher, 'GET', '/api/lectures/lec-plain/socratic-report')
+    expect(plain.status).toBe(200)
+    expect(await plain.json()).toMatchObject({ cohort: 'students', questions: [], topics: [], simulatedStudents: 0, lecturerSignals: [] })
     registerFoundational('lec-real', precalcDemoLessons)
     const res = await setup('lec-real').call(teacher, 'GET', '/api/lectures/lec-real/socratic-report')
     const report = (await res.json()) as SocraticReport

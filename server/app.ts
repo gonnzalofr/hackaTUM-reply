@@ -33,6 +33,8 @@ export function createApp(deps: AppDeps, accessOptions: AccessOptions = { demoCo
   app.post('/api/sessions/:id/turn', access.turnGuard)
   // The photo transcription is one model call: the same queue pressure and turn limits as a turn.
   app.post('/api/sessions/:id/transcribe', access.turnGuard)
+  // The Socratic report's suggestion is one live model call: the same queue pressure and limits as a turn.
+  app.post('/api/lectures/:id/socratic-report/questions/:questionId/suggestion', access.suggestionGuard)
   mountRoutes(app, deps)
 
   // Unknown /api paths are JSON 404s (the SPA fallback added in index.ts must never answer them).
