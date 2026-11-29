@@ -9,9 +9,23 @@ import logoSloganAnimatedLight from '../../../branding/logo/logo-slogan-animated
 import { useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
+// symbol-*.svg pads the art with 8 units of clear space (viewBox 108 wide around 92 of art); the image is drawn larger
+// by that ratio and pulled back with negative margins, so the spiral keeps its size and its layout box stays `size`.
+const SYMBOL_PAD = 108 / 92
+
 export function Symbol({ size = 16, className }: { size?: number; className?: string }) {
   const { theme } = useTheme()
-  return <img src={theme === 'dark' ? symbolDark : symbolLight} alt="" width={size} height={size} className={cn('shrink-0', className)} />
+  const drawn = size * SYMBOL_PAD
+  return (
+    <img
+      src={theme === 'dark' ? symbolDark : symbolLight}
+      alt=""
+      width={drawn}
+      height={drawn}
+      style={{ margin: (size - drawn) / 2 }}
+      className={cn('shrink-0', className)}
+    />
+  )
 }
 
 /** Symbol + "Vitruvian" in Inter Semibold with tight tracking (the wordmark spec). */

@@ -2,6 +2,9 @@
 
 Append-only, newest first. One line of what, one line of why. A new decision goes at the top; a changed decision gets a new entry, never an edit. Entries that stopped holding after the pivot sit in the "Superseded" section at the end. Ids like (S19) are the item numbers in the Saturday tracker, [`discuss/2026-11-28-direction.md`](discuss/2026-11-28-direction.md), and are only a lookup aid. What is true now, by topic, is in [`product/`](product/).
 
+## 2026-11-29 (branding)
+- **The branding in `branding/` is settled, and the logo files get the demo-critical fix now: the wordmark and slogan outlined to paths by hand (path constants in `branding/generate.mjs`, no font library dependency), clear space in every logo viewBox (symbol files padded by 8 units), and the animated text mask resting past the wordmark.** Deferred until after submission: `-bg` slide variants, stacked / mono / indigo lockups, favicon.ico and PNG / PWA / social exports, `branding/preview.html`, a usage guide, and dropping the glow on `-light` and small marks (no brand doc calls light variants flat). Why: standalone uses (slides, pitch title, demo video) showed a system font and clipped strokes; the app's view is unchanged. Settles the "to confirm" of 19:20 and 20:15.
+
 ## 2026-11-29 07:00
 - **Professor statistics are class-level only:** `/api/lectures/:id/readiness` and `/api/lectures/:id/socratic-report` (including `lecturerSignals`) show no student name, ID, per-student row or student quote, and any group, bucket or complement under `MIN_GROUP = 3` students is withheld (`null` / `hidden`) (#55, #74, #76). Why: the teacher sees the class, never an individual student.
 
