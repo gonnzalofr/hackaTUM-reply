@@ -7,7 +7,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Check, Send } from 'lucide-react'
 import { AskCheckPublicSchema, type AnswerPayload, MAX_INPUT_CHARS } from '@shared/core'
-import { AskSocraticPublicSchema } from '@shared/modes/socratic'
+import { AskSocraticPublicSchema, EXPLAIN_MAX_CHARS } from '@shared/modes/socratic'
 import { Markdown } from '@/components/Markdown'
 import { Button } from '@/components/ui/button'
 import { ConfidenceSlider } from '@/components/ui/confidence-slider'
@@ -18,7 +18,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { stepStop } from '@/lib/confidence'
 import { cn } from '@/lib/utils'
 import { canSubmitCheck, checkAnswer, reasoningOk, reasoningShortfall } from './answer'
-import type { DockState } from './dock'
+import { explainMessage, type DockState } from './dock'
 import { DOCK_SURFACE, MOD } from './keys'
 import { AttachButton, PhotoChip, PhotoError, type PhotoProps } from './PhotoAttach'
 import { photoHandlers, TYPED_MAX_WITH_PHOTO } from './photo'
@@ -29,9 +29,12 @@ export interface DockProps extends PhotoProps {
   busy: boolean
   draft: string
   onDraft: (v: string) => void
-  onSend: (text?: string) => void
+  /** `nodeId` makes the message about that concept (an explanation is about the concept of its answer). */
+  onSend: (text?: string, nodeId?: string) => void
   onAnswer: (toolUseId: string, a: AnswerPayload) => void
   onNext: () => void
+  /** Socratic: offer "Explain my thinking" beside a Socratic question ('nudge' opens the field); `explainOffer` in dock.ts. */
+  explain?: 'none' | 'offer' | 'nudge'
   /** Title of the concept a question is about (from the roadmap), shown in its header. */
   conceptTitle: (nodeId: string) => string | undefined
 }
@@ -48,7 +51,7 @@ export function Dock(props: DockProps) {
       if (q.success) {
         const asCheck = { type: 'check' as const, nodeId: q.data.nodeId, question: q.data.question, options: q.data.options, multiSelect: false }
         const label = q.data.source === 'followup' ? 'Socratic · Follow-up' : q.data.progress ? `Socratic · Question ${q.data.progress.index} of ${q.data.progress.total}` : 'Socratic'
-        return <CheckDock key={state.toolUseId} q={asCheck} label={label} lead={q.data.source === 'followup' ? cheer('followup_open', q.data.question) : undefined} busy={props.busy || props.reading} concept={props.conceptTitle(q.data.nodeId)} onSubmit={(a) => props.onAnswer(state.toolUseId, a)} />
+        return <CheckDock key={state.toolUseId} q={asCheck} label={label} lead={q.data.source === 'followup' ? cheer('followup_open', q.data.question) : undefined} busy={props.busy || props.reading} concept={props.conceptTitle(q.data.nodeId)} onSubmit={(a) => props.onAnswer(state.toolUseId, a)} explain={props.explain && props.explain !== 'none' ? { nudge: props.explain === 'nudge', onExplain: (text) => { const m = explainMessage(text, q.data.nodeId); props.onSend(m.text, m.nodeId) } } : undefined} />
       }
     }
     // A question whose payload does not parse: answer it with "I don't know" so the session is never stuck.
@@ -103,16 +106,16 @@ function Confidence({ index, touched, onMove, dontKnow }: { index: number; touch
 }
 
 /** The student's reasoning. Optional beside an answer ("Why this answer?"), required with "I don't know" (where they get stuck). */
-function ThinkingField({ value, onChange, required, disabled, inputRef }: { value: string; onChange: (v: string) => void; required: boolean; disabled?: boolean; inputRef?: React.Ref<HTMLTextAreaElement> }) {
+function ThinkingField({ value, onChange, required, disabled, inputRef, label, maxLength = MAX_INPUT_CHARS }: { value: string; onChange: (v: string) => void; required: boolean; disabled?: boolean; inputRef?: React.Ref<HTMLTextAreaElement>; /** Replaces the "Why this answer?" label (Explain my thinking). */ label?: string; maxLength?: number }) {
   const id = useId()
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-xs font-medium text-text-secondary">
-        {required ? 'Where do you get stuck? Walk through what you tried.' : 'Why this answer?'}
+        {label ?? (required ? 'Where do you get stuck? Walk through what you tried.' : 'Why this answer?')}
         {!required && <span className="font-normal text-text-quaternary"> · optional</span>}
       </label>
       <Textarea
-        maxLength={MAX_INPUT_CHARS}
+        maxLength={maxLength}
         id={id}
         ref={inputRef}
         size="sm"
@@ -150,13 +153,15 @@ function QuestionFooter({ hint, canSubmit, onSubmit, left }: { hint: string; can
 
 // --- ask_check ----------------------------------------------------------------------------------------------------
 
-function CheckDock({ q, label, lead, busy, concept, onSubmit }: { q: ReturnType<typeof AskCheckPublicSchema.parse>; label?: string; /** A short encouraging line under the header (a Socratic follow-up). */ lead?: string; busy: boolean; concept?: string; onSubmit: (a: AnswerPayload) => void }) {
+function CheckDock({ q, label, lead, busy, concept, onSubmit, explain }: { q: ReturnType<typeof AskCheckPublicSchema.parse>; label?: string; /** A short encouraging line under the header (a Socratic follow-up). */ lead?: string; busy: boolean; concept?: string; onSubmit: (a: AnswerPayload) => void; /** Socratic question after a wrong answer: the optional "Explain my thinking" about that answer. */ explain?: { nudge: boolean; onExplain: (text: string) => void } }) {
   const [picked, setPicked] = useState<string[]>([])
   const [dontKnow, setDontKnow] = useState(false)
   const [conf, setConf] = useState(2)
   const [touched, setTouched] = useState(false)
   const [thinking, setThinking] = useState('')
   const thinkingRef = useRef<HTMLTextAreaElement>(null)
+  const [explaining, setExplaining] = useState(explain?.nudge ?? false)
+  const [explanation, setExplanation] = useState('')
 
   const pick = (value: string) => {
     setDontKnow(false)
@@ -232,7 +237,21 @@ function CheckDock({ q, label, lead, busy, concept, onSubmit }: { q: ReturnType<
       </div>
       <Confidence index={conf} touched={touched} onMove={move} dontKnow={dontKnow} />
       <ThinkingField value={thinking} onChange={setThinking} required={dontKnow} inputRef={thinkingRef} />
-      <QuestionFooter hint={missing(dontKnow, thinking, picked.length > 0, touched)} canSubmit={canSubmit} onSubmit={submit} />
+      {explain && explaining && (
+        <div className="flex flex-col gap-1.5">
+          {explain.nudge && <p className="text-xs text-text-secondary">Two misses in a row. A line on how you are thinking helps the tutor pick a better next question.</p>}
+          <ThinkingField value={explanation} onChange={setExplanation} required={false} maxLength={EXPLAIN_MAX_CHARS} label="How were you thinking about your last answer?" />
+          <Button disabled={busy || explanation.trim().length === 0} onClick={() => explain.onExplain(explanation.trim())} className="self-end">
+            Send my thinking
+          </Button>
+        </div>
+      )}
+      <QuestionFooter
+        hint={missing(dontKnow, thinking, picked.length > 0, touched)}
+        canSubmit={canSubmit}
+        onSubmit={submit}
+        left={explain && !explaining ? <Button variant="ghost" disabled={busy} onClick={() => setExplaining(true)}>Explain my thinking</Button> : undefined}
+      />
     </div>
   )
 }

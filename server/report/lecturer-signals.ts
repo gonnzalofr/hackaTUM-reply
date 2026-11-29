@@ -4,7 +4,9 @@
  *   - aggregated count of distinct students the tutor flagged (`flag_for_lecturer`) on each concept (never student
  *     ids, student names, individual reasons, or student quotes);
  *   - wrong options students picked in `ask_check`, which the foundational-question pipeline does not see
- *     (the visual mode's checks, and concepts the professor wrote no foundational questions for).
+ *     (the visual mode's checks, and concepts the professor wrote no foundational questions for);
+ *   - wrong ideas students put in words with "Explain my thinking" that are not on the professor's list: the code's neutral
+ *     summary (never the student's words; listed only when at least 2 students share it), recorded on the explanation message (`uiPayload.socraticExplain`).
  * Anonymity mirrors `server/socratic/report.ts` (`MIN_GROUP = 3`): every exposed count requires at least `MIN_GROUP`
  * distinct students; smaller groups are withheld (`null`) or omitted. The caller passes the students the report may
  * count (the visitor's own sandbox in the public demo, and only students who worked on the lecture); nothing here
@@ -13,6 +15,7 @@
 import type { LecturerMisconception, LecturerSignal } from '../../shared/modes/socratic'
 import { collectFlags } from '../agent/shared/tools/flag-for-lecturer'
 import type { AnswerRow, DataStore } from '../db/ports'
+import type { StoredExplanation } from '../agent/modes/socratic/explain'
 import { MIN_GROUP } from '../socratic/report'
 
 /** `ask_check` rows only: `ask_socratic` rows belong to the foundational pipeline and are counted there. */
@@ -30,6 +33,20 @@ function checkPicks(answers: readonly AnswerRow[]): Array<{ studentId: string; n
     for (const p of picks) out.push({ studentId: a.studentId, nodeId: a.nodeId, ...p })
   }
   return out
+}
+
+/** The unknown ideas recorded by "Explain my thinking" (server/agent/modes/socratic/explain.ts), one entry per student and summary. */
+async function collectUnknownIdeas(store: DataStore, lectureId: string, only: ReadonlySet<string>): Promise<Array<{ studentId: string; nodeId: string; summary: string }>> {
+  const found: Array<{ studentId: string; nodeId: string; summary: string }> = []
+  for (const session of (await store.listSessionsForLecture(lectureId)).filter((s) => only.has(s.userId))) {
+    for (const m of await store.listMessages(session.id)) {
+      if (m.role !== 'user') continue
+      const e = (m.uiPayload as { socraticExplain?: Partial<StoredExplanation> } | null)?.socraticExplain
+      const summary = e?.unknown?.summary?.trim()
+      if (e && typeof e.nodeId === 'string' && summary) found.push({ studentId: session.userId, nodeId: e.nodeId, summary })
+    }
+  }
+  return found
 }
 
 export async function lecturerSignals(
@@ -50,6 +67,7 @@ export async function lecturerSignals(
   const answers = input.answers.filter((a) => ids.has(a.studentId))
   const flags = await collectFlags(store, lectureId, ids)
   const picks = checkPicks(answers)
+  const ideas = await collectUnknownIdeas(store, lectureId, ids)
   // Anonymity as the rest of the report: with fewer than MIN_GROUP students who answered, no misconception count is shown.
   const cohortTooSmall = new Set(answers.map((a) => a.studentId)).size < MIN_GROUP
 
@@ -76,8 +94,17 @@ export async function lecturerSignals(
         .sort((a, b) => b.students - a.students || a.id.localeCompare(b.id))
     }
 
-    if (flaggedStudents === null && (misconceptions === null || misconceptions.length === 0)) continue
-    signals.push({ nodeId: node.id, title: node.title, flaggedStudents, misconceptions })
+    // Same bar as every count: at least MIN_GROUP distinct students explained an idea off the professor's list here.
+    const here = ideas.filter((i) => i.nodeId === node.id)
+    const ideaStudents = new Set(here.map((i) => i.studentId)).size
+    // The count is the class-level signal; a summary is listed only when at least 2 students share it, so no single student's wording shows.
+    const sharers = new Map<string, Set<string>>()
+    for (const i of here) sharers.set(i.summary, (sharers.get(i.summary) ?? new Set<string>()).add(i.studentId))
+    const shared = [...sharers].filter(([, who]) => who.size >= 2).sort((a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0])).map(([summary]) => summary)
+    const unknownIdeas = ideaStudents >= MIN_GROUP ? { students: ideaStudents, ideas: shared.slice(0, 5) } : undefined
+
+    if (flaggedStudents === null && (misconceptions === null || misconceptions.length === 0) && !unknownIdeas) continue
+    signals.push({ nodeId: node.id, title: node.title, flaggedStudents, misconceptions, ...(unknownIdeas ? { unknownIdeas } : {}) })
   }
   return signals
 }

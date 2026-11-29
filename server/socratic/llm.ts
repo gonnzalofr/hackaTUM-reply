@@ -39,7 +39,7 @@ export async function structured<S extends z.ZodType>(
   system: string,
   user: string,
   schema: S,
-  opts: { effort: 'low' | 'medium' | 'high'; maxTokens: number; timeoutMs?: number },
+  opts: { effort: 'low' | 'medium' | 'high'; maxTokens: number; timeoutMs?: number; maxRetries?: number },
   signal?: AbortSignal,
 ): Promise<z.infer<S>> {
   // Same guards as the tutor loop (shared semaphore, 429/5xx retry, cost log): server/llm/structured.ts.
@@ -55,7 +55,7 @@ export async function structured<S extends z.ZodType>(
         },
         { timeout: opts.timeoutMs ?? env.llmTimeoutMs, maxRetries: 0, ...(sig ? { signal: sig } : {}) },
       ),
-    { modelId: env.llmModel, signal },
+    { modelId: env.llmModel, signal, ...(opts.maxRetries !== undefined ? { maxRetries: opts.maxRetries } : {}) },
   )
   if (res.stop_reason === 'refusal') throw new Error('model refused')
   if (!res.parsed_output) throw new Error(`unparseable output (stop_reason=${res.stop_reason})`)
@@ -187,7 +187,7 @@ const DiagnosisSchema = (misIds: string[]) =>
     category: z.enum(['known', 'slip', 'unknown', 'unclear', 'off_topic', 'answer_request']),
     misconceptionId: misconceptionIdSchema(misIds).nullable(),
     evidence: z.string().nullable(),
-    unknownSummary: z.string().nullable(),
+    unknownSummary: z.string().nullable(), // length is enforced in handleExplanation, so an over-long summary drops only the summary
     reply: z.string(),
   })
 
@@ -208,11 +208,15 @@ ${esc(explanation)}
 </student_explanation>`
 }
 
-export const diagnoseLive: Diagnoser = (input) =>
-  structured(DIAGNOSE_SYSTEM, renderDiagnoseUser(input), DiagnosisSchema(input.misconceptions.map((m) => m.id)), {
-    effort: 'low',
-    maxTokens: 2000,
-  })
+/** No retries: the student is waiting, and a slow diagnosis falls back to the template (the mode also races it at about 8 s). */
+export const diagnoseLive: Diagnoser = (input, signal) =>
+  structured(
+    DIAGNOSE_SYSTEM,
+    renderDiagnoseUser(input),
+    DiagnosisSchema(input.misconceptions.map((m) => m.id)),
+    { effort: 'low', maxTokens: 2000, maxRetries: 0 },
+    signal,
+  )
 
 // ── Follow-up generator ─────────────────────────────────────────────────────
 

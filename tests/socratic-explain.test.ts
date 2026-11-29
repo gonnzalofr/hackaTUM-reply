@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
+import { EXPLAIN_MAX_CHARS } from '../shared/modes/socratic'
 import {
+  EXPLANATION_MAX_CHARS,
   evidenceVerified,
   explanationPrompt,
   handleExplanation,
@@ -145,6 +147,21 @@ describe('handleExplanation', () => {
     expect(r.outcome).toBe('fallback')
     expect(r.targetMisconceptionId).toBe('neg-edges-ok')
     expect(r.unknownMisconception).toMatchObject({ conceptId: 'dijkstra', questionId: 'prof-1', summary: 'thinks shortest means fewest edges' })
+  })
+
+  it('drops an unknown idea whose summary is over 120 characters, or copies a run of 4 words of the student explanation', async () => {
+    const unknown = (unknownSummary: string) => run(raw({ category: 'unknown', misconceptionId: null, unknownSummary, evidence: 'it always finds the shortest one' }))
+    expect((await unknown('x'.repeat(121))).unknownMisconception).toBeNull()
+    expect((await unknown('x'.repeat(120))).unknownMisconception).not.toBeNull()
+    // "it always finds the shortest" is a 4-word run taken from the student's own words
+    const copied = await unknown('believes it always finds the shortest path')
+    expect(copied.unknownMisconception).toBeNull()
+    expect(copied.outcome).toBe('fallback')
+    expect((await unknown('thinks shortest means fewest edges')).unknownMisconception).not.toBeNull()
+  })
+
+  it('shares one explanation limit with the dock', () => {
+    expect(EXPLANATION_MAX_CHARS).toBe(EXPLAIN_MAX_CHARS)
   })
 
   it('swaps a leaky AI reply for a template', async () => {

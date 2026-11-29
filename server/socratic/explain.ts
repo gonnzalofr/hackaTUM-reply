@@ -17,7 +17,8 @@
  *
  * ⚠ PRELIMINARY: listed in docs/socratic-to-revise.md.
  */
-import { evidenceInTranscript, leaksClaim } from './text'
+import { EXPLAIN_MAX_CHARS } from '../../shared/modes/socratic'
+import { evidenceInTranscript, leaksClaim, normaliseText } from './text'
 import { CONFIRMATION_DIFFICULTY } from './difficulty'
 import type { Mcq, StudentContext } from './followup'
 
@@ -46,13 +47,17 @@ export interface RawDiagnosis {
   reply: string
 }
 
-export type Diagnoser = (input: {
-  question: Mcq
-  pickedOptionId: string
-  explanation: string
-  keyConcept: string
-  misconceptions: readonly KnownMisconception[]
-}) => Promise<RawDiagnosis>
+export type Diagnoser = (
+  input: {
+    question: Mcq
+    pickedOptionId: string
+    explanation: string
+    keyConcept: string
+    misconceptions: readonly KnownMisconception[]
+  },
+  /** Cancels the call (the turn was aborted or the diagnosis timed out). */
+  signal?: AbortSignal,
+) => Promise<RawDiagnosis>
 
 export type ExplanationOutcome = 'confirmed' | 'redirected' | 'slip' | 'fallback'
 
@@ -78,23 +83,26 @@ export interface ExplanationResult {
   diagnosis: { category: DiagnosisCategory | 'failed'; evidenceVerified: boolean }
 }
 
-export const EXPLANATION_MAX_CHARS = 300
+export const EXPLANATION_MAX_CHARS = EXPLAIN_MAX_CHARS
+/** An unknown idea's summary is a few neutral words; longer is dropped (it may be the student's text). */
+export const UNKNOWN_SUMMARY_MAX_CHARS = 120
+const COPIED_RUN_WORDS = 4
 export const REPLY_MAX_CHARS = 300
 
 // ── When to offer it ────────────────────────────────────────────────────────
 
-/**
- * 'none' after a right answer; 'offer' after a wrong one; 'nudge' (actively suggested)
- * after `nudgeAfter` wrong answers in a row on this concept. `answers` is oldest first.
- */
-export function explanationPrompt(answers: readonly boolean[], nudgeAfter = 2): 'none' | 'offer' | 'nudge' {
-  if (answers.length === 0 || answers[answers.length - 1]) return 'none'
-  let streak = 0
-  for (let i = answers.length - 1; i >= 0 && !answers[i]; i--) streak++
-  return streak >= nudgeAfter ? 'nudge' : 'offer'
-}
+export { explanationPrompt } from '../../shared/modes/socratic'
 
 // ── Code checks ─────────────────────────────────────────────────────────────
+
+/** Does `summary` copy a run of COPIED_RUN_WORDS consecutive words of the student's explanation? Then it is a quote, not a summary. */
+export function copiesExplanation(summary: string, explanation: string): boolean {
+  const w = normaliseText(summary).split(' ').filter(Boolean)
+  for (let i = 0; i + COPIED_RUN_WORDS <= w.length; i++) {
+    if (evidenceInTranscript(w.slice(i, i + COPIED_RUN_WORDS).join(' '), explanation)) return true
+  }
+  return false
+}
 
 /** The quote must really appear in the student's text (same normaliser as ./text.ts). */
 export function evidenceVerified(evidence: string | null, explanation: string): boolean {
@@ -230,7 +238,9 @@ export async function handleExplanation(
     outcome = 'slip'
     target = null
   } else if (verified && raw.category === 'unknown' && raw.unknownSummary?.trim()) {
-    unknown = { conceptId: question.conceptId, questionId: question.id, summary: raw.unknownSummary.trim(), evidence: raw.evidence! }
+    const summary = raw.unknownSummary.trim()
+    // Only a neutral, short summary reaches the lecturer: a long one or one copied from the student is their text, not ours.
+    if (summary.length <= UNKNOWN_SUMMARY_MAX_CHARS && !copiesExplanation(summary, explanation)) unknown = { conceptId: question.conceptId, questionId: question.id, summary, evidence: raw.evidence! }
   }
 
   // "Just tell me" is where students push hardest for the answer: always the fixed template there.
