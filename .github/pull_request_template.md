@@ -1,4 +1,4 @@
-<!-- Title: say what changes. Branch: feat/..., fix/..., docs/... One topic per PR. Guide: docs/COLLABORATION.md -->
+<!-- Title: say what changes. Branch: feat/..., fix/..., docs/... One topic per PR. Flow: README.md#collaboration -->
 
 ## What
 

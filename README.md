@@ -80,9 +80,7 @@ Reply asks us to separate what we expect from what we observed. In this table, *
 - Deadlines and phase status: [`TASKS.md`](TASKS.md); tasks and results per phase: [`docs/phases/`](docs/phases/)
 - Decisions: [`docs/decisions.md`](docs/decisions.md) · who owns what: [`docs/roles.md`](docs/roles.md)
 - Parts: `docs/foundation/`, `docs/agent-harness/`, `docs/design/`, `docs/marketing/` (one folder per item)
-- How to push and what a PR needs: [`docs/COLLABORATION.md`](docs/COLLABORATION.md)
 
 ## Collaboration
 
-- `main` of `gonnzalofr/hackaTUM-reply` is the source of truth. Every PR on it is reviewed by the HackaTum bot on its latest commit; it merges once CI is green and the bot has approved that commit, and HackaTum merges it. Pushing a fix dismisses the approval and the review reruns. Don't self-merge. (gonnzalofr's own and import PRs can't be self-approved; they merge via the admin bypass, only after a clean review of that commit and green CI.)
-- [gonnzalofr/hackaTUM-reply-collab](https://github.com/gonnzalofr/hackaTUM-reply-collab) ("the copy") is synced from `main` on every push; only the sync can update the copy's `main`, so nobody merges there. The collaborator works there on branches; reviewed PRs are imported into `gonnzalofr/hackaTUM-reply` as one squashed commit, merged there, and the copy's PR is closed with a link to the import PR.
+- Work happens on short-lived branches in this repo, opened as PRs into `main`, one topic per PR. HackaTum (the review bot) reviews each PR's latest commit; it is squash-merged after a clean review and green CI. Pushing a fix dismisses the approval and the review reruns. Don't self-merge.

@@ -40,7 +40,7 @@ Vitruvian is a web app for universities, used by individual teachers: the teache
 - **Mode modules never edit `server/agent/core/`.** A mode adds its own prompt fragments, tools and UI card inside its folder. A change core needs (new UI part type, new input type, new shared field) goes to the collaborator first.
 - **Contracts are split per mode** (`shared/`): you edit your mode's file, never another's. Server tool and UI card import the same Zod schema.
 - **The student never sees answers early.** Solution texts, key claims and exam solutions stay on the server until earned.
-- **Everything reaches `main` through a pull request**, on a short-lived branch, one topic per PR: [`docs/COLLABORATION.md`](docs/COLLABORATION.md). Never push to `main`. The collaborator opens PRs in the collab copy (`gonnzalofr/hackaTUM-reply-collab`); Gonzalo, Bart and Jaime open them in `gonnzalofr/hackaTUM-reply` ([who works where](docs/COLLABORATION.md#who-works-where)). The `main` ruleset requires 1 approving review of the latest push plus CI (`App (pnpm check)`, `Shell scripts`), squash only. HackaTum (the review bot) reviews every PR's latest commit, approves it or requests changes, and merges (squash) once CI is green and it has approved that commit. Pushing a fix dismisses the approval and the review reruns. gonnzalofr's own and import PRs can't be self-approved, so they merge via the admin bypass, only after a clean review of that exact commit and green CI. Don't self-merge, and nobody merges in the copy (only the sync updates its `main`; its PRs are imported and closed).
+- **Everything reaches `main` through a pull request**, on a short-lived branch in this repo, one topic per PR. Never push to `main`. The `main` ruleset requires 1 approving review of the latest push plus CI (`App (pnpm check)`, `Shell scripts`), squash only. HackaTum (the review bot) reviews every PR's latest commit, approves it or requests changes, and merges (squash) once CI is green and it has approved that commit. Pushing a fix dismisses the approval and the review reruns. Don't self-merge.
 - **Language:** English in docs, code, commits and issues.
 
 ## Ask before touching
@@ -50,7 +50,7 @@ Vitruvian is a web app for universities, used by individual teachers: the teache
 | `server/agent/core/` (including `contracts.ts`), `server/agent/modes/index.ts`, `shared/core.ts`, `shared/roadmap.ts`, `server/db/schema.ts`, `server/db/ports.ts` | the collaborator |
 | `src/features/session/` (tool-card registry), `.env.example`, `docs/decisions.md` | the collaborator |
 | `vite.config.ts`, `vitest.config.ts`, `tsconfig*.json`, `.oxlintrc.json`, `index.html`, `src/main.tsx` | the collaborator |
-| `.github/**` (workflows, PR template), `scripts/import-collab.sh`, `scripts/mirror-issues.sh`, branch protection and rulesets | Gonzalo |
+| `.github/**` (workflows, PR template), branch protection and rulesets | Gonzalo |
 | `docs/reply/**` | nobody (read-only) |
 
 Who owns every other folder: [`docs/roles.md`](docs/roles.md). Stay inside your folders; do not refactor files you do not own.
