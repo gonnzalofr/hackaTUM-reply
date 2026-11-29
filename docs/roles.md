@@ -25,7 +25,7 @@ Code folders are the layout on main, described in [architecture](foundation/arch
 | visual | Gonzalo | `gonnzalofr` | `server/agent/modes/visual/`, `shared/modes/visual.ts`, `src/features/visual/`, `src/visuals/`, `visuals/`, `public/visuals/`, `tests/visuals.test.ts`, [cookbook](agent-harness/visual/cookbook.md) |
 | socratic | Bart | `Bartolome978` | `server/agent/modes/socratic/`, `shared/modes/socratic.ts`, `shared/modes/socratic-authoring.ts`, `src/features/socratic/`, `server/socratic/`, `tests/socratic-*` |
 | practice | Jaime | `jaimeb7d` | `server/agent/modes/practice/`, `shared/modes/practice.ts`, `src/features/practice/` |
-| teacher-platform | Bart (decided 2026-11-28, about 22:40; each page is built by its lane owner) | `Bartolome978` | `src/features/teacher/`, `src/pages/TeacherPage.tsx`, `server/routes/teacher.ts` |
+| teacher-platform | Bart (decided 2026-11-28, about 22:40; each page is built by its lane owner) | `Bartolome978` | `src/features/teacher/`, `src/pages/TeacherPage.tsx`, `src/pages/ProfessorLessonsPage.tsx`, `src/pages/ProfessorNewLessonPage.tsx`, `src/pages/ProfessorReportPage.tsx`, `server/routes/teacher.ts` |
 | student-app | the collaborator (with Claude) | via the collab copy | `src/features/student/`, `src/features/session/`, `src/pages/StudentHome.tsx`, `src/pages/LecturePage.tsx`, `server/routes/student.ts` (card registry stays with the collaborator) |
 | persona-testing | unassigned | | `scripts/persona-run.ts` (the four hooks: the collaborator) |
 
