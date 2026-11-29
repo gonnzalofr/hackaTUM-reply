@@ -189,3 +189,18 @@ describe('a Start that never reached the server', () => {
     expect(inputPersisted({ type: 'start' }, { mode: 'diagnose' }, [{ id: 'a', role: 'assistant', blocks: [{ kind: 'text', text: 'Hi' }] } as never])).toBe(true)
   })
 })
+
+describe('a text message while a practice problem is open', () => {
+  it('dismisses open questions only, never the open exam problem', async () => {
+    const { dismissPendingQuestions } = await import('../src/features/session/transcript')
+    const items = [
+      { id: 'a', role: 'assistant', blocks: [
+        { kind: 'tool_card', toolUseId: 'p1', name: 'pose_exam_problem', ui: {}, state: 'pending' },
+        { kind: 'tool_card', toolUseId: 'q1', name: 'ask_check', ui: {}, state: 'pending' },
+      ] },
+    ] as never
+    const out = dismissPendingQuestions(items) as unknown as { blocks: { name: string; state: string }[] }[]
+    expect(out[0]!.blocks.find((b) => b.name === 'pose_exam_problem')!.state).toBe('pending')
+    expect(out[0]!.blocks.find((b) => b.name === 'ask_check')!.state).toBe('dismissed')
+  })
+})

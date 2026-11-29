@@ -94,6 +94,17 @@ export function dismissPending(items: Item[]): Item[] {
   }))
 }
 
+/**
+ * A text message abandons an open question (the server supersedes it), but never the open exam problem: in Practice
+ * the student's working and hint requests are text messages about that problem.
+ */
+export function dismissPendingQuestions(items: Item[]): Item[] {
+  return items.map((it) => ({
+    ...it,
+    blocks: it.blocks.map((b) => (b.kind === 'tool_card' && b.state === 'pending' && QUESTION_TOOLS.has(b.name) ? { ...b, state: 'dismissed' as const } : b)),
+  }))
+}
+
 /** A question card (`ask_check` / `ask_socratic`) is waiting for its answer: the composer is locked. */
 export function hasPendingCard(items: readonly Item[]): boolean {
   return items.some((it) => it.blocks.some((b) => b.kind === 'tool_card' && QUESTION_TOOLS.has(b.name) && b.state === 'pending'))
