@@ -1,4 +1,7 @@
 allowBuilds:
   esbuild: true
 overrides:
-  katex: 0.19.1
+  # One KaTeX copy (#91): rehype-katex 7.0.1 still declares katex ^0.16, whose layout classes do not match
+  # KaTeX 0.19's stylesheet. `$katex` follows the version in package.json, so a bump cannot drift.
+  # Drop this override once rehype-katex declares katex >= 0.19.
+  katex: $katex
