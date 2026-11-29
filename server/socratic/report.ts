@@ -131,6 +131,12 @@ export function buildSocraticReport(input: {
     distribution: showSpread ? distribution : [],
   }
 
+  // Where each student's accuracy-based engagement estimate ends (all their answers, follow-ups included). Same
+  // anonymity rule as the score spread: a zone of 1 or 2 real students withholds the whole split.
+  const zones = [...perStudent.keys()].map((sid) => engagementFrom(all.filter((a) => a.row.studentId === sid).map((a) => a.row.correct === true)).zone)
+  const zoneCounts = (['frustration', 'sweet_spot', 'boredom'] as const).map((zone) => ({ zone, students: zones.filter((z) => z === zone).length }))
+  const showZones = zones.length >= MIN_GROUP && (input.cohort === 'simulated' || zoneCounts.every((z) => z.students === 0 || z.students >= MIN_GROUP))
+
   // Follow-ups a student did after a given foundational answer, until their next foundational answer on the node.
   const followUpsAfter = (a: SocraticAnswer): SocraticAnswer[] => {
     const out: SocraticAnswer[] = []
@@ -246,6 +252,7 @@ export function buildSocraticReport(input: {
     simulatedStudents: input.simulatedStudents ?? 0,
     participation,
     firstTry: firstTrySummary,
+    engagement: showZones ? zoneCounts : [],
     topics,
     hardest,
     questions: questionStats,

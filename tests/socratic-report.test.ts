@@ -235,3 +235,21 @@ describe('stripResultClaims (the AI may not describe the results: the screen sho
     expect(stripResultClaims('Start with a counterexample. Students forgot the cross term.')).toBe('Start with a counterexample. Students forgot the cross term.')
   })
 })
+
+describe('the professor report: engagement spread', () => {
+  const run = (student: string, results: boolean[]) => [ans(student, fg1, results[0] ? 'C' : 'B', results[0]), ...followups(student, results.slice(1))]
+
+  it('counts students by where the accuracy-based estimate ends', () => {
+    const answers = ['f1', 'f2', 'f3'].flatMap((id) => run(id, [false, false, false])).concat(['b1', 'b2', 'b3'].flatMap((id) => run(id, Array(6).fill(true))))
+    expect(build(answers, 6).engagement).toEqual([
+      { zone: 'frustration', students: 3 },
+      { zone: 'sweet_spot', students: 0 },
+      { zone: 'boredom', students: 3 },
+    ])
+  })
+
+  it('withholds the whole split when a zone would single out one or two real students', () => {
+    const answers = ['f1', 'f2', 'f3'].flatMap((id) => run(id, [false, false, false])).concat(run('b1', Array(6).fill(true)))
+    expect(build(answers, 4).engagement).toEqual([])
+  })
+})
