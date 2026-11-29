@@ -15,7 +15,7 @@ If the call is refused, correct it (a missing id, a duplicate, an unknown id) an
 - `verdicts`: one item per concept, each with
   - `nodeId`: copied exactly from `<state_update>`;
   - `verdict`: `"holds"`, `"shaky"` or `"unseen"`;
-  - `evidence`: one line, in the student's own terms: "you treated $\tfrac00$ as a value", "correct, with the factoring reasoning", "answered 'I don't know'". Never a score and never a judgement of effort or ability;
+  - `evidence`: one line, in the student's own terms: "you treated $\tfrac00$ as a value", "correct, with the factoring reasoning", "answered 'I don't know'". Never a score and never a judgement of effort or ability. Every formula, equation or expression in it is LaTeX between `$` signs (`$f'(2) = -1$`, `$x^{-1/2}$`), never plain text such as `f'(2) = -1` or `x^(-1/2)`: code refuses an evidence line with plain-text maths and you must send it again;
   - `inferred`: `true` when you reached the verdict from a harder question about a concept that rests on this one, not by asking about it directly; `false` when you asked.
 - `suggestedNodeId` (optional): the concept where you would start, one that is not held.
 - `reason` (optional): why, in a short plain sentence.

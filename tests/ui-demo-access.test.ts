@@ -52,6 +52,15 @@ describe('deep links without a chosen persona', () => {
     expect(personaForRoute('/teacher', users, sam)).toEqual({ select: teacher.id })
     expect(personaForRoute('/teacher', users, teacher)).toBeNull()
   })
+  it('does not undo a switch made from the page the guard last judged (the top bar sets the persona, then navigates)', () => {
+    // The urgent persona update renders before the router's transition: Sam is chosen while the path is still /teacher.
+    expect(personaForRoute('/teacher', users, sam, '/teacher')).toBeNull()
+    // The same path with no judgement yet (a deep link or reload), or a new path, is still judged.
+    expect(personaForRoute('/teacher', users, sam, null)).toEqual({ select: teacher.id })
+    expect(personaForRoute('/teacher', users, sam, '/student')).toEqual({ select: teacher.id })
+    // No persona chosen is always judged.
+    expect(personaForRoute('/student', users, null, '/student')).toEqual({ select: alex.id })
+  })
   it('needs no persona on other routes, and sends home when the role has none', () => {
     expect(personaForRoute('/', users, null)).toBeNull()
     expect(personaForRoute('/debug/visual/x', users, null)).toBeNull()

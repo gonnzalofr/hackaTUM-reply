@@ -16,7 +16,7 @@ import { readConceptNoteTool } from '../../shared/tools/read-concept-note'
 import { readMaterialTool } from '../../shared/tools/read-material'
 import { loadExamBank } from './exam-bank'
 import { getGate, learnerRepliedSincePose } from './gate'
-import { CONCLUDE_ACK_TEXT, POSE_ACK_TEXT } from './texts'
+import { CONCLUDE_ACK_TEXT, POSE_ACK_TEXT, withoutRungNames } from './texts'
 import { suggestModeTool } from '../../shared/tools/suggest-mode'
 
 /** The frozen pose contract plus `answerTokens`, the final results written the way a student would write them. */
@@ -74,7 +74,7 @@ export const concludeProblemTool = defineTool({
     const teacher = bank.find((q) => q.id === gate.active!.examQuestionId)?.teacherSolution
     const reveal = teacher ? `${gate.active.modelSolution}\n\n---\n\n**The teacher's solution**\n\n${teacher}` : gate.active.modelSolution
     gate.active = null
-    const ui: ConcludeProblemUi = { outcome: input.outcome, verdict: input.verdict, modelSolution: reveal }
+    const ui: ConcludeProblemUi = { outcome: input.outcome, verdict: input.rung === null ? input.verdict : withoutRungNames(input.verdict), modelSolution: reveal }
     return { model: CONCLUDE_ACK_TEXT, ui }
   },
 })

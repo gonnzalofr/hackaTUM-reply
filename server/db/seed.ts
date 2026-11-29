@@ -135,9 +135,9 @@ export const EXAM_QUESTIONS = [
     topics: ['average-rate-of-change'],
     points: 4,
     statement:
-      'Let f(x) = x^2. (a) Compute the average rate of change of f between x = 1 and x = 3. (b) What does this number mean geometrically on the graph of f?',
+      'Let $f(x) = x^2$. (a) Compute the average rate of change of $f$ between $x = 1$ and $x = 3$. (b) What does this number mean geometrically on the graph of $f$?',
     teacherSolution:
-      '(a) (f(3) - f(1)) / (3 - 1) = (9 - 1) / 2 = 4. (b) It is the slope of the secant line through the points (1, 1) and (3, 9).',
+      '(a) $\\frac{f(3) - f(1)}{3 - 1} = \\frac{9 - 1}{2} = 4$. (b) It is the slope of the secant line through the points $(1, 1)$ and $(3, 9)$.',
     hints: ['Write the formula for the average rate of change first.', 'Which line passes through two points of a graph?'],
   },
   {
@@ -145,10 +145,10 @@ export const EXAM_QUESTIONS = [
     topics: ['limits-intuition', 'secant-to-tangent'],
     points: 6,
     statement:
-      'For f(x) = x^2, the secant slope through (2, f(2)) and (2 + h, f(2 + h)) equals 4 + h. (a) What number does this slope approach as h goes to 0? (b) What does that number represent for the graph of f at x = 2?',
+      'For $f(x) = x^2$, the secant slope through $(2, f(2))$ and $(2 + h, f(2 + h))$ equals $4 + h$. (a) What number does this slope approach as $h$ goes to $0$? (b) What does that number represent for the graph of $f$ at $x = 2$?',
     teacherSolution:
-      '(a) 4 + h approaches 4 as h goes to 0. (b) It is the slope of the tangent line to the graph at x = 2, that is the derivative f\'(2) = 4.',
-    hints: ['What happens to 4 + h when h becomes very small?', 'Think of the secant line as the second point slides towards the first.'],
+      '(a) $4 + h$ approaches $4$ as $h$ goes to $0$. (b) It is the slope of the tangent line to the graph at $x = 2$, that is the derivative $f\'(2) = 4$.',
+    hints: ['What happens to $4 + h$ when $h$ becomes very small?', 'Think of the secant line as the second point slides towards the first.'],
   },
 ]
 
@@ -215,16 +215,16 @@ export const EXAM_QUESTIONS_2 = [
     id: 'exam2-q1',
     topics: ['power-rule', 'derivative-as-a-function'],
     points: 4,
-    statement: 'Let f(x) = x^3. (a) Find f\'(x). (b) Compute f\'(2) and say what it means for the graph of f at x = 2.',
-    teacherSolution: '(a) By the power rule f\'(x) = 3x^2. (b) f\'(2) = 3 * 4 = 12: the tangent line to the graph at x = 2 has slope 12.',
-    hints: ['Bring the exponent down in front and lower it by one.', 'What does f\'(a) measure on the graph?'],
+    statement: 'Let $f(x) = x^3$. (a) Find $f\'(x)$. (b) Compute $f\'(2)$ and say what it means for the graph of $f$ at $x = 2$.',
+    teacherSolution: '(a) By the power rule $f\'(x) = 3x^2$. (b) $f\'(2) = 3 \\cdot 4 = 12$: the tangent line to the graph at $x = 2$ has slope $12$.',
+    hints: ['Bring the exponent down in front and lower it by one.', 'What does $f\'(a)$ measure on the graph?'],
   },
   {
     id: 'exam2-q2',
     topics: ['sum-and-constant-rules', 'reading-the-graph-of-f-prime'],
     points: 6,
-    statement: 'Let f(x) = 3x^2 - 5x + 7. (a) Find f\'(x). (b) At which x is the graph of f momentarily flat?',
-    teacherSolution: '(a) f\'(x) = 6x - 5, term by term (the constant 7 disappears). (b) The graph is flat where f\'(x) = 0, that is 6x - 5 = 0, so x = 5/6.',
+    statement: 'Let $f(x) = 3x^2 - 5x + 7$. (a) Find $f\'(x)$. (b) At which $x$ is the graph of $f$ momentarily flat?',
+    teacherSolution: '(a) $f\'(x) = 6x - 5$, term by term (the constant $7$ disappears). (b) The graph is flat where $f\'(x) = 0$, that is $6x - 5 = 0$, so $x = \\frac{5}{6}$.',
     hints: ['Differentiate each term separately.', 'What is the slope of a flat part of the graph?'],
   },
 ]

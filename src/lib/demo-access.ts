@@ -36,8 +36,17 @@ export function describeEnterError(err: unknown): string {
 /**
  * The persona a route needs when none is chosen yet (a deep link such as /student/lecture/<id>?demo=<code>): the first
  * persona of the route's role, `home` when the list has none, null when the route needs nothing or the chosen persona already has the route's role (a stored teacher on /student is switched).
+ * `lastJudgedPath` is the path the guard last judged with a persona chosen; the same path is not judged again, only a new path or the first judgement.
  */
-export function personaForRoute(pathname: string, users: ReadonlyArray<{ id: string; role: string }>, current: { id: string; role: string } | null): { select: string } | { home: true } | null {
+export function personaForRoute(
+  pathname: string,
+  users: ReadonlyArray<{ id: string; role: string }>,
+  current: { id: string; role: string } | null,
+  lastJudgedPath: string | null = null,
+): { select: string } | { home: true } | null {
+  // The persona changed while the path did not: the top bar sets the persona (urgent render) and then navigates (a transition),
+  // so the guard sees the new persona on the old path. Judging that pair would switch back to the old page's role.
+  if (current !== null && lastJudgedPath === pathname) return null
   const role = /^\/student(\/|$)/.test(pathname) ? 'student' : /^\/teacher(\/|$)/.test(pathname) ? 'teacher' : null
   if (role === null || current?.role === role) return null
   const first = users.find((u) => u.role === role)

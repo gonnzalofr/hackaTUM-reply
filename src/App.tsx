@@ -2,7 +2,7 @@
  * App shell and routes: the entry page, the student app (sidebar frame: lecture list, lecture session), the teacher stub,
  * the debug pages, and the Visual Hub at /visuals (the old `#visuals` hash still works).
  */
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 import { Wordmark } from './components/brand/Logo'
 import { TopBar } from './components/TopBar'
@@ -27,8 +27,11 @@ function DemoGuard() {
   const { status, user, users, setUserId, reload } = useUser()
   const { pathname } = useLocation()
   // A deep link (/student/lecture/<id>?demo=<code>) arrives with no persona chosen: take the route's role, or go home.
-  const need = status === 'ready' ? personaForRoute(pathname, users, user) : null
+  const [judged, setJudged] = useState<string | null>(null)
+  const need = status === 'ready' ? personaForRoute(pathname, users, user, judged) : null
   const select = need && 'select' in need ? need.select : null
+  // Remember the path once it has been judged with a persona chosen and needs no switch (derived during render, not in an effect).
+  if (status === 'ready' && user !== null && need === null && judged !== pathname) setJudged(pathname)
   useEffect(() => {
     if (select !== null) setUserId(select)
   }, [select, setUserId])

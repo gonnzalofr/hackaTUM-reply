@@ -192,6 +192,8 @@ When the student is stuck, the agent reads their working, finds **the first ques
 | **R4** | Outline the move | "Raise e to both sides, then solve for x." |
 | **R5** | Show the step | "e^(ln(x+1)) = e², so x + 1 = e²." |
 
+The rung ids R0–R5 live only in the `rung` field of `conclude_problem`: the prompts forbid saying them, and code strips rung context ("one R0 nudge") from the verdict the student reads when `rung` is set.
+
 Rules:
 - A bare "I'm stuck" with no working starts at R0.
 - **Look before the point where they say they're stuck.** A student who keeps pushing algebra on the wrong rule actually went wrong when they picked that rule. Ask them to re-check that choice ("why does that rule apply here?"). Show them where the problem is, and let them work out the fix themselves.
