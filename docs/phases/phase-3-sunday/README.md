@@ -10,7 +10,7 @@ Goal: evidence (simulated and real), a demo video, a rehearsed pitch, and a subm
 |---|---|---|
 | Persona sweep: about 5 simulated students ([persona testing](../../agent-harness/persona-testing/README.md)) | Unassigned | report labelled "simulated" next to the real playtests |
 | 2 to 3 real playtests with observations and screenshots ([playtests](../../marketing/playtests/README.md)) | Unassigned | rows filled, separate from simulated runs |
-| One-minute demo video ([demo video](../../marketing/demo-video/README.md)) | Jaime | file stored and playable |
+| Demo video, 2 to 3 minutes ([demo video](../../marketing/demo-video/README.md), [script](../../marketing/demo-video/script.md)) | Jaime | file stored and playable |
 | 3-minute pitch rehearsed against the Reply rubric | Bart | timed run under 3:00 |
 | README demo steps and "functional vs simulated" filled | the collaborator | both TODOs removed |
 | **Deploy freeze** at 09:00 (proposed), last known-good image tagged | the collaborator | the tag exists and the URL serves it |
