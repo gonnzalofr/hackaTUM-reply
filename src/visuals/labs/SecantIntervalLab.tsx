@@ -1,13 +1,15 @@
 /** Interactive Lab: Average Rate of Change & Secant Line on [a, b] (Pre-Calc Lec 1 & Exam Q1). */
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { curvePath, customSecantSpec } from '../customFunction'
 import type { SecantIntervalLabParams } from '../labParams'
 import { AnimateButton, LabControls, LabGroup, LabSlider, LabToggle, LabToolbar, PresetButton } from './LabControls'
 import { useLabSweep } from './useLabSweep'
 
-type FnId = 'x2' | 'cubic' | 'sin' | 'sqrt'
+type BuiltinFnId = 'x2' | 'cubic' | 'sin' | 'sqrt'
+type FnId = BuiltinFnId | 'custom'
 
 const FUNCTIONS: Record<
-  FnId,
+  BuiltinFnId,
   { label: string; f: (x: number) => number; xRange: [number, number]; yRange: [number, number]; defaultA: number; defaultB: number }
 > = {
   x2: {
@@ -44,13 +46,19 @@ const FUNCTIONS: Record<
   },
 }
 
-const isFnId = (v: string | undefined): v is FnId => v === 'x2' || v === 'cubic' || v === 'sin' || v === 'sqrt'
+const isFnId = (v: string | undefined): v is BuiltinFnId => v === 'x2' || v === 'cubic' || v === 'sin' || v === 'sqrt'
 const clamp = (v: number, lo: number, hi: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo)
 
 export function SecantIntervalLab({ initialParams }: { initialParams?: SecantIntervalLabParams }) {
-  const initFn: FnId = isFnId(initialParams?.fnId) ? initialParams.fnId : 'x2'
+  // The student's own f(x): `fnId: "custom"` with `expr`, or just an `expr`. A rejected expression falls back to x².
+  const expr = initialParams?.expr
+  const initA = initialParams?.a
+  const initB = initialParams?.b
+  const custom = useMemo(() => (expr ? customSecantSpec(expr, initA, initB) : null), [expr, initA, initB])
+  const customSpec = custom && !('error' in custom) ? custom : null
+  const initFn: FnId = customSpec && (initialParams?.fnId === 'custom' || !initialParams?.fnId) ? 'custom' : isFnId(initialParams?.fnId) ? initialParams.fnId : 'x2'
   const [fnId, setFnId] = useState<FnId>(initFn)
-  const spec = FUNCTIONS[fnId]
+  const spec = fnId === 'custom' && customSpec ? customSpec : FUNCTIONS[fnId === 'custom' ? 'x2' : fnId]
   const [a, setA] = useState(() => clamp(initialParams?.a ?? spec.defaultA, spec.xRange[0] + 0.2, spec.xRange[1] - 0.2))
   const [b, setB] = useState(() => clamp(initialParams?.b ?? spec.defaultB, spec.xRange[0] + 0.2, spec.xRange[1] - 0.2))
   const [showChordGap, setShowChordGap] = useState(initialParams?.showChordGap ?? true)
@@ -80,11 +88,7 @@ export function SecantIntervalLab({ initialParams }: { initialParams?: SecantInt
   const sx = (x: number) => 46 + ((x - xMin) / (xMax - xMin)) * 556
   const sy = (y: number) => 246 - ((y - yMin) / (yMax - yMin)) * 214
 
-  const samples = 130
-  const curvePts = Array.from({ length: samples + 1 }, (_, i) => {
-    const xv = xMin + (i / samples) * (xMax - xMin)
-    return `${sx(xv).toFixed(1)},${sy(spec.f(xv)).toFixed(1)}`
-  }).join(' ')
+  const curveD = curvePath(spec.f, xMin, xMax, sx, sy, spec.yRange)
 
   const secLine =
     slope !== null
@@ -107,6 +111,8 @@ export function SecantIntervalLab({ initialParams }: { initialParams?: SecantInt
     const pts: string[] = []
     for (let i = 0; i <= 28; i++) {
       const xv = lo + (i / 28) * (hi - lo)
+      // A pole or gap inside [a, b] (e.g. 1/x across 0): no shaded gap, the curve breaks there.
+      if (!Number.isFinite(spec.f(xv))) return ''
       pts.push(`${sx(xv).toFixed(1)},${sy(spec.f(xv)).toFixed(1)}`)
     }
     pts.push(`${sx(hi).toFixed(1)},${sy(spec.f(hi)).toFixed(1)}`)
@@ -114,14 +120,19 @@ export function SecantIntervalLab({ initialParams }: { initialParams?: SecantInt
     return pts.join(' ')
   })()
 
-  const yStep = yMax - yMin > 7 ? 2 : 1
+  const niceStep = (span: number) => (span > 40 ? 10 : span > 16 ? 5 : span > 7 ? 2 : span > 3 ? 1 : 0.5)
+  const yStep = niceStep(yMax - yMin)
   const yTicks: number[] = []
-  for (let gy = Math.ceil(yMin / yStep) * yStep; gy <= yMax; gy += yStep) yTicks.push(gy)
+  for (let gy = Math.ceil(yMin / yStep) * yStep; gy <= yMax; gy += yStep) yTicks.push(Number(gy.toFixed(2)))
+  const xStep = niceStep(xMax - xMin)
+  const xTicks: number[] = []
+  for (let gx = Math.ceil((xMin + 0.01) / xStep) * xStep; gx < xMax; gx += xStep) xTicks.push(Number(gx.toFixed(2)))
 
   function switchFn(next: FnId) {
+    const nextSpec = next === 'custom' && customSpec ? customSpec : FUNCTIONS[next === 'custom' ? 'x2' : next]
     setFnId(next)
-    setA(FUNCTIONS[next].defaultA)
-    setB(FUNCTIONS[next].defaultB)
+    setA(nextSpec.defaultA)
+    setB(nextSpec.defaultB)
   }
 
   return (
@@ -135,7 +146,7 @@ export function SecantIntervalLab({ initialParams }: { initialParams?: SecantInt
           </defs>
 
           {/* Grid */}
-          {[-2, -1, 0, 1, 2, 3].map((gx) => (
+          {xTicks.map((gx) => (
             <g key={`gx-${gx}`}>
               <line x1={sx(gx)} y1={22} x2={sx(gx)} y2={250} stroke={gx === 0 ? '#62666D' : '#1C1D21'} strokeWidth={gx === 0 ? 1.4 : 1} />
               {gx !== 0 && (
@@ -158,7 +169,7 @@ export function SecantIntervalLab({ initialParams }: { initialParams?: SecantInt
 
           <g clipPath="url(#secant-plot-clip)">
             {showChordGap && chordPolygon && <polygon points={chordPolygon} fill="#F9DC5C" opacity="0.11" />}
-            <polyline fill="none" stroke="#58C4DD" strokeWidth="3" points={curvePts} />
+            <path fill="none" stroke="#58C4DD" strokeWidth="3" d={curveD} />
             {secLine && <line x1={secLine.x1} y1={secLine.y1} x2={secLine.x2} y2={secLine.y2} stroke="#F9DC5C" strokeWidth="2.5" />}
 
             {/* Rise & run triangle */}
@@ -221,7 +232,18 @@ export function SecantIntervalLab({ initialParams }: { initialParams?: SecantInt
       <LabControls>
         <LabToolbar>
           <LabGroup label="Function presets">
-            {(Object.keys(FUNCTIONS) as FnId[]).map((id) => (
+            {customSpec && (
+              <PresetButton
+                selected={fnId === 'custom'}
+                onClick={() => {
+                  sweep.stop()
+                  switchFn('custom')
+                }}
+              >
+                {customSpec.label}
+              </PresetButton>
+            )}
+            {(Object.keys(FUNCTIONS) as BuiltinFnId[]).map((id) => (
               <PresetButton
                 key={id}
                 selected={fnId === id}

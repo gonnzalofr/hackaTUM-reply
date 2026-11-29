@@ -1,25 +1,11 @@
 /** Interactive Lab: Limits — Removable Holes, Two-Sided Approach & Jump Discontinuities (Pre-Calc Lec 1). */
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { curvePath, customLimitPreset, type LimitPreset } from '../customFunction'
 import type { LimitsLabParams } from '../labParams'
 import { AnimateButton, LabControls, LabGroup, LabSlider, LabToggle, LabToolbar, PresetButton } from './LabControls'
 import { useLabSweep } from './useLabSweep'
 
 type PresetId = 'hole' | 'secant-quotient' | 'sinc' | 'jump'
-
-interface LimitPreset {
-  label: string
-  formula: string
-  c: number
-  xRange: [number, number]
-  yRange: [number, number]
-  evalLeft: (x: number) => number
-  evalRight: (x: number) => number
-  leftLimit: number
-  rightLimit: number
-  atCNote: string
-  hasLimit: boolean
-  defaultOverride: number
-}
 
 const PRESETS: Record<PresetId, LimitPreset> = {
   hole: {
@@ -87,7 +73,18 @@ const clamp = (v: number, lo: number, hi: number) => (Number.isFinite(v) ? Math.
 const DELTA_PRESETS = [0.6, 0.2, 0.05, 0.01, 0.001] as const
 
 export function LimitsLab({ initialParams }: { initialParams?: LimitsLabParams }) {
-  const [preset, setPreset] = useState<PresetId>(isPreset(initialParams?.preset) ? initialParams.preset : 'hole')
+  // The student's own g(x) at x → c: `preset: "custom"` with `expr` and `c`, or just an `expr`. A rejected expression falls back to the hole.
+  const expr = initialParams?.expr
+  const initC = initialParams?.c
+  const custom = useMemo(() => (expr ? customLimitPreset(expr, initC) : null), [expr, initC])
+  const customSpec = custom && !('error' in custom) ? custom : null
+  const [preset, setPreset] = useState<PresetId | 'custom'>(
+    customSpec && (initialParams?.preset === 'custom' || !initialParams?.preset)
+      ? 'custom'
+      : isPreset(initialParams?.preset)
+        ? initialParams.preset
+        : 'hole',
+  )
   const [delta, setDelta] = useState(() => clamp(initialParams?.delta ?? 0.5, 0.001, 1.2))
   const [showBothSides, setShowBothSides] = useState(initialParams?.showBothSides ?? true)
   const [redefineAtC, setRedefineAtC] = useState(initialParams?.overrideValue !== undefined && initialParams.overrideValue !== null)
@@ -103,7 +100,7 @@ export function LimitsLab({ initialParams }: { initialParams?: LimitsLabParams }
     sweep.start(2800, (t) => setDelta(startDelta * (endDelta / startDelta) ** t))
   }
 
-  const spec = PRESETS[preset]
+  const spec: LimitPreset = preset === 'custom' && customSpec ? customSpec : PRESETS[preset === 'custom' ? 'hole' : preset]
   const overrideY =
     typeof initialParams?.overrideValue === 'number' && Number.isFinite(initialParams.overrideValue)
       ? initialParams.overrideValue
@@ -119,19 +116,17 @@ export function LimitsLab({ initialParams }: { initialParams?: LimitsLabParams }
   const sx = (x: number) => 46 + ((x - xMin) / (xMax - xMin)) * 556
   const sy = (y: number) => 246 - ((y - yMin) / (yMax - yMin)) * 214
 
-  const buildBranch = (from: number, to: number, fn: (x: number) => number) =>
-    Array.from({ length: 64 }, (_, i) => {
-      const xv = from + (i / 63) * (to - from)
-      return `${sx(xv).toFixed(1)},${sy(fn(xv)).toFixed(1)}`
-    }).join(' ')
+  const gapAtC = (xMax - xMin) * 0.008
+  const buildBranch = (from: number, to: number, fn: (x: number) => number) => curvePath(fn, from, to, sx, sy, spec.yRange, 96)
 
-  const leftCurve = buildBranch(xMin, spec.c - 0.03, spec.evalLeft)
-  const rightCurve = buildBranch(spec.c + 0.03, xMax, spec.evalRight)
+  const leftCurve = buildBranch(xMin, spec.c - gapAtC, spec.evalLeft)
+  const rightCurve = buildBranch(spec.c + gapAtC, xMax, spec.evalRight)
 
-  const xStep = xMax - xMin > 5 ? 1 : 1
+  const xStep = xMax - xMin > 12 ? 2 : 1
   const xTicks: number[] = []
   for (let gx = Math.ceil(xMin / xStep) * xStep; gx <= xMax; gx += xStep) xTicks.push(gx)
-  const yStep = yMax - yMin > 3.5 ? 1 : 0.5
+  const ySpan = yMax - yMin
+  const yStep = ySpan > 40 ? 10 : ySpan > 16 ? 5 : ySpan > 7 ? 2 : ySpan > 3.5 ? 1 : 0.5
   const yTicks: number[] = []
   for (let gy = Math.ceil(yMin / yStep) * yStep; gy <= yMax + 1e-6; gy += yStep) yTicks.push(Number(gy.toFixed(2)))
 
@@ -180,8 +175,8 @@ export function LimitsLab({ initialParams }: { initialParams?: LimitsLabParams }
             )}
 
             {/* Curves */}
-            <polyline fill="none" stroke={spec.hasLimit ? '#58C4DD' : '#5CD0B3'} strokeWidth="3" points={leftCurve} />
-            <polyline fill="none" stroke={spec.hasLimit ? '#58C4DD' : '#FC6255'} strokeWidth="3" points={rightCurve} />
+            <path fill="none" stroke={spec.hasLimit ? '#58C4DD' : '#5CD0B3'} strokeWidth="3" d={leftCurve} />
+            <path fill="none" stroke={spec.hasLimit ? '#58C4DD' : '#FC6255'} strokeWidth="3" d={rightCurve} />
 
             {/* Target horizontal guide L */}
             {spec.hasLimit && (
@@ -189,7 +184,7 @@ export function LimitsLab({ initialParams }: { initialParams?: LimitsLabParams }
             )}
 
             {/* Jump gap marker */}
-            {!spec.hasLimit && (
+            {!spec.hasLimit && !spec.dneNote && (
               <line
                 x1={sx(spec.c)}
                 y1={sy(spec.leftLimit) - 6}
@@ -202,8 +197,8 @@ export function LimitsLab({ initialParams }: { initialParams?: LimitsLabParams }
             )}
 
             {/* Removable hole or jump endpoints */}
-            <circle cx={sx(spec.c)} cy={sy(spec.leftLimit)} r="6" fill="#08090A" stroke={spec.hasLimit ? '#F9DC5C' : '#5CD0B3'} strokeWidth="2.6" />
-            {!spec.hasLimit && <circle cx={sx(spec.c)} cy={sy(spec.rightLimit)} r="5.5" fill="#FC6255" />}
+            {!spec.dneNote && <circle cx={sx(spec.c)} cy={sy(spec.leftLimit)} r="6" fill="#08090A" stroke={spec.hasLimit ? '#F9DC5C' : '#5CD0B3'} strokeWidth="2.6" />}
+            {!spec.hasLimit && !spec.dneNote && <circle cx={sx(spec.c)} cy={sy(spec.rightLimit)} r="5.5" fill="#FC6255" />}
 
             {/* Optional redefined isolated dot at c */}
             {spec.hasLimit && redefineAtC && (
@@ -255,7 +250,7 @@ export function LimitsLab({ initialParams }: { initialParams?: LimitsLabParams }
                 L = {spec.leftLimit} ({redefineAtC ? `g(${spec.c})=${overrideY.toFixed(1)} ignored!` : spec.atCNote})
               </span>
             ) : (
-              <span className="font-semibold text-[#FC6255]">DNE ({spec.leftLimit} ≠ {spec.rightLimit})</span>
+              <span className="font-semibold text-[#FC6255]">DNE ({spec.dneNote ?? `${spec.leftLimit} ≠ ${spec.rightLimit}`})</span>
             )}
           </div>
         </div>
@@ -264,6 +259,18 @@ export function LimitsLab({ initialParams }: { initialParams?: LimitsLabParams }
       <LabControls>
         <LabToolbar>
           <LabGroup label="Function presets">
+            {customSpec && (
+              <PresetButton
+                selected={preset === 'custom'}
+                onClick={() => {
+                  sweep.stop()
+                  setPreset('custom')
+                  setRedefineAtC(false)
+                }}
+              >
+                {customSpec.label}
+              </PresetButton>
+            )}
             {(Object.keys(PRESETS) as PresetId[]).map((id) => (
               <PresetButton
                 key={id}
