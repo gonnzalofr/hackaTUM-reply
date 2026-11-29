@@ -10,7 +10,7 @@ export interface RoadmapNode {
   title: string
   state: ConceptState
   key?: boolean
-  /** Added for this student by the tutor: captioned "Added for you" and drawn before the concept it supports; `reason` shows on hover and focus. */
+  /** Added for this student by the tutor: a solid box with a soft blue glow, on a branch out of the concept it supports; `reason` shows on hover and focus. */
   added?: boolean
   reason?: string
 }
@@ -27,10 +27,11 @@ const FONT_SIZE = 15
 const FONT_WEIGHT = 400
 const FONT_FAMILY = 'var(--pele-font)'
 /**
- * A wide graph (a concept with a branch beside it) is scaled down to the column, never below this: at 15 px labels that
- * is 11 px. A graph that would need less is laid out again with tighter labels (`fitLayout`), so it never gets cut.
+ * The whole graph (spine and side branches) is scaled down to fit its box, width and height. Before it would need less
+ * than this (at 15 px labels, about 10.8 px), it is laid out again with tighter labels (`fitLayout`); past that it still
+ * scales, so it never gets cut.
  */
-const MIN_SCALE = 0.75
+const MIN_SCALE = 0.72
 
 const REACHED: ReadonlySet<ConceptState> = new Set(['introduced', 'struggling', 'consolidated'])
 
@@ -167,6 +168,7 @@ export function RoadmapGraph({
   direction = 'TB',
   selectedId,
   onSelect,
+  maxHeight,
   className,
 }: {
   nodes: RoadmapNode[]
@@ -178,6 +180,8 @@ export function RoadmapGraph({
   selectedId?: string
   /** Makes the concepts clickable. */
   onSelect?: (id: string) => void
+  /** The most height, in px, the drawing may take; the graph is scaled to fit it, as it is to the width. */
+  maxHeight?: number
   className?: string
 }) {
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -223,9 +227,9 @@ export function RoadmapGraph({
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- `shape` is the structural fingerprint of nodes and edges
   const flow = useMemo(() => readingEdges(nodes, edges), [shape])
   const fitted = useMemo(
-    () => fitLayout(nodes, flow, direction, measure, avail > 0 ? avail / MIN_SCALE - PAD * 2 : Infinity),
+    () => fitLayout(nodes, flow, direction, measure, avail > 0 ? avail / MIN_SCALE - PAD * 2 : Infinity, maxHeight && maxHeight > 0 ? maxHeight / MIN_SCALE - PAD * 2 : Infinity),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `shape` is the structural fingerprint of nodes and edges
-    [shape, flow, measure, avail],
+    [shape, flow, measure, avail, maxHeight],
   )
   // A width change that lays the graph out the same (a scrollbar appearing as it grows) keeps the same object, so a reveal in progress is not restarted.
   const fittedKey = JSON.stringify(fitted)
@@ -247,7 +251,6 @@ export function RoadmapGraph({
   // drawn in reading order, so Tab walks the picture top to bottom (an added concept sits above the one it supports)
   const rank = new Map(readingOrder(layout).map((id, i) => [id, i]))
   const drawn = [...frame.nodes].sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0))
-  const dashed = new Set([...flow.filter((e) => e.remedial), ...edges.filter((e) => e.kind === 'remedial')].map((e) => `${e.from}\u0000${e.to}`))
   const width = frame.width + PAD * 2
   const height = frame.height + PAD * 2
 
@@ -257,8 +260,8 @@ export function RoadmapGraph({
         viewBox={`${-PAD} ${-PAD} ${width} ${height}`}
         width={width}
         height={height}
-        // Scales down to the container, never up past 1:1; the layout already fits it down to MIN_SCALE.
-        style={{ display: 'block', margin: '0 auto', width: '100%', maxWidth: width, height: 'auto', opacity: fontReady ? 1 : 0, transition: 'opacity 160ms ease-out' }}
+        // Scales down to the box (width by 100%, height by maxHeight; the viewBox keeps the whole drawing in view), never up past 1:1.
+        style={{ display: 'block', margin: '0 auto', width: '100%', maxWidth: width, height: 'auto', maxHeight: maxHeight && maxHeight > 0 ? Math.min(height, maxHeight) : undefined, opacity: fontReady ? 1 : 0, transition: 'opacity 160ms ease-out' }}
         // a group, not an image: the concepts inside are buttons, and an image hides its children from assistive technology
         role={onSelect ? 'group' : 'img'}
         aria-label="Concept roadmap"
@@ -267,6 +270,10 @@ export function RoadmapGraph({
           {/* userSpaceOnUse-free region in box units: wide enough that the blur (about 10 px) is never cut */}
           <filter id="roadmap-glow" x="-20%" y="-80%" width="140%" height="260%">
             <feGaussianBlur stdDeviation="4.5" />
+          </filter>
+          {/* the blue glow of a concept added for the student: a little softer and wider, never as strong as the white one */}
+          <filter id="roadmap-glow-added" x="-25%" y="-90%" width="150%" height="280%">
+            <feGaussianBlur stdDeviation="5" />
           </filter>
         </defs>
         <g fill="none">
@@ -286,7 +293,7 @@ export function RoadmapGraph({
                   strokeWidth={0.8}
                   strokeLinecap="round"
                   pathLength={drawing ? 1 : undefined}
-                  strokeDasharray={drawing ? `${e.draw} 1` : dashed.has(`${e.from}\u0000${e.to}`) ? '3 3' : undefined}
+                  strokeDasharray={drawing ? `${e.draw} 1` : undefined}
                 />
                 {e.draw >= 0.98 && <path d={head} fill={colour} stroke="none" />}
               </g>
@@ -335,6 +342,8 @@ export function RoadmapGraph({
               <g transform={p.scale === 1 ? undefined : `translate(${p.width / 2} ${p.height / 2}) scale(${p.scale}) translate(${-p.width / 2} ${-p.height / 2})`}>
                 {n.added && n.reason && <title>{`Added for you: ${n.reason}`}</title>}
                 {p.highlight > 0 && <rect x={-3} y={-3} width={p.width + 6} height={p.height + 6} fill="none" stroke="var(--blue)" strokeWidth={6} opacity={p.highlight * 0.4} style={{ filter: 'blur(5px)' }} />}
+                {/* added for the student: a soft blue glow behind the box, fainter when the white "you are here" glow sits on top of it */}
+                {n.added && <rect data-glow-added x={0} y={0} width={p.width} height={p.height} fill="var(--blue)" className={current ? 'opacity-[0.3]' : 'opacity-[0.5] dark:opacity-[0.65]'} filter="url(#roadmap-glow-added)" aria-hidden />}
                 {/* "you are here": a soft white glow hugging the box (it sits in the node's group, so it follows the animated position); the line above the map names the concept */}
                 {current && <rect data-glow x={0} y={0} width={p.width} height={p.height} fill="var(--foreground)" className="opacity-[0.16] dark:opacity-[0.25]" filter="url(#roadmap-glow)" aria-hidden />}
                 <rect

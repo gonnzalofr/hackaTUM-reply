@@ -2,7 +2,7 @@
  * The roadmap as the student sees it: the concept map, and what a click on a concept offers. Used by the persistent
  * column beside the conversation and by the popover that stands in for it on a narrow screen.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Eye, Info, MessageCircleQuestion, Minus, Plus } from 'lucide-react'
 import type { ModeId } from '@shared/core'
 import type { EffectiveRoadmap } from '@shared/roadmap'
@@ -25,6 +25,7 @@ export function RoadmapMap({
   currentId,
   className,
   explain = true,
+  maxHeight,
 }: {
   roadmap: EffectiveRoadmap
   selectedId?: string | null
@@ -34,11 +35,13 @@ export function RoadmapMap({
   className?: string
   /** One line under the map saying what "Key idea" means; the roadmap column says it in its own header and turns this off. */
   explain?: boolean
+  /** The most height the map may take, in px; it is scaled to fit. */
+  maxHeight?: number
 }) {
   const g = toGraph(roadmap)
   return (
     <>
-      <RoadmapGraph nodes={g.nodes} edges={g.edges} currentId={(currentId === undefined ? roadmap.currentNodeId : currentId) ?? undefined} selectedId={selectedId ?? undefined} onSelect={onSelect} className={className} />
+      <RoadmapGraph nodes={g.nodes} edges={g.edges} currentId={(currentId === undefined ? roadmap.currentNodeId : currentId) ?? undefined} selectedId={selectedId ?? undefined} onSelect={onSelect} maxHeight={maxHeight} className={className} />
       {explain && g.nodes.some((n) => n.key) && <p className="mt-3 text-center text-xs text-muted-foreground">{KEY_IDEA_HELP}</p>}
     </>
   )
@@ -96,8 +99,11 @@ export function RoadmapPanelBody({
   const { done, total } = readyCount(roadmap)
   const notice = useRoadmapNotice(roadmap)
   const hasKey = roadmap.nodes.some((n) => n.isKey)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const boxRef = useRef<HTMLDivElement>(null)
+  const room = useMapRoom(rootRef, boxRef)
   return (
-    <div className={cn('flex min-h-0 flex-col gap-3', className)}>
+    <div ref={rootRef} className={cn('flex min-h-0 flex-col gap-3', className)}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm font-medium text-foreground">Roadmap</p>
@@ -143,14 +149,54 @@ export function RoadmapPanelBody({
           )}
         </div>
       )}
-      <div className="min-h-0 overflow-auto">
+      <div ref={boxRef} className="min-h-0 overflow-auto">
         <div style={{ width: `${zoom * 100}%`, minWidth: '100%' }}>
-          <RoadmapMap roadmap={roadmap} selectedId={selectedId} onSelect={onSelect} explain={false} />
+          <RoadmapMap roadmap={roadmap} selectedId={selectedId} onSelect={onSelect} explain={false} maxHeight={zoom === 1 ? room : undefined} />
         </div>
       </div>
       {selectedId && <RoadmapDetail roadmap={roadmap} nodeId={selectedId} onStudy={onStudy} disabled={disabled} />}
     </div>
   )
+}
+
+/**
+ * The height left for the map: what the card (or popover) may be at most, minus everything else in the panel (header,
+ * notice, the selected concept's detail). Measured again when any of them, or the window, changes size, so the whole map
+ * always fits the card without scrolling.
+ */
+function useMapRoom(rootRef: React.RefObject<HTMLDivElement | null>, boxRef: React.RefObject<HTMLDivElement | null>): number | undefined {
+  const [room, setRoom] = useState<number>()
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    const box = boxRef.current
+    if (!root || !box || typeof ResizeObserver === 'undefined') return
+    const aside = root.closest('aside')
+    const outer = aside?.parentElement ?? null
+    const px = (v: string) => parseFloat(v) || 0
+    const measure = () => {
+      let limit: number | undefined
+      if (aside && outer) {
+        const cs = getComputedStyle(aside)
+        limit = outer.clientHeight - px(cs.marginTop) - px(cs.marginBottom) - px(cs.paddingTop) - px(cs.paddingBottom)
+      } else {
+        const max = parseFloat(getComputedStyle(root).maxHeight)
+        limit = Number.isFinite(max) ? max : undefined
+      }
+      if (limit === undefined) return setRoom(undefined)
+      const other = root.offsetHeight - box.offsetHeight
+      setRoom(Math.max(120, Math.floor(limit - other - 2)))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(root)
+    if (outer) ro.observe(outer)
+    window.addEventListener('resize', measure)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [rootRef, boxRef])
+  return room
 }
 
 const NOTICE_MS = 9000

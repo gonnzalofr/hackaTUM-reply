@@ -22,11 +22,9 @@ export function stateWord(state: string): string {
   return WORDS[state] ?? 'Not started'
 }
 
-/** The small line under a concept's label that says why it stands out. A concept is never both. */
+/** The small line under a concept's label. Only a teacher's key idea has one: a concept added for the student is marked by its blue glow instead. */
 export function captionOf(n: { key?: boolean; added?: boolean }): string | null {
-  if (n.added) return 'Added for you'
-  if (n.key) return 'Key idea'
-  return null
+  return n.key && !n.added ? 'Key idea' : null
 }
 
 /** Concepts in `next` that `prev` did not have, in `next` order. No previous roadmap (first load) reveals nothing. */
