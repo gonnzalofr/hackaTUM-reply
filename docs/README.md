@@ -18,7 +18,6 @@ Where to find what. Current truth lives in `product/`, `decisions.md`, the phase
 | [`discuss/`](discuss/) | permanent record of the discussion sessions and the research behind the decisions |
 | [`decisions.md`](decisions.md) | decision log, append-only |
 | [`roles.md`](roles.md) | who owns which item and folder; how to tag an owner |
-| [`COLLABORATION.md`](COLLABORATION.md) | the two repos, PR flow and review bot |
 | [`foundation/`](foundation/) | `architecture` (stack, API, tables, code layout), `hosting-aws` (EC2 runbook) |
 | [`agent-harness/`](agent-harness/) | one folder per item of the tutor: `core-loop`, `roadmap`, `knowledge-base`, `visual`, `socratic`, `practice`, `teacher-platform`, `student-app`, `persona-testing` |
 | [`design/`](design/) | `design-system`, `mascot` |

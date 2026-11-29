@@ -5,6 +5,12 @@ Append-only, newest first. One line of what, one line of why. A new decision goe
 ## 2026-11-29 (branding)
 - **The branding in `branding/` is settled, and the logo files get the demo-critical fix now: the wordmark and slogan outlined to paths by hand (path constants in `branding/generate.mjs`, no font library dependency), clear space in every logo viewBox (symbol files padded by 8 units), and the animated text mask resting past the wordmark.** Deferred until after submission: `-bg` slide variants, stacked / mono / indigo lockups, favicon.ico and PNG / PWA / social exports, `branding/preview.html`, a usage guide, and dropping the glow on `-light` and small marks (no brand doc calls light variants flat). Why: standalone uses (slides, pitch title, demo video) showed a system font and clipped strokes; the app's view is unchanged. Settles the "to confirm" of 19:20 and 20:15.
 
+## 2026-11-29 18:20
+- **The collab copy is retired: all work happens on branches in this repo, as PRs into `main`; the sync, import and issue-mirror workflows and scripts are removed.** Why: the owner's call; everyone now works directly in this repo.
+
+## 2026-11-29 09:00
+- **An unknown-idea summary in `lecturerSignals` is listed only when at least `MIN_GROUP = 3` students share it** (was 2); the per-concept count keeps its own `MIN_GROUP` bar. Why: the owner's call (issue #51): idea summaries follow the same minimum group size as every other class-level figure.
+
 ## 2026-11-29 07:00
 - **Professor statistics are class-level only:** `/api/lectures/:id/readiness` and `/api/lectures/:id/socratic-report` (including `lecturerSignals`) show no student name, ID, per-student row or student quote, and any group, bucket or complement under `MIN_GROUP = 3` students is withheld (`null` / `hidden`) (#55, #74, #76). Why: the teacher sees the class, never an individual student.
 
