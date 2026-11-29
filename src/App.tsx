@@ -17,6 +17,7 @@ import { EntryPage } from './pages/EntryPage'
 import { GatePage } from './pages/GatePage'
 import { LecturePage } from './pages/LecturePage'
 import { StudentHome } from './pages/StudentHome'
+import { KnowledgePage } from './features/knowledge/KnowledgePage'
 import { ProfessorLessonsPage } from './pages/ProfessorLessonsPage'
 import { ProfessorNewLessonPage } from './pages/ProfessorNewLessonPage'
 import { ProfessorReportPage } from './pages/ProfessorReportPage'
@@ -112,6 +113,7 @@ export function AppRoutes() {
       <Route element={<DemoGuard />}>
         <Route element={<StudentShell />}>
           <Route path="/student" element={<StudentHome />} />
+          <Route path="/student/knowledge" element={<KnowledgePage />} />
           <Route path="/student/lecture/:id" element={<LecturePage />} />
           <Route path="/student/course/:id" element={<CoursePage />} />
         </Route>

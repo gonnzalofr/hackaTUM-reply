@@ -146,20 +146,41 @@ export const enterDemo = (code: string) => apiFetch<{ ok?: boolean; gate?: boole
 export const resetDemo = () => apiFetch<{ ok: boolean }>('/demo/reset', { method: 'POST' })
 
 /** Courses with their lectures attached (see ApiCourse). */
-export async function listCoursesWithLectures(): Promise<ApiCourse[]> {
-  const raw = await apiFetch<ApiCourse[] | { courses: ApiCourse[] }>('/courses')
+export async function listCoursesWithLectures(signal?: AbortSignal): Promise<ApiCourse[]> {
+  const raw = await apiFetch<ApiCourse[] | { courses: ApiCourse[] }>('/courses', { signal })
   const courses = Array.isArray(raw) ? raw : raw.courses
   return Promise.all(
     courses.map(async (c) => {
       if (Array.isArray(c.lectures)) return c
       try {
-        const lectures = await apiFetch<ApiLecture[] | { lectures: ApiLecture[] }>(`/courses/${encodeURIComponent(c.id)}/lectures`)
+        const lectures = await apiFetch<ApiLecture[] | { lectures: ApiLecture[] }>(`/courses/${encodeURIComponent(c.id)}/lectures`, { signal })
         return { ...c, lectures: Array.isArray(lectures) ? lectures : lectures.lectures }
       } catch {
         return { ...c, lectures: [] }
       }
     }),
   )
+}
+
+/** One of the student's concept notes (server/db/ports.ts ConceptNote without the student id). `meta` carries `state`, `definition` and `sourceLectureId`. */
+export interface ApiConceptNote {
+  id: string
+  courseId: string
+  slug: string
+  title: string
+  aliases: string[]
+  parentSlug: string | null
+  requires: string[]
+  markdown: string
+  status: string
+  meta: Record<string, unknown>
+  updatedAt: string
+}
+
+/** GET /api/courses/:id/notes answers `{ notes }`: the caller's own notes of one course (the server reads the persona). */
+export async function listCourseNotes(courseId: string, signal?: AbortSignal): Promise<ApiConceptNote[]> {
+  const res = await apiFetch<{ notes: ApiConceptNote[] }>(`/courses/${encodeURIComponent(courseId)}/notes`, { signal })
+  return res.notes
 }
 
 /** GET /api/lectures/:id/roadmap answers `{ status, roadmap }`: base + the caller's overlay + node states. */
