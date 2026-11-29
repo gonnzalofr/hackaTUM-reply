@@ -42,7 +42,7 @@ export function GatePage() {
           className="w-full rounded-md border border-border bg-card px-3 py-2 text-foreground"
         />
         {(error ?? gate?.message) && (
-          <p role="alert" className="rounded-md border border-border bg-surface-2 p-3 text-sm text-red">
+          <p role="alert" className="rounded-md border border-border bg-surface-2 p-3 text-sm text-destructive-foreground">
             {error ?? gate?.message}
             {/* window.location, not the router's: the router still holds the URL with ?demo=, which was stripped from the address bar */}
             {error === null && gate?.newTab && (

@@ -54,7 +54,7 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
   }, [onRoadmap, onNodeStates])
 
   // a concept picked on the roadmap is used up when a message with a photo starts its turn (the photo is read first)
-  const s = useSession({ sessionId, focusNodeId: focused, onNodeStates, onRoadmap, onPhotoSent: () => setFocused(null) })
+  const s = useSession({ sessionId, initial: data, focusNodeId: focused, onNodeStates, onRoadmap, onPhotoSent: () => setFocused(null) })
   // a mode switch from the bar or the sidebar uses up a picked concept
   const switchTo = (m: ModeId) => {
     s.switchMode(m)

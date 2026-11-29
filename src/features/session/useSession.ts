@@ -31,6 +31,7 @@ import {
   dismissPendingQuestions,
   dropLastUser,
   dropTrailingAssistant,
+  failureNotice,
   fromPublicMessages,
   inputPersisted,
   markAnswered,
@@ -47,6 +48,8 @@ export interface TurnError {
 
 export interface UseSessionArgs {
   sessionId: string
+  /** The payload POST /api/sessions already returned: the session starts loaded from it and the first GET is skipped. */
+  initial?: SessionPayload
   focusNodeId?: string | null
   onNodeStates?: (currentNodeId: string | null, nodeStates: Record<string, NodeState>) => void
   onRoadmap?: (roadmap: EffectiveRoadmap) => void
@@ -62,17 +65,18 @@ const photosOf = (sessionId: string): PhotoStore => {
   return m
 }
 
-export function useSession({ sessionId, focusNodeId, onNodeStates, onRoadmap, onPhotoSent }: UseSessionArgs) {
-  const [items, setItems] = useState<Item[]>([])
-  const [loaded, setLoaded] = useState(false)
-  const [mode, setMode] = useState<ModeId | null>(null)
-  const [currentNodeId, setCurrentNodeId] = useState<string | null>(null)
+export function useSession({ sessionId, initial, focusNodeId, onNodeStates, onRoadmap, onPhotoSent }: UseSessionArgs) {
+  // Seeded from `initial` (the roadmap of it reaches SessionView through its own `data`); otherwise filled by the first GET.
+  const [items, setItems] = useState<Item[]>(() => (initial ? attachPhotos(fromPublicMessages(initial.messages), photosOf(sessionId)) : []))
+  const [loaded, setLoaded] = useState(initial !== undefined)
+  const [mode, setMode] = useState<ModeId | null>(initial?.session.mode ?? null)
+  const [currentNodeId, setCurrentNodeId] = useState<string | null>(initial?.session.currentNodeId ?? null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<TurnError | null>(null)
   const [suggestion, setSuggestion] = useState<SuggestedAction | null>(null)
   /** The last turn used up its model calls: offer one more turn (decision A3). */
-  const [canContinue, setCanContinue] = useState(false)
+  const [canContinue, setCanContinue] = useState(initial !== undefined && canContinueOf(initial))
   const [draft, setDraft] = useState('')
   /** How long the latest turn took, shown as "Worked for N sec" under the reply it produced. */
   const [worked, setWorked] = useState<{ itemId: string | null; sec: number } | null>(null)
@@ -109,7 +113,10 @@ export function useSession({ sessionId, focusNodeId, onNodeStates, onRoadmap, on
     [sessionId, applySession],
   )
 
+  // A ref, not a flag the effect flips: StrictMode runs the effect twice and the second run must skip too.
+  const seededFor = useRef(initial ? sessionId : null)
   useEffect(() => {
+    if (seededFor.current === sessionId) return () => abortRef.current?.abort()
     const ctl = new AbortController()
     getSession(sessionId, ctl.signal).then(
       (s) => {
@@ -167,7 +174,7 @@ export function useSession({ sessionId, focusNodeId, onNodeStates, onRoadmap, on
         setDraft((d) => d || typed)
       }
       if (persisted) photoSentRef.current = null
-      setError({ message: persisted ? message : `${message} Your message was not sent: send it again.`, retryable: persisted, started })
+      setError({ message: failureNotice(input, message, persisted), retryable: persisted, started })
     },
     [sessionId, applySession, setPhoto],
   )

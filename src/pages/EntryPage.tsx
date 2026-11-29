@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useUser } from '../lib/user-state'
 
 /** Demo entry: no credentials, one button per role (picks that role's first persona). */
@@ -27,16 +27,16 @@ export function EntryPage() {
         </button>
       </div>
       {status === 'error' && (
-        <p role="alert" className="mt-6 text-sm text-red">
+        <p role="alert" className="mt-6 text-sm text-destructive-foreground">
           The server did not answer.{' '}
           <button type="button" onClick={reload} className="underline">
             Try again
           </button>
         </p>
       )}
-      <a href="/visuals" className="mt-8 inline-block text-sm text-muted-foreground underline">
+      <Link to="/visuals" className="mt-8 inline-block text-sm text-muted-foreground underline">
         Browse the visual library
-      </a>
+      </Link>
     </main>
   )
 }

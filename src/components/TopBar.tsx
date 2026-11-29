@@ -36,7 +36,7 @@ export function TopBar() {
                 </button>
               )}
               {resetError && (
-                <span role="alert" className="text-red">
+                <span role="alert" className="text-destructive-foreground">
                   {resetError}
                 </span>
               )}
