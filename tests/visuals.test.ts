@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { resolveNodeScenes, visualContext } from '../server/agent/modes/visual'
 import { resolveSceneId } from '../shared/modes/visual'
+import { Markdown } from '../src/components/Markdown'
 import { formulaToMarkdown } from '../src/features/visual/formula'
 import { describeAsset, loadSceneCatalog } from '../server/agent/modes/visual/catalog'
 import { createSeededMemoryStore, DEMO_NODES, DEMO_NODES_2, SEED_IDS } from '../server/db/seed'
@@ -488,26 +489,208 @@ describe('Section E: session VisualCard is strictly interactive-lab-only', () =>
   })
 })
 
+const VOID_HTML_TAGS = new Set([
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'param',
+  'source',
+  'track',
+  'wbr',
+])
+
+function findInvalidBlockNesting(html: string): string | null {
+  const stack: string[] = []
+  for (const m of html.matchAll(/<(\/?)([a-zA-Z0-9-]+)([^>]*)>/g)) {
+    const closing = m[1] === '/'
+    const tag = m[2]!.toLowerCase()
+    const attrs = m[3] ?? ''
+    if (!closing && (attrs.trimEnd().endsWith('/') || VOID_HTML_TAGS.has(tag))) continue
+    if (closing) {
+      for (let i = stack.length - 1; i >= 0; i--) {
+        if (stack[i] === tag) {
+          stack.splice(i)
+          break
+        }
+      }
+      continue
+    }
+    if (tag === 'div') {
+      if (stack.includes('p')) return '<div> nested inside <p>'
+      if (stack.includes('span')) return '<div> nested inside <span>'
+    }
+    stack.push(tag)
+  }
+  return null
+}
+
+function visibleRenderedText(html: string): string {
+  return html
+    .replace(/<span class="katex-mathml">[\s\S]*?<\/span>(?=<span class="katex-html")/g, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;/g, "'")
+}
+
 describe('visual reconciliation: step formulas and per-node scenes', () => {
   const cat = loadSceneCatalog()
 
-  it('renders every focus-step formula without raw TeX and without <video>', () => {
-    for (const asset of loadManifest().assets) {
+  it('handles already-delimited, mixed prose, single-letter subscript, and plain Unicode formulas', () => {
+    // Already-wrapped $...$ and $$...$$ and mixed strings stay untouched (never double-/triple-wrapped)
+    expect(formulaToMarkdown('$x_{0}$')).toBe('$x_{0}$')
+    expect(formulaToMarkdown('$$x_{0}$$')).toBe('$$x_{0}$$')
+    expect(formulaToMarkdown('see $x_{0}$')).toBe('see $x_{0}$')
+    expect(formulaToMarkdown('see $$x_{0}$$ now')).toBe('see $$x_{0}$$ now')
+
+    // Plain Unicode & snake_case stay plain text
+    expect(formulaToMarkdown('Δy / Δx')).toBeNull()
+    expect(formulaToMarkdown('step_size')).toBeNull()
+    expect(formulaToMarkdown('   ')).toBeNull()
+
+    // Pure TeX + standard limit normalization
+    expect(formulaToMarkdown("f'(x₀) = lim_{h→0} Δy / Δx")).toBe("$f'(x₀) = \\lim_{h→0} Δy / Δx$")
+    expect(formulaToMarkdown('P(A_1 | B_1) = 1')).toBe('$P(A_1 | B_1) = 1$')
+
+    // precalc-limits-intuition: math typeset, parenthetical prose preserved with spaces
+    const limitsMd = formulaToMarkdown('lim_{x→c} g(x) = L   (x→c⁻ and x→c⁺ agree)')
+    expect(limitsMd).toBe('$\\lim_{x→c} g(x) = L$ (x→c⁻ and x→c⁺ agree)')
+    expect(formulaToMarkdown('lim_{x→c} g(x) = L (x→c⁻ and x→c⁺ agree)')).toBe(limitsMd)
+    const limitsHtml = renderToStaticMarkup(createElement(Markdown, null, limitsMd!))
+    expect(limitsHtml).toContain('class="katex"')
+    expect(limitsHtml).not.toContain('katex-error')
+    expect(visibleRenderedText(limitsHtml)).toContain('(x→c⁻ and x→c⁺ agree)')
+
+    // linalg-eigen-and-projection: single-letter subscript _u typeset, separator preserved
+    const eigenMd = formulaToMarkdown('Av = λv   |   proj_u(v) = (v·u / u·u) u')
+    expect(eigenMd).toBe('Av = λv | $\\operatorname{proj}_u(v) = (v·u / u·u) u$')
+    const eigenHtml = renderToStaticMarkup(createElement(Markdown, null, eigenMd!))
+    expect(eigenHtml).toContain('class="katex"')
+    expect(eigenHtml).not.toContain('katex-error')
+    const eigenText = visibleRenderedText(eigenHtml)
+    expect(eigenText).toContain('Av = λv | ')
+    expect(eigenText).not.toMatch(/[_^\\]/)
+  })
+
+  it('typesets all 10 keyFormulas and all 30 chapter formulas in manifest.json with zero KaTeX errors, raw TeX leaks, or collapsed words', () => {
+    const manifest = loadManifest()
+    expect(manifest.assets).toHaveLength(10)
+
+    const entries: Array<{ label: string; formula: string }> = []
+    for (const asset of manifest.assets) {
+      entries.push({ label: `${asset.id}:keyFormula`, formula: asset.keyFormula })
+      for (const step of asset.chapters) {
+        expect(step.formula, `missing formula on ${asset.id}/${step.id}`).toBeTruthy()
+        entries.push({ label: `${asset.id}/${step.id}`, formula: step.formula! })
+      }
+    }
+    expect(entries).toHaveLength(40)
+
+    const MATH_OPS = new Set(['sin', 'cos', 'tan', 'exp', 'det', 'lim', 'proj', 'rank', 'area'])
+    for (const { label, formula } of entries) {
+      const md = formulaToMarkdown(formula)
+      let visible: string
+      if (md !== null) {
+        const html = renderToStaticMarkup(createElement(Markdown, null, md))
+        expect(html, `${label} did not render KaTeX`).toContain('class="katex"')
+        expect(html, `${label} had KaTeX error`).not.toContain('katex-error')
+        visible = visibleRenderedText(html)
+      } else {
+        visible = formula
+      }
+
+      // Zero raw TeX syntax leaks in rendered visible output
+      expect(visible, `${label} leaked raw TeX in "${visible}"`).not.toMatch(/[_^\\]/)
+
+      // Every English prose word separated by whitespace in the source must keep its surrounding spaces
+      for (const wordMatch of formula.matchAll(/(^|\s)([A-Za-z]{3,})(?=(\s|[.,:;)!?]|$))/g)) {
+        const lead = wordMatch[1]!
+        const word = wordMatch[2]!
+        const trail = wordMatch[3]!
+        if (MATH_OPS.has(word.toLowerCase())) continue
+        const expectedFragment = `${lead ? ' ' : ''}${word}${/\s/.test(trail) ? ' ' : trail}`
+        expect(visible, `${label} collapsed English word "${word}" in "${visible}"`).toContain(expectedFragment)
+      }
+    }
+  })
+
+  it('renders header keyFormula and Look-for activeStep.formula independently with valid HTML nesting across all catalog assets', () => {
+    const manifest = loadManifest()
+
+    for (const asset of manifest.assets) {
+      const keyIsTex = formulaToMarkdown(asset.keyFormula) !== null
+
       for (const step of asset.chapters) {
         if (!step.formula) continue
+        const stepIsTex = formulaToMarkdown(step.formula) !== null
         const html = renderToStaticMarkup(createElement(InteractiveVisualCard, { asset, initialFocusStep: step.id }))
+
         expect(html, `video in ${asset.id}`).not.toMatch(/<video[\s>]/i)
-        expect(html).toContain('data-step-formula')
-        const md = formulaToMarkdown(step.formula)
-        if (md) {
-          expect(html, `${asset.id}/${step.id} not typeset`).toContain('class="katex"')
-          expect(html).not.toContain('katex-error')
-          expect(html).not.toMatch(/>[^<\\]*lim_\{/)
+        expect(findInvalidBlockNesting(html), `invalid nesting in ${asset.id}/${step.id}`).toBeNull()
+        expect(html, `katex-error in ${asset.id}/${step.id}`).not.toContain('katex-error')
+
+        const headerEnd = html.indexOf('</header>')
+        expect(headerEnd).toBeGreaterThan(0)
+        const headerHtml = html.slice(0, headerEnd + '</header>'.length)
+        const bodyHtml = html.slice(headerEnd + '</header>'.length)
+
+        // Header keyFormula checked independently of Look-for step formula
+        expect(headerHtml).toContain('data-formula-slot="key"')
+        const keySlotTag = headerHtml.match(/<[^>]*data-formula-slot="key"[^>]*>/)?.[0] ?? ''
+        if (keyIsTex) {
+          expect(headerHtml, `header keyFormula not typeset for ${asset.id}`).toContain('class="katex"')
+          expect(keySlotTag).toContain('overflow-x-auto')
+          expect(keySlotTag).not.toContain('truncate')
+        } else {
+          expect(headerHtml, `plain header keyFormula unexpectedly ran KaTeX for ${asset.id}`).not.toContain('class="katex"')
+          expect(keySlotTag).toContain('truncate')
+          expect(keySlotTag).not.toContain('overflow-x-auto')
+        }
+
+        // Look-for cue step formula checked independently of header keyFormula
+        expect(bodyHtml).toContain('data-formula-slot="step"')
+        if (stepIsTex) {
+          expect(bodyHtml, `step formula not typeset for ${asset.id}/${step.id}`).toContain('class="katex"')
+        } else {
+          expect(bodyHtml, `plain step formula unexpectedly ran KaTeX for ${asset.id}/${step.id}`).not.toContain('class="katex"')
         }
       }
     }
-    expect(formulaToMarkdown("f'(x₀) = lim_{h→0} Δy / Δx")).toBe("$f'(x₀) = \\lim_{h→0} Δy / Δx$")
-    expect(formulaToMarkdown('Δy / Δx')).toBeNull()
+
+    // Explicit asymmetric coverage: plain keyFormula + TeX step formula, and TeX keyFormula + plain step formula
+    const baseAsset = manifest.assets[0]!
+    const plainKeyTexStep = {
+      ...baseAsset,
+      keyFormula: 'Δy / Δx',
+      chapters: [{ ...baseAsset.chapters[0]!, formula: "f'(x₀) = lim_{h→0} Δy / Δx" }],
+    }
+    const html1 = renderToStaticMarkup(createElement(InteractiveVisualCard, { asset: plainKeyTexStep }))
+    expect(findInvalidBlockNesting(html1)).toBeNull()
+    const [hdr1, body1] = html1.split('</header>')
+    expect(hdr1).not.toContain('class="katex"')
+    expect(body1).toContain('class="katex"')
+    expect(body1).not.toContain('katex-error')
+
+    const texKeyPlainStep = {
+      ...baseAsset,
+      keyFormula: 'e^{iθ} = cos(θ) + i·sin(θ)',
+      chapters: [{ ...baseAsset.chapters[0]!, formula: 'Δy / Δx' }],
+    }
+    const html2 = renderToStaticMarkup(createElement(InteractiveVisualCard, { asset: texKeyPlainStep }))
+    expect(findInvalidBlockNesting(html2)).toBeNull()
+    const [hdr2, body2] = html2.split('</header>')
+    expect(hdr2).toContain('class="katex"')
+    expect(hdr2).not.toContain('katex-error')
+    expect(body2).not.toContain('class="katex"')
   })
 
   it('lists each scene once per node while asset ids and lab ids both resolve', () => {

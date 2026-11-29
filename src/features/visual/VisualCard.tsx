@@ -95,13 +95,13 @@ export function InteractiveVisualCard({
           <Tag className="font-mono">{asset.courseCode}</Tag>
           <h3 className="min-w-0 truncate font-semibold text-foreground text-sm">{asset.title}</h3>
         </div>
-        <p className="flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
-          <span>Interactive lab</span>
-          <span aria-hidden className="text-text-quaternary">
+        <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
+          <span className="shrink-0">Interactive lab</span>
+          <span aria-hidden className="shrink-0 text-text-quaternary">
             ·
           </span>
-          <StepFormula formula={asset.keyFormula} className="min-w-0 truncate text-text-secondary" />
-        </p>
+          <StepFormula formula={asset.keyFormula} slot="key" singleLine className="min-w-0 text-text-secondary" />
+        </div>
       </header>
 
       {/* Focus step selector (button group with aria-pressed) and "Look for" cue */}
@@ -130,10 +130,10 @@ export function InteractiveVisualCard({
           </div>
           <div className="flex gap-2 px-1 text-sm text-text-secondary leading-relaxed">
             <Eye aria-hidden className="mt-[3px] size-3.5 shrink-0 text-muted-foreground" />
-            <span className="min-w-0">
+            <div className="min-w-0">
               <span className="font-medium text-foreground">Look for:</span> {activeStep.note}
-              {activeStep.formula ? <StepFormula formula={activeStep.formula} /> : null}
-            </span>
+              {activeStep.formula ? <StepFormula formula={activeStep.formula} slot="step" /> : null}
+            </div>
           </div>
         </div>
       )}
@@ -145,12 +145,36 @@ export function InteractiveVisualCard({
 }
 
 /** A focus step's (or the header's key) formula: TeX-shaped ones through KaTeX, Unicode ones as plain text (never raw TeX source). */
-function StepFormula({ formula, className = 'ml-1.5 text-muted-foreground' }: { formula: string; className?: string }) {
+function StepFormula({
+  formula,
+  slot = 'step',
+  singleLine = false,
+  className = 'ml-1.5 text-muted-foreground',
+}: {
+  formula: string
+  slot?: 'key' | 'step'
+  singleLine?: boolean
+  className?: string
+}) {
   const md = formulaToMarkdown(formula)
-  if (md === null) return <span data-step-formula className={className}>{formula}</span>
+  if (md === null) {
+    return (
+      <span data-step-formula data-formula-slot={slot} className={cn(singleLine && 'truncate', className)}>
+        {formula}
+      </span>
+    )
+  }
   return (
-    <span data-step-formula className={cn('inline-block max-w-full overflow-x-auto align-middle', className)}>
+    <div
+      data-step-formula
+      data-formula-slot={slot}
+      className={cn(
+        'inline-block max-w-full overflow-x-auto align-middle',
+        singleLine && 'whitespace-nowrap',
+        className,
+      )}
+    >
       <Markdown className="inline-block space-y-0 [&_p]:inline">{md}</Markdown>
-    </span>
+    </div>
   )
 }
