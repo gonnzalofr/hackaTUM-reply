@@ -6,7 +6,7 @@
  *   - wrong options students picked in `ask_check`, which the foundational-question pipeline does not see
  *     (the visual mode's checks, and concepts the professor wrote no foundational questions for);
  *   - wrong ideas students put in words with "Explain my thinking" that are not on the professor's list: the code's neutral
- *     summary (never the student's words; listed only when at least 2 students share it), recorded on the explanation message (`uiPayload.socraticExplain`).
+ *     summary (never the student's words; listed only when at least `MIN_GROUP` students share it), recorded on the explanation message (`uiPayload.socraticExplain`).
  * Anonymity mirrors `server/socratic/report.ts` (`MIN_GROUP = 3`): every exposed count requires at least `MIN_GROUP`
  * distinct students; smaller groups are withheld (`null`) or omitted. The caller passes the students the report may
  * count (the visitor's own sandbox in the public demo, and only students who worked on the lecture); nothing here
@@ -97,10 +97,10 @@ export async function lecturerSignals(
     // Same bar as every count: at least MIN_GROUP distinct students explained an idea off the professor's list here.
     const here = ideas.filter((i) => i.nodeId === node.id)
     const ideaStudents = new Set(here.map((i) => i.studentId)).size
-    // The count is the class-level signal; a summary is listed only when at least 2 students share it, so no single student's wording shows.
+    // The count is the class-level signal; a summary is listed only when at least `MIN_GROUP` students share it, so no single student's wording shows.
     const sharers = new Map<string, Set<string>>()
     for (const i of here) sharers.set(i.summary, (sharers.get(i.summary) ?? new Set<string>()).add(i.studentId))
-    const shared = [...sharers].filter(([, who]) => who.size >= 2).sort((a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0])).map(([summary]) => summary)
+    const shared = [...sharers].filter(([, who]) => who.size >= MIN_GROUP).sort((a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0])).map(([summary]) => summary)
     const unknownIdeas = ideaStudents >= MIN_GROUP ? { students: ideaStudents, ideas: shared.slice(0, 5) } : undefined
 
     if (flaggedStudents === null && (misconceptions === null || misconceptions.length === 0) && !unknownIdeas) continue
