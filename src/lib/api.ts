@@ -179,6 +179,34 @@ export const openSession = (lectureId: string, mode?: ModeId, signal?: AbortSign
 export const getSession = (sessionId: string, signal?: AbortSignal) =>
   apiFetch<SessionPayload>(`/sessions/${encodeURIComponent(sessionId)}`, { signal })
 
+function photoFilename(file: Blob | File): string {
+  if (file instanceof File && file.name) return file.name
+  if (file.type === 'image/png') return 'photo.png'
+  if (file.type === 'image/webp') return 'photo.webp'
+  return 'photo.jpg'
+}
+
+/**
+ * POST /api/sessions/:id/transcribe: transcribe a photo of handwritten Practice working.
+ * Uses multipart/form-data with field `file` (no manual Content-Type so fetch sets the boundary).
+ */
+export async function transcribeSessionPhoto(
+  sessionId: string,
+  file: Blob | File,
+  signal?: AbortSignal,
+): Promise<{ text: string }> {
+  const form = new FormData()
+  form.set('file', file, photoFilename(file))
+  const res = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/transcribe`, {
+    method: 'POST',
+    headers: headers(),
+    body: form,
+    signal,
+  })
+  if (!res.ok) throw await errorFrom(res)
+  return (await res.json()) as { text: string }
+}
+
 /**
  * POST /api/sessions/:id/turn and hand each SSE event to `onEvent` as it arrives. Resolves when the stream ends;
  * rejects with ApiError on an HTTP error (409 = a turn is already running, 400 = invalid input) before any event.
