@@ -2,7 +2,7 @@
 <style>
 #vtv-vitruvian-animated-light .vtv-draw{stroke-dasharray:1;stroke-dashoffset:1;animation:vtv-draw var(--d,.9s) cubic-bezier(.65,0,.35,1) var(--t,0s) forwards}
 #vtv-vitruvian-animated-light .vtv-fade{opacity:0;animation:vtv-fade .45s ease var(--t,0s) forwards}
-#vtv-vitruvian-animated-light .vtv-wipe{transform:translateX(-320px);animation:vtv-wipe .75s cubic-bezier(.65,0,.35,1) var(--t,0s) forwards}
+#vtv-vitruvian-animated-light .vtv-wipe{transform:translateX(-360px);animation:vtv-wipe .75s cubic-bezier(.65,0,.35,1) var(--t,0s) forwards}
 @keyframes vtv-draw{to{stroke-dashoffset:0}}
 @keyframes vtv-fade{to{opacity:var(--o,1)}}
 @keyframes vtv-wipe{to{transform:translateX(0)}}

@@ -6,7 +6,7 @@ This folder holds the visual identity of the web app: name, logo, slogan, colour
 
 **Owner:** Jaime Blanchard. Ask before changing files in this folder.
 
-**Status: proposed.** The logo, slogan, colours and type are the proposal for the team; they become settled once Teammate A records them in `docs/decisions.md`. The mascot (the orb) is part of the same proposal. The app already loads the logo files and the orb from this folder (`src/components/brand/`, decision 2026-11-28 19:20), so changes here reach the app.
+**Status: settled (2026-11-29, `docs/decisions.md`).** The logo, slogan, colours, type and the mascot (the orb) are the app's identity. The app loads the logo files and the orb from this folder (`src/components/brand/`, decision 2026-11-28 19:20), so changes here reach the app. Deferred until after submission: `-bg` slide variants, stacked / mono / indigo lockups, `favicon.ico` and PNG / PWA / social-card exports, `branding/preview.html` and a usage guide; whether `-light` files and small marks drop the glow.
 
 ## Logo
 
@@ -32,10 +32,9 @@ Every file is safe to inline next to the others: its ids carry a prefix taken fr
 
 The logo and symbol files have a **transparent background**. Use the `-dark` files on dark surfaces and the `-light` files on light ones. The icons include their own background.
 
-**Fonts:** the wordmark is live text set in Inter. A browser can't load web fonts inside an SVG used as an `<img>`, so there it falls back to the system font (Segoe UI on Windows, SF on macOS) and looks slightly different. For an exact match, do one of these:
-- Inline the SVG in a page that loads Inter.
-- Set the name as HTML text in Inter next to `symbol-*.svg`.
-- Convert the text to outlines before exporting for slides or print.
+**Text is outlined.** The wordmark (Inter Semibold, −0.035 em) and the slogan (Inter Regular) are paths, not live text, so every file looks the same as an `<img>`, in slides, print or video, whether or not Inter is installed. The path data lives as constants in `generate.mjs`; to change the text, re-outline it with any font tool and paste the new path data there.
+
+**Clear space.** The logo files leave about 12 units around the art on every side; `symbol-*.svg` pads the spiral by 8 units so its stroke and glow are never cut. The app's `Symbol` component compensates, so the spiral keeps its size on screen.
 
 ## Illustration (`illustration/`)
 
