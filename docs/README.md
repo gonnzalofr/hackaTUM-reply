@@ -26,7 +26,7 @@ Where to find what. Current truth lives in `product/`, `decisions.md`, the phase
 | [`diagrams/`](diagrams/) | `app-parts.excalidraw` (the owners board) and `phases.excalidraw` (the phases progress board, generated from `phases.spec.json`) |
 | [`research/`](research/socratic/README.md) | `socratic/`: research behind the Socratic mode (summary, full report, value proposition, notes) |
 | [`socratic-to-revise.md`](socratic-to-revise.md) | preliminary thresholds and decisions of the Socratic follow-up prototype, to revisit with playtest data |
-| [`../branding/`](../branding/README.md) | logo, slogan, palette and type, and the orb mascot (all proposed, not yet used by the app; the orb is a proposal against the S53 cut) |
+| [`../branding/`](../branding/README.md) | logo, slogan, palette and type, and the orb mascot (proposed; the app loads the logo and the orb from here) |
 | [`reply/`](reply/) | Reply's decks for the event; reference only, never edit |
 | `team-plan.jpg` | the team's whiteboard plan from Saturday |
 

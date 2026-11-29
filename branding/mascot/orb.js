@@ -4,13 +4,14 @@
 //   <script src="orb.js"></script>
 //   <script>
 //     const orb = VitruvianOrb.create(document.getElementById('orb'));
-//     orb.setMood('wrong');   // 'idle' | 'wrong' | 'confused' | 'corrected'
+//     orb.setMood('wrong');   // 'idle' | 'wrong' | 'corrected'
 //     orb.destroy();          // stop drawing and remove listeners
 //   </script>
 //
-// Moods: wrong = coral spikes; confused = turbulent surface; corrected = green, hops with joy.
-// The surface rises a little toward the pointer when it moves over the canvas (no clicks needed).
-// With prefers-reduced-motion the orb stays still (no spin, hops, quiver or pointer pull).
+// The orb is always a round sphere. Moods: wrong = soft coral spikes grow out; corrected = it turns green
+// and rings of light travel from its centre to its edge. 'confused' is still accepted (older callers) and
+// shows the idle orb. The surface rises a little toward the pointer when it moves over the canvas (no clicks).
+// With prefers-reduced-motion the orb stays still (no spin, sway, light waves or pointer pull).
 (function (root) {
   'use strict';
 
@@ -21,31 +22,34 @@
 
   // Iridescent ring around the silhouette: violet, lavender, teal, peach, pink.
   const RING = [[155, 123, 255], [130, 143, 255], [95, 212, 200], [244, 177, 131], [229, 143, 216]];
-  const CORAL = [235, 87, 87], GREEN = [76, 183, 130], LAVENDER = [130, 143, 255];
+  const CORAL = [235, 87, 87], GREEN = [76, 183, 130], LAVENDER = [130, 143, 255], WAVE = [225, 255, 238];
   const MOODS = {
-    idle:      { tint: LAVENDER, tw: 0,   turb: 1,   spike: 0, happy: 0 },
-    wrong:     { tint: CORAL,    tw: .5,  turb: 1.2, spike: 1, happy: 0 },
-    confused:  { tint: LAVENDER, tw: .15, turb: 2.6, spike: 0, happy: 0 },
-    corrected: { tint: GREEN,    tw: .5,  turb: .7,  spike: 0, happy: 1 },
+    idle:      { tint: LAVENDER, tw: 0,   spike: 0, glow: 0 },
+    wrong:     { tint: CORAL,    tw: .5,  spike: 1, glow: 0 },
+    corrected: { tint: GREEN,    tw: .82, spike: 0, glow: 1 },
   };
+  // Older names still accepted, so callers built for the first orb keep working.
+  const ALIASES = { confused: 'idle' };
 
   // Caches are keyed by dot count; cap them so a canvas whose width keeps changing can't grow them forever.
   const CACHE_MAX = 8;
-  const capped = (cache) => { const keys = Object.keys(cache); if (keys.length >= CACHE_MAX) delete cache[keys[0]]; };
+  function cached(cache, n, build) {
+    if (!cache.has(n)) {
+      if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value); // oldest first
+      cache.set(n, build());
+    }
+    return cache.get(n);
+  }
 
   // Points on a Fibonacci sphere (golden-angle spacing), cached per count.
-  const sphereCache = {};
-  function sphere(n) {
-    if (!sphereCache[n]) {
-      capped(sphereCache);
-      const ga = Math.PI * (3 - Math.sqrt(5));
-      sphereCache[n] = Array.from({ length: n }, (_, i) => {
-        const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), th = i * ga;
-        return [Math.cos(th) * r, y, Math.sin(th) * r];
-      });
-    }
-    return sphereCache[n];
-  }
+  const sphereCache = new Map();
+  const sphere = (n) => cached(sphereCache, n, () => {
+    const ga = Math.PI * (3 - Math.sqrt(5));
+    return Array.from({ length: n }, (_, i) => {
+      const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), th = i * ga;
+      return [Math.cos(th) * r, y, Math.sin(th) * r];
+    });
+  });
 
   // Spike axes, fixed on the body. Each point stores how close it is to its nearest axis.
   const SPIKE_COUNT = 22;
@@ -53,33 +57,32 @@
     const y = 1 - 2 * (i + .5) / SPIKE_COUNT, r = Math.sqrt(1 - y * y), th = i * 2.39996 + .7;
     return [Math.cos(th) * r, y, Math.sin(th) * r];
   });
-  const spikeCache = {};
-  function spikeWeights(n) {
-    if (!spikeCache[n]) {
-      capped(spikeCache);
-      spikeCache[n] = sphere(n).map(([x, y, z]) => {
-        let best = 0, axis = 0;
-        SPIKES.forEach((d, j) => { const v = x * d[0] + y * d[1] + z * d[2]; if (v > best) { best = v; axis = j; } });
-        return [Math.pow(best, 70), axis];
-      });
-    }
-    return spikeCache[n];
-  }
+  const SPIKE_HEIGHT = .28; // in radii: low, soft bumps rather than sharp points
+  const spikeCache = new Map();
+  const spikeWeights = (n) => cached(spikeCache, n, () => sphere(n).map(([x, y, z]) => {
+    let best = 0, axis = 0;
+    SPIKES.forEach((d, j) => { const v = x * d[0] + y * d[1] + z * d[2]; if (v > best) { best = v; axis = j; } });
+    return [Math.pow(best, 70), axis];
+  }));
 
-  // Happy hops: three bouncy jumps, then a small one every 2.6 s. Returns lift (in radii) and squash/stretch.
-  const HOPS = [[0, .44, 1], [.44, .38, .6], [.82, .32, .35]];
-  function hop(tau) {
-    let u = -1, h = 0;
-    for (const [s, d, hh] of HOPS) if (tau >= s && tau < s + d) { u = (tau - s) / d; h = hh; }
-    if (u < 0 && tau >= 1.14) { const r = (tau - 1.14) % 2.6; if (r < .34) { u = r / .34; h = .38; } }
-    if (u < 0) return { lift: 0, sx: 1, sy: 1 };
-    const air = Math.sin(Math.PI * u), land = Math.max(0, 1 - Math.min(u, 1 - u) / .14) * h;
-    return { lift: 4 * u * (1 - u) * h, sx: 1 + .14 * land - .04 * h * air, sy: 1 - .18 * land + .07 * h * air };
+  // Light waves (corrected): a ring leaves the centre of the disc every WAVE_EVERY s and reaches the rim in
+  // WAVE_CROSS s. Returns how strongly a dot at distance d (0 centre, 1 rim) is lit at time tc.
+  const WAVE_EVERY = 1.8, WAVE_CROSS = 2.2, WAVE_WIDTH = .14;
+  function waveGlow(d, tc) {
+    let g = 0;
+    for (let k = 0; k < 2; k++) {
+      const age = (tc % WAVE_EVERY) + k * WAVE_EVERY; // the newest ring and the one before it
+      if (age > tc) continue;
+      const pos = age / WAVE_CROSS;
+      if (pos > 1.15) continue;
+      g += Math.exp(-(((d - pos) / WAVE_WIDTH) ** 2)) * (1 - .5 * pos) * 1.25;
+    }
+    return g;
   }
 
   /**
    * @param {HTMLCanvasElement} canvas  Sized with CSS; the orb is drawn centred in it.
-   * @param {{ scale?: number, mood?: keyof MOODS }} [opts]  scale = orb radius / canvas width (default 0.2).
+   * @param {{ scale?: number, mood?: 'idle' | 'wrong' | 'corrected' }} [opts]  scale = orb radius / canvas width (default 0.2).
    */
   function create(canvas, opts = {}) {
     const ctx = canvas.getContext('2d');
@@ -88,7 +91,7 @@
     const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
     let reduced = !!mq?.matches;
     const S = { ...MOODS.idle, tint: [...MOODS.idle.tint] };
-    let mood = 'idle', happyStart = -99, visible = true, raf = 0, last = performance.now(), t = Math.random() * 20, dirty = true;
+    let mood = 'idle', correctedAt = -99, visible = true, raf = 0, last = performance.now(), t = Math.random() * 20, dirty = true;
     const p = { x: 0, y: 0, sx: 0, sy: 0, on: false, hover: 0, w: 0, h: 0, dpr: 1, started: false };
     const snapToMood = () => Object.assign(S, MOODS[mood], { tint: [...MOODS[mood].tint] });
     const onMotionPref = () => { reduced = !!mq?.matches; if (reduced) snapToMood(); dirty = true; };
@@ -109,9 +112,10 @@
       canvas.width = Math.round(r.width * p.dpr); canvas.height = Math.round(r.height * p.dpr);
       dirty = true;
     }
-    function setMood(next) {
-      if (!MOODS[next]) throw new Error(`Unknown mood: ${next}`);
-      if (next === 'corrected' && mood !== 'corrected') happyStart = performance.now() / 1000;
+    function setMood(name) {
+      const next = ALIASES[name] ?? name;
+      if (!MOODS[next]) throw new Error(`Unknown mood: ${name}`);
+      if (next === 'corrected' && mood !== 'corrected') correctedAt = performance.now() / 1000;
       mood = next; dirty = true;
       if (reduced) snapToMood(); // jump straight to the end state
     }
@@ -129,27 +133,27 @@
 
     function ease() {
       const m = MOODS[mood];
-      S.tint = mix(S.tint, m.tint, .05); S.tw = lerp(S.tw, m.tw, .05); S.turb = lerp(S.turb, m.turb, .04);
-      S.spike = lerp(S.spike, m.spike, m.spike > S.spike ? .14 : .06); // spikes snap out, then melt back
-      S.happy = lerp(S.happy, m.happy, .08);
+      // Gentle on purpose: green fades in over ~1.5 s; spikes grow out over ~0.5 s and melt back a little slower.
+      const k = m.tint === GREEN ? .026 : .05;
+      S.tint = mix(S.tint, m.tint, k); S.tw = lerp(S.tw, m.tw, k);
+      S.spike = lerp(S.spike, m.spike, m.spike > S.spike ? .057 : .041);
+      S.glow = lerp(S.glow, m.glow, .023);
     }
     const ring = (u) => { u = ((u % 1) + 1) % 1; const f = u * RING.length, i = f | 0; return mix(mix(RING[i], RING[(i + 1) % RING.length], f - i), S.tint, S.tw); };
 
     function draw() {
       if (!reduced) { p.hover = lerp(p.hover, p.on ? 1 : 0, .06); p.sx = lerp(p.sx, p.x, .12); p.sy = lerp(p.sy, p.y, .12); }
-      const cx = p.w / 2, cy = p.h / 2, R = p.w * scale, T = S.turb;
+      const cx = p.w / 2, cy = p.h / 2, R = p.w * scale;
       const vx = (p.sx - cx) / R, vy = (p.sy - cy) / R, m = Math.hypot(vx, vy) || 0;
       let dir = m < 1 ? [vx, vy, Math.sqrt(1 - m * m)] : [vx / m, vy / m, 0];
       if (!dir.every(Number.isFinite)) dir = [0, 0, 1];
       const prox = .55 * p.hover * clamp(1.5 - m, 0, 1);
-      // Body transform for the happy hop: lift plus squash, anchored at the bottom so it "lands".
-      const J = reduced ? { lift: 0, sx: 1, sy: 1 } : hop(performance.now() / 1000 - happyStart);
-      const hp = S.happy, lift = J.lift * hp * R * .55, bsx = lerp(1, J.sx, hp), bsy = lerp(1, J.sy, hp), floor = cy + R;
+      const gl = S.glow, tc = performance.now() / 1000 - correctedAt;
 
       ctx.setTransform(p.dpr, 0, 0, p.dpr, 0, 0); ctx.clearRect(0, 0, p.w, p.h);
       const c1 = ring(t * .02), c2 = ring(t * .02 + .45);
-      const g = ctx.createRadialGradient(cx, cy - lift, R * .3, cx, cy - lift, R * 1.9);
-      g.addColorStop(0, rgba(c1, .16 * (1 + prox * .4 + hp * .5))); g.addColorStop(.45, rgba(c2, .07)); g.addColorStop(1, rgba(c2, 0));
+      const g = ctx.createRadialGradient(cx, cy, R * .3, cx, cy, R * 1.9);
+      g.addColorStop(0, rgba(c1, .16 * (1 + prox * .4 + gl * .45))); g.addColorStop(.45, rgba(c2, .07 * (1 + gl * .45))); g.addColorStop(1, rgba(c2, 0));
       ctx.fillStyle = g; ctx.fillRect(0, 0, p.w, p.h);
 
       // Slow spin plus a slight tilt toward the pointer.
@@ -160,22 +164,23 @@
       ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < N; i++) {
         const [x, y, z] = P[i];
-        const n = Math.sin(1.7 * x + t * .45 * T) * Math.sin(1.9 * y + t * .38 * T + 1.3) * Math.sin(1.6 * z + t * .52 * T + .7)
-          + .35 * Math.sin(3.4 * x - t * .7 * T) * Math.sin(3.1 * z + t * .6 * T);
         const x1 = x * ca + z * sa, z1 = -x * sa + z * ca, q1 = y * cc - z1 * sc, q2 = y * sc + z1 * cc;
         const w = prox * Math.pow(Math.max(0, x1 * dir[0] + q1 * dir[1] + q2 * dir[2]), 7);
-        const [sw, axis] = SW[i], spk = sp * sw * (reduced ? 1 : .9 + .18 * Math.sin(t * 11 + axis * 1.7)); // quivering spikes
-        const r = 1 + .1 * n * (T > 1.5 ? 1.4 : 1) * (1 - .5 * sp) + .22 * w + .55 * spk - .04 * sp;
+        const [sw, axis] = SW[i], spk = sp * sw * (reduced ? 1 : .95 + .1 * Math.sin(t * 3.5 + axis * 2.3)); // slow sway
+        // Light waves: on the front of the disc, from its centre (distance 0) to its rim (1).
+        const wv = gl > .01 && !reduced ? gl * (q2 > 0 ? 1 : .35) * waveGlow(Math.hypot(x1, q1), tc) : 0;
+        const r = 1 + .22 * w + SPIKE_HEIGHT * spk + .004 * wv; // no wobble: the body stays a sphere
         const persp = 1 / (1 - q2 * r * .22);
-        const sx = cx + x1 * r * R * persp * bsx, sy = floor + (cy + q1 * r * R * persp - floor) * bsy - lift;
+        const sx = cx + x1 * r * R * persp, sy = cy + q1 * r * R * persp;
         const depth = (q2 + 1) / 2, rim = 1 - Math.abs(q2);
         let col = ring(.12 + Math.atan2(q1, x1) / (2 * Math.PI) * .9 + x * .12 + t * .015);
-        col = mix(col, [168, 140, 255], (1 - rim) * .55 * depth);
+        col = mix(col, [168, 140, 255], (1 - rim) * .55 * depth * (1 - .9 * gl));
         col = mix(col, [255, 255, 255], w * .5);
         if (spk > .01) col = mix(col, [255, 140, 130], Math.min(1, spk * 2));
-        const a = (.05 + .75 * depth ** 1.6) * (.75 + .35 * rim) + w * .45 + spk * .6;
+        if (wv > .01) col = mix(col, WAVE, Math.min(1, wv));
+        const a = (.05 + .75 * depth ** 1.6) * (.75 + .35 * rim) + w * .45 + spk * .6 + wv * .5 * (.4 + .6 * depth);
         ctx.fillStyle = rgba(col, Math.min(1, a));
-        ctx.beginPath(); ctx.arc(sx, sy, (.35 + .62 * depth + w * .8) * ds + .25, 0, 6.2832); ctx.fill();
+        ctx.beginPath(); ctx.arc(sx, sy, (.35 + .62 * depth + w * .8 + wv * .9) * ds + .25, 0, 6.2832); ctx.fill();
       }
       ctx.globalCompositeOperation = 'source-over';
     }
