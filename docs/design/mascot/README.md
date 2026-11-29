@@ -4,9 +4,9 @@ Owner: **unassigned**; the orb is Jaime's proposal (`branding/`). **The collabor
 
 ## Settled
 - A mascot is wanted: an orb or a pixel character, animated, humanoid also floated (whiteboard, S39, meeting notes).
-- While the tutor thinks, the **orb** shows (turbulent mood) next to a shimmering "Thinking…", then "Worked for N sec" (design session, C18; replaces the three dots of the meeting notes).
+- While the tutor thinks, the **orb** shows (calm `idle` mood; the turbulent `confused` mood was removed on 2026-11-29) next to a shimmering "Thinking…", then "Worked for N sec" (design session, C18; replaces the three dots of the meeting notes).
 - ~~No animated mascot in the event scope (S53 cut).~~ Superseded 2026-11-28 19:20: the orb is in.
-- Orb, pixel character or humanoid: the orb, an iridescent particle orb with moods (idle, wrong, confused, corrected); prototype and API in [`branding/mascot/`](../../../branding/README.md#mascot-the-orb-mascot).
+- Orb, pixel character or humanoid: the orb, an iridescent particle orb with moods (idle, wrong, corrected; `confused` removed 2026-11-29 and kept only as an alias of idle); prototype and API in [`branding/mascot/`](../../../branding/README.md#mascot-the-orb-mascot).
 - Owner: Jaime (design director). Whether a mascot is worth building before the pitch is no longer open: it is built and in.
 
 ## Interface
