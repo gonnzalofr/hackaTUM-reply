@@ -1,16 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Star } from 'lucide-react'
 import { StatusIcon, type ConceptState } from '@/components/ui/status-icon'
 import { cn } from '@/lib/utils'
-import { BOX, edgeShapes, estimateTextWidth, layoutGraph, type Direction, type GraphLayout, type MeasureText } from './layout'
-import { conceptsChanged, frameAt, frameOf, type AnimFrame } from './tween'
+import { BOX, edgeShapes, estimateTextWidth, fitLayout, readingEdges, readingOrder, type Direction, type GraphLayout, type MeasureText } from './layout'
+import { captionOf, revealOrder, stateWord } from './reveal'
+import { conceptsChanged, frameAtTime, frameOf, revealDuration, type AnimFrame } from './tween'
 
 export interface RoadmapNode {
   id: string
   title: string
   state: ConceptState
   key?: boolean
-  /** Added for this student by the tutor; `reason` shows on hover. */
+  /** Added for this student by the tutor: captioned "Added for you" and drawn before the concept it supports; `reason` shows on hover and focus. */
   added?: boolean
   reason?: string
 }
@@ -20,20 +20,21 @@ export interface RoadmapEdge {
   kind?: 'remedial'
 }
 
-/** Room around the drawing so the current node's halo (blur included) is never clipped by the SVG edge. */
-const PAD = 24
+/** Room around the drawing so the current node's glow (blur included) is never clipped by the SVG edge. */
+const PAD = 28
 /** Concept labels are set in Computer Modern, like the diagrams (`--pele-font`, loaded with KaTeX). */
 const FONT_SIZE = 15
 const FONT_WEIGHT = 400
 const FONT_FAMILY = 'var(--pele-font)'
-const MOVE_MS = 340
-/** A wide graph (a concept with a branch beside it) shrinks to fit only down to this scale; past it the column scrolls and follows the current concept, so labels stay legible. */
-const MIN_SCALE = 0.72
+/**
+ * A wide graph (a concept with a branch beside it) is scaled down to the column, never below this: at 15 px labels that
+ * is 11 px. A graph that would need less is laid out again with tighter labels (`fitLayout`), so it never gets cut.
+ */
+const MIN_SCALE = 0.75
 
 const REACHED: ReadonlySet<ConceptState> = new Set(['introduced', 'struggling', 'consolidated'])
 
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
-const easeOut = (t: number) => 1 - (1 - t) * (1 - t) * (1 - t)
 
 function canvasMeasurer(fontFamily: string): MeasureText | null {
   const ctx = document.createElement('canvas').getContext('2d')
@@ -50,9 +51,17 @@ function canvasMeasurer(fontFamily: string): MeasureText | null {
   }
 }
 
+/** Box edge and tint for a concept the student has understood or is struggling with: the state colour, kept low so the label stays ink. */
+const GREEN_EDGE = 'color-mix(in oklab, var(--green) 60%, transparent)'
+const GREEN_TINT = 'color-mix(in oklab, var(--green) 8%, var(--card))'
+const RED_EDGE = 'color-mix(in oklab, var(--red) 60%, transparent)'
+const RED_TINT = 'color-mix(in oklab, var(--red) 6%, var(--card))'
+const UI_FONT = 'var(--font-sans)'
+
 /**
- * The frame to draw. A layout that brings or drops concepts is tweened from what is on screen (new ones fade and
- * grow, the rest glide, edges re-route); any other change (a re-measure) snaps. `settled` counts finished layouts.
+ * The frame to draw. A layout that brings or drops concepts is tweened from what is on screen: the rest glide, edges
+ * re-route, and the new concepts are revealed one after another (fade, grow, a flash, then their line is drawn). Any
+ * other change (a re-measure) snaps. `settled` counts finished layouts.
  */
 function useAnimatedLayout(layout: GraphLayout): { frame: AnimFrame; settled: number } {
   const [frame, setFrame] = useState<AnimFrame>(() => frameOf(layout))
@@ -78,12 +87,15 @@ function useAnimatedLayout(layout: GraphLayout): { frame: AnimFrame; settled: nu
       return
     }
     const from = shown.current
+    const onScreen = new Set(from.nodes.map((n) => n.id))
+    const order = revealOrder(layout.nodes.filter((n) => !onScreen.has(n.id)).map((n) => n.id), layout.edges)
+    const duration = revealDuration(order.length)
     const t0 = performance.now()
     let raf = 0
     const step = (now: number) => {
-      const t = (now - t0) / MOVE_MS
-      show(frameAt(from, layout, easeOut(t)))
-      if (t < 1) raf = requestAnimationFrame(step)
+      const elapsed = now - t0
+      show(frameAtTime(from, layout, elapsed, order))
+      if (elapsed < duration) raf = requestAnimationFrame(step)
       else setSettled((n) => n + 1)
     }
     raf = requestAnimationFrame(step)
@@ -159,7 +171,7 @@ export function RoadmapGraph({
 }: {
   nodes: RoadmapNode[]
   edges: RoadmapEdge[]
-  /** "You are here": the concept the conversation is about now. Marked with a pointer, a halo and a heavier outline. */
+  /** "You are here": the concept the conversation is about now. Marked with a soft glow behind its box and a heavier outline. */
   currentId?: string
   direction?: Direction
   /** The concept the student focused; drawn with an indigo outline (selection). */
@@ -195,14 +207,47 @@ export function RoadmapGraph({
     }
   }, [])
 
-  const shape = JSON.stringify([nodes.map((n) => [n.id, n.title, !!n.key]), edges.map((e) => [e.from, e.to]), direction])
+  // The column's width, in 8 px steps so a drag does not lay the graph out on every pixel. 0 until measured.
+  const [avail, setAvail] = useState(0)
+  useLayoutEffect(() => {
+    const el = wrapRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const read = () => setAvail(Math.floor(el.clientWidth / 8) * 8)
+    read()
+    const ro = new ResizeObserver(read)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  const shape = JSON.stringify([nodes.map((n) => [n.id, n.title, !!n.key, !!n.added]), edges.map((e) => [e.from, e.to]), direction])
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- `shape` is the structural fingerprint of nodes and edges
-  const layout = useMemo(() => layoutGraph(nodes, edges, direction, measure), [shape, measure])
+  const flow = useMemo(() => readingEdges(nodes, edges), [shape])
+  const fitted = useMemo(
+    () => fitLayout(nodes, flow, direction, measure, avail > 0 ? avail / MIN_SCALE - PAD * 2 : Infinity),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `shape` is the structural fingerprint of nodes and edges
+    [shape, flow, measure, avail],
+  )
+  // A width change that lays the graph out the same (a scrollbar appearing as it grows) keeps the same object, so a reveal in progress is not restarted.
+  const fittedKey = JSON.stringify(fitted)
+  const [stable, setStable] = useState({ key: fittedKey, layout: fitted })
+  if (stable.key !== fittedKey) setStable({ key: fittedKey, layout: fitted })
+  const layout = stable.key === fittedKey ? stable.layout : fitted
   const { frame, settled } = useAnimatedLayout(layout)
-  useKeepInView(wrapRef, fontReady ? currentId : undefined, settled)
+
+  // "You are here" moves to a concept the tutor just added once that concept has appeared, not before.
+  const [here, setHere] = useState(currentId)
+  const currentNode = currentId ? frame.nodes.find((n) => n.id === currentId) : undefined
+  const known = !currentId || nodes.some((n) => n.id === currentId)
+  const currentShown = !currentId || (!!currentNode && currentNode.opacity >= 0.5)
+  // a current id that is not a concept of this roadmap marks nothing (it never appears to wait for)
+  if ((currentShown || !known) && here !== (known ? currentId : undefined)) setHere(known ? currentId : undefined)
+  useKeepInView(wrapRef, fontReady ? here : undefined, settled)
 
   const byId = new Map(nodes.map((n) => [n.id, n]))
-  const kindOf = new Map(edges.map((e) => [`${e.from}\u0000${e.to}`, e.kind]))
+  // drawn in reading order, so Tab walks the picture top to bottom (an added concept sits above the one it supports)
+  const rank = new Map(readingOrder(layout).map((id, i) => [id, i]))
+  const drawn = [...frame.nodes].sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0))
+  const dashed = new Set([...flow.filter((e) => e.remedial), ...edges.filter((e) => e.kind === 'remedial')].map((e) => `${e.from}\u0000${e.to}`))
   const width = frame.width + PAD * 2
   const height = frame.height + PAD * 2
 
@@ -212,11 +257,18 @@ export function RoadmapGraph({
         viewBox={`${-PAD} ${-PAD} ${width} ${height}`}
         width={width}
         height={height}
-        // Scales down to the container (not below MIN_SCALE, then it scrolls), never up past 1:1.
-        style={{ display: 'block', margin: '0 auto', width: '100%', minWidth: width * MIN_SCALE, maxWidth: width, height: 'auto', opacity: fontReady ? 1 : 0, transition: 'opacity 160ms ease-out' }}
-        role="img"
+        // Scales down to the container, never up past 1:1; the layout already fits it down to MIN_SCALE.
+        style={{ display: 'block', margin: '0 auto', width: '100%', maxWidth: width, height: 'auto', opacity: fontReady ? 1 : 0, transition: 'opacity 160ms ease-out' }}
+        // a group, not an image: the concepts inside are buttons, and an image hides its children from assistive technology
+        role={onSelect ? 'group' : 'img'}
         aria-label="Concept roadmap"
       >
+        <defs>
+          {/* userSpaceOnUse-free region in box units: wide enough that the blur (about 10 px) is never cut */}
+          <filter id="roadmap-glow" x="-20%" y="-80%" width="140%" height="260%">
+            <feGaussianBlur stdDeviation="4.5" />
+          </filter>
+        </defs>
         <g fill="none">
           {frame.edges.map((e) => {
             const from = byId.get(e.from)
@@ -225,6 +277,7 @@ export function RoadmapGraph({
             const reached = REACHED.has(from.state) && REACHED.has(to.state)
             const colour = reached ? 'var(--foreground)' : 'var(--text-quaternary)'
             const { line, head } = edgeShapes(e.points)
+            const drawing = e.draw < 1
             return (
               <g key={`${e.from}>${e.to}`} opacity={e.opacity}>
                 <path
@@ -232,21 +285,27 @@ export function RoadmapGraph({
                   stroke={colour}
                   strokeWidth={0.8}
                   strokeLinecap="round"
-                  strokeDasharray={kindOf.get(`${e.from}\u0000${e.to}`) === 'remedial' ? '3 3' : undefined}
+                  pathLength={drawing ? 1 : undefined}
+                  strokeDasharray={drawing ? `${e.draw} 1` : dashed.has(`${e.from}\u0000${e.to}`) ? '3 3' : undefined}
                 />
-                <path d={head} fill={colour} stroke="none" />
+                {e.draw >= 0.98 && <path d={head} fill={colour} stroke="none" />}
               </g>
             )
           })}
         </g>
 
-        {frame.nodes.map((p) => {
+        {drawn.map((p) => {
           const n = byId.get(p.id)
           if (!n) return null
           const reached = REACHED.has(n.state)
-          const current = n.id === currentId
+          const understood = n.state === 'consolidated'
+          const struggling = n.state === 'struggling'
+          const current = n.id === here
           const selected = n.id === selectedId
-          const cy = p.height / 2
+          const caption = captionOf(n)
+          const cy = (p.height - (caption ? BOX.captionHeight : 0)) / 2
+          const word = stateWord(n.state)
+          const stroke = selected ? 'var(--primary)' : current ? 'var(--foreground)' : understood ? GREEN_EDGE : struggling ? RED_EDGE : reached ? 'var(--text-secondary)' : 'var(--text-quaternary)'
           return (
             <g
               key={p.id}
@@ -255,7 +314,8 @@ export function RoadmapGraph({
               transform={`translate(${p.x} ${p.y})`}
               role={onSelect ? 'button' : undefined}
               tabIndex={onSelect ? 0 : undefined}
-              aria-label={onSelect ? `${n.title}, ${n.state}${current ? ', you are here' : ''}` : undefined}
+              aria-label={onSelect ? [n.title, word, n.key && 'key idea', n.added && 'added for you', current && 'you are here'].filter(Boolean).join(', ') : undefined}
+              aria-description={n.added ? n.reason : undefined}
               aria-current={current ? 'step' : undefined}
               aria-pressed={onSelect ? selected : undefined}
               opacity={p.opacity}
@@ -272,46 +332,42 @@ export function RoadmapGraph({
                   : undefined
               }
             >
-              <g transform={p.scale === 1 ? undefined : `translate(${p.width / 2} ${cy}) scale(${p.scale}) translate(${-p.width / 2} ${-cy})`}>
+              <g transform={p.scale === 1 ? undefined : `translate(${p.width / 2} ${p.height / 2}) scale(${p.scale}) translate(${-p.width / 2} ${-p.height / 2})`}>
                 {n.added && n.reason && <title>{`Added for you: ${n.reason}`}</title>}
-                {current && (
-                  <>
-                    <rect x={-1} y={-1} width={p.width + 2} height={p.height + 2} fill="none" stroke="var(--yellow)" strokeWidth={5} opacity={0.4} style={{ filter: 'blur(5px)' }} />
-                    {/* "you are here": a pointer on the box's left edge */}
-                    <path d={`M${-13} ${cy - 5}L${-4} ${cy}L${-13} ${cy + 5}Z`} fill="var(--primary)" stroke="none" aria-hidden />
-                  </>
-                )}
+                {p.highlight > 0 && <rect x={-3} y={-3} width={p.width + 6} height={p.height + 6} fill="none" stroke="var(--blue)" strokeWidth={6} opacity={p.highlight * 0.4} style={{ filter: 'blur(5px)' }} />}
+                {/* "you are here": a soft white glow hugging the box (it sits in the node's group, so it follows the animated position); the line above the map names the concept */}
+                {current && <rect data-glow x={0} y={0} width={p.width} height={p.height} fill="var(--foreground)" className="opacity-[0.16] dark:opacity-[0.25]" filter="url(#roadmap-glow)" aria-hidden />}
                 <rect
                   data-box
                   x={0.5}
                   y={0.5}
                   width={p.width - 1}
                   height={p.height - 1}
-                  stroke={selected ? 'var(--primary)' : current ? 'var(--foreground)' : reached ? 'var(--foreground)' : 'var(--text-quaternary)'}
-                  strokeWidth={selected ? 1.5 : current ? 1.4 : 0.8}
-                  strokeDasharray={n.state === 'locked' ? '3 3' : undefined}
-                  fill={current ? 'var(--surface-2)' : 'var(--card)'}
+                  stroke={stroke}
+                  strokeWidth={selected ? 1.5 : current ? 1.6 : 0.8}
+                  strokeDasharray={n.state === 'locked' && !current ? '3 3' : undefined}
+                  fill={current ? 'var(--surface-2)' : understood ? GREEN_TINT : struggling ? RED_TINT : 'var(--card)'}
                 />
                 <g transform={`translate(${BOX.padX} ${cy - BOX.iconSize / 2})`}>
                   <NodeIcon state={n.state} size={BOX.iconSize} />
                 </g>
                 <text fontSize={FONT_SIZE} fontWeight={FONT_WEIGHT} fill={reached || current ? 'var(--foreground)' : 'var(--muted-foreground)'} dominantBaseline="central">
                   {p.lines.map((line, i) => (
-                    <tspan key={i} x={BOX.padX + BOX.iconSize + BOX.iconGap} y={(p.height - p.lines.length * BOX.lineHeight) / 2 + BOX.lineHeight * (i + 0.5)}>
+                    <tspan key={i} x={BOX.padX + BOX.iconSize + BOX.iconGap} y={BOX.padY + BOX.lineHeight * (i + 0.5)}>
                       {line}
                     </tspan>
                   ))}
                 </text>
-                {n.added && (
-                  <g transform={`translate(${p.width - 6} ${-6})`}>
-                    <circle r={6} fill="var(--card)" stroke="var(--blue)" strokeWidth={1} />
-                    <path d="M0 -3v6M-3 0h6" stroke="var(--blue)" strokeWidth={1.25} strokeLinecap="round" />
-                  </g>
-                )}
-                {n.key && (
-                  <g transform={`translate(${p.width - BOX.padX - BOX.starSize} ${cy - BOX.starSize / 2})`}>
-                    <Star size={BOX.starSize} fill="var(--yellow)" stroke="var(--yellow)" strokeWidth={1.5} aria-hidden />
-                  </g>
+                {caption && (
+                  <text
+                    x={BOX.padX + BOX.iconSize + BOX.iconGap}
+                    y={BOX.padY + p.lines.length * BOX.lineHeight + BOX.captionHeight / 2 - 1}
+                    dominantBaseline="central"
+                    fill={n.added ? 'var(--info-foreground)' : 'var(--muted-foreground)'}
+                    style={{ fontFamily: UI_FONT, fontSize: 11, fontWeight: 450 }}
+                  >
+                    {caption}
+                  </text>
                 )}
               </g>
             </g>

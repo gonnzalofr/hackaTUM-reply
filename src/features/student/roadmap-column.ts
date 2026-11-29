@@ -1,4 +1,4 @@
-/** The roadmap column beside the conversation: shown by default, hidden on request, and remembered per browser. */
+/** The roadmap panel over the conversation: shown by default, hidden on request, and remembered per browser. */
 import { useCallback, useState } from 'react'
 
 export const ROADMAP_COLUMN_KEY = 'vitruvian:roadmap-column'
