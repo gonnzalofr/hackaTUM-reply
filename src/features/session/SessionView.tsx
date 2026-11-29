@@ -1,6 +1,6 @@
 /**
  * The lecture session screen: a thin top bar (title, where you are, Visual | Socratic, the roadmap), the transcript,
- * and the bottom dock. The roadmap is a persistent column beside the conversation (decision of 2026-11-29): live, so it
+ * and the bottom dock. The roadmap is a floating panel over the conversation's right side (owner, 2026-11-29 08:40; it was a persistent column): live, so it
  * follows the tutor, and hideable, a choice remembered per browser. Below the `md` breakpoint there is no room for a
  * column, so the same map opens from the top bar as a popover. The server-facing machinery is in useSession.
  */
@@ -146,7 +146,7 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
   const popoverCount = ready.total > 0 ? ready.done / ready.total : 0
 
   return (
-    <div className="@container flex h-full min-h-0">
+    <div className="@container relative flex h-full min-h-0">
       <div className="flex min-w-0 flex-1 flex-col">
         {/* top bar */}
         <header className={cn('flex h-11 shrink-0 items-center gap-3 border-b border-border pr-3 transition-[padding] duration-250 ease-out', collapsed ? 'pl-12' : 'pl-4')}>
@@ -186,6 +186,9 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
           </div>
         </header>
 
+        {/* the conversation and, from md up, the floating roadmap right beside it: the two are centred together as a pair */}
+        <div className="flex min-h-0 flex-1 justify-center gap-6 md:px-4">
+        <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', columnShown && roadmap && 'md:max-w-[52rem]')}>
         {/* transcript */}
         <div
           ref={scrollRef}
@@ -241,14 +244,15 @@ export function SessionView({ data, lectureTitle, lectureGoal = null }: { data: 
             />
           </div>
         </div>
+        </div>
+        {/* the floating roadmap, next to the chat (below md it is the popover in the header) */}
+        {columnShown && roadmap && (
+          <aside aria-label="Roadmap" className="mt-4 mb-4 hidden max-h-[calc(100%-2rem)] w-[360px] shrink-0 self-start overflow-y-auto rounded-xl bg-card p-4 shadow-floating surface-ring md:block">
+            <RoadmapPanelBody roadmap={roadmap} selectedId={focused} onSelect={pick} onStudy={mode === 'diagnose' ? undefined : studyNode} disabled={locked} />
+          </aside>
+        )}
+        </div>
       </div>
-
-      {/* the persistent roadmap column */}
-      {columnShown && roadmap && (
-        <aside aria-label="Roadmap" className="hidden w-[380px] shrink-0 flex-col border-l border-border p-4 md:flex">
-          <RoadmapPanelBody roadmap={roadmap} selectedId={focused} onSelect={pick} onStudy={mode === 'diagnose' ? undefined : studyNode} disabled={locked} className="h-full" />
-        </aside>
-      )}
     </div>
   )
 }

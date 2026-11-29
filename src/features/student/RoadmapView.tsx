@@ -2,12 +2,13 @@
  * The roadmap as the student sees it: the concept map, and what a click on a concept offers. Used by the persistent
  * column beside the conversation and by the popover that stands in for it on a narrow screen.
  */
-import { useState } from 'react'
-import { Eye, MessageCircleQuestion, Minus, Plus, Star } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Eye, Info, MessageCircleQuestion, Minus, Plus } from 'lucide-react'
 import type { ModeId } from '@shared/core'
 import type { EffectiveRoadmap } from '@shared/roadmap'
 import { Markdown } from '@/components/Markdown'
 import { RoadmapGraph } from '@/components/roadmap/RoadmapGraph'
+import { newConceptIds, noticeText, stateWord } from '@/components/roadmap/reveal'
 import { Button } from '@/components/ui/button'
 import { StatusIcon } from '@/components/ui/status-icon'
 import { Hint } from '@/components/ui/tooltip'
@@ -23,6 +24,7 @@ export function RoadmapMap({
   onSelect,
   currentId,
   className,
+  explain = true,
 }: {
   roadmap: EffectiveRoadmap
   selectedId?: string | null
@@ -30,10 +32,19 @@ export function RoadmapMap({
   /** Overrides the highlighted concept. */
   currentId?: string | null
   className?: string
+  /** One line under the map saying what "Key idea" means; the roadmap column says it in its own header and turns this off. */
+  explain?: boolean
 }) {
   const g = toGraph(roadmap)
-  return <RoadmapGraph nodes={g.nodes} edges={g.edges} currentId={(currentId === undefined ? roadmap.currentNodeId : currentId) ?? undefined} selectedId={selectedId ?? undefined} onSelect={onSelect} className={className} />
+  return (
+    <>
+      <RoadmapGraph nodes={g.nodes} edges={g.edges} currentId={(currentId === undefined ? roadmap.currentNodeId : currentId) ?? undefined} selectedId={selectedId ?? undefined} onSelect={onSelect} className={className} />
+      {explain && g.nodes.some((n) => n.key) && <p className="mt-3 text-center text-xs text-muted-foreground">{KEY_IDEA_HELP}</p>}
+    </>
+  )
 }
+
+const KEY_IDEA_HELP = "Key ideas are the ones your teacher marked."
 
 /** The selected concept: its summary, why it was added, and one click to study it in Visual or Socratic. */
 export function RoadmapDetail({ roadmap, nodeId, onStudy, disabled }: { roadmap: EffectiveRoadmap; nodeId: string; onStudy?: StudyAction; disabled?: boolean }) {
@@ -42,10 +53,11 @@ export function RoadmapDetail({ roadmap, nodeId, onStudy, disabled }: { roadmap:
   return (
     <div className="flex flex-col gap-2 border-t border-border pt-3">
       <div className="flex items-center gap-2">
-        <StatusIcon state={n.state} label={n.state} />
+        <StatusIcon state={n.state} label={stateWord(n.state)} />
         <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{n.title}</p>
-        {n.isKey && <Star className="size-3 fill-yellow text-yellow" aria-label="Key concept" />}
+        <span className="shrink-0 text-xs text-muted-foreground">{stateWord(n.state)}</span>
       </div>
+      {n.isKey && <p className="text-xs text-muted-foreground">Key idea: your teacher marked it.</p>}
       {n.origin === 'student' && n.reason && <Markdown className="text-xs text-info-foreground">{`Added for you: ${n.reason}`}</Markdown>}
       {n.summary && <Markdown className="text-xs leading-relaxed text-muted-foreground">{n.summary}</Markdown>}
       {onStudy && (
@@ -82,14 +94,18 @@ export function RoadmapPanelBody({
 }) {
   const [zoom, setZoom] = useState(1)
   const { done, total } = readyCount(roadmap)
-  const here = roadmap.nodes.find((n) => n.id === roadmap.currentNodeId)
+  const notice = useRoadmapNotice(roadmap)
+  const hasKey = roadmap.nodes.some((n) => n.isKey)
   return (
     <div className={cn('flex min-h-0 flex-col gap-3', className)}>
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-medium text-muted-foreground">Roadmap</p>
-        <div className="flex items-center gap-1">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-foreground">Roadmap</p>
+          {hasKey && <p className="text-xs text-muted-foreground">{KEY_IDEA_HELP}</p>}
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
           <span className="text-xs text-muted-foreground">
-            {done}/{total} consolidated
+            {done} of {total} understood
           </span>
           {zoomable && (
             <>
@@ -107,21 +123,72 @@ export function RoadmapPanelBody({
           )}
         </div>
       </div>
-      {here && (
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span aria-hidden className="size-0 shrink-0 border-y-[4px] border-l-[7px] border-y-transparent border-l-primary" />
-          <span className="text-xs font-medium text-link">You are here</span>
-          <span className="min-w-0 flex-1 truncate text-foreground" style={{ fontFamily: 'var(--pele-font)', fontSize: 14 }}>
-            {here.title}
-          </span>
-        </p>
+      <div role="status" aria-live="polite">
+        {notice.open && notice.text && <p className="rounded-md bg-info/10 px-2 py-1.5 text-xs text-info-foreground">{notice.text}</p>}
+      </div>
+      {notice.text && (
+        <div className="-mt-1 flex flex-col gap-1.5">
+          <Button variant="ghost" size="xs" className="self-start text-muted-foreground" aria-expanded={notice.details} onClick={notice.toggleDetails}>
+            <Info /> {notice.details ? 'Hide what was added' : 'What was added?'}
+          </Button>
+          {notice.details && (
+            <ul className="flex flex-col gap-1.5 rounded-md bg-info/10 px-2 py-1.5 text-xs">
+              {notice.added.map((a) => (
+                <li key={a.id}>
+                  <span className="font-medium text-foreground">{a.title}</span>
+                  {a.reason && <span className="text-info-foreground">: {a.reason}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
       <div className="min-h-0 overflow-auto">
         <div style={{ width: `${zoom * 100}%`, minWidth: '100%' }}>
-          <RoadmapMap roadmap={roadmap} selectedId={selectedId} onSelect={onSelect} />
+          <RoadmapMap roadmap={roadmap} selectedId={selectedId} onSelect={onSelect} explain={false} />
         </div>
       </div>
       {selectedId && <RoadmapDetail roadmap={roadmap} nodeId={selectedId} onStudy={onStudy} disabled={disabled} />}
     </div>
   )
+}
+
+const NOTICE_MS = 9000
+
+interface AddedConcept {
+  id: string
+  title: string
+  reason?: string
+}
+
+/**
+ * The line shown when the tutor adds concepts to this student's roadmap: derived from the change between two
+ * roadmaps, so nothing outside the roadmap has to announce it. Shown first, then the concepts are revealed; the line
+ * folds away by itself. "What was added?" opens, and keeps open until it is closed, the concepts of the last change
+ * with the reason for each (the reason is also in the concept's detail, but a student has to know to click for it).
+ */
+function useRoadmapNotice(roadmap: EffectiveRoadmap): { text: string | null; open: boolean; details: boolean; added: AddedConcept[]; toggleDetails: () => void } {
+  const prev = useRef<EffectiveRoadmap | null>(null)
+  const [text, setText] = useState<string | null>(null)
+  const [open, setOpen] = useState(false)
+  const [details, setDetails] = useState(false)
+  const [added, setAdded] = useState<AddedConcept[]>([])
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => {
+    const before = prev.current
+    prev.current = roadmap
+    const fresh = new Set(newConceptIds(before?.nodes ?? null, roadmap.nodes))
+    // the notice counts what the tutor added for this student, not a change to the teacher's own concepts
+    const ids = new Set(roadmap.nodes.filter((n) => fresh.has(n.id) && n.origin === 'student').map((n) => n.id))
+    if (ids.size === 0) return
+    const g = toGraph(roadmap)
+    setText(noticeText(g.nodes.filter((n) => ids.has(n.id)), g.nodes, g.edges))
+    setAdded(roadmap.nodes.filter((n) => ids.has(n.id)).map((n) => ({ id: n.id, title: n.title, reason: n.reason })))
+    setOpen(true)
+    // not cleared when the next roadmap arrives: the line stays its full time
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setOpen(false), NOTICE_MS)
+  }, [roadmap])
+  return { text, open, details, added, toggleDetails: () => setDetails((d) => !d) }
 }

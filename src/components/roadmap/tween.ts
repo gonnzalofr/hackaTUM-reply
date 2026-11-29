@@ -9,9 +9,13 @@ export interface AnimNode extends PlacedNode {
   opacity: number
   /** Grows from `ENTER_SCALE` to 1 around the node's centre (never from 0). */
   scale: number
+  /** 0 to 1: a flash around a concept the tutor just added, rising and fading while it is revealed. */
+  highlight: number
 }
 export interface AnimEdge extends RoutedEdge {
   opacity: number
+  /** 0 to 1: how much of the line is drawn, from its source. */
+  draw: number
 }
 export interface AnimFrame {
   nodes: AnimNode[]
@@ -29,8 +33,8 @@ const clamp01 = (t: number) => Math.max(0, Math.min(1, t))
 
 export function frameOf(layout: GraphLayout): AnimFrame {
   return {
-    nodes: layout.nodes.map((n) => ({ ...n, opacity: 1, scale: 1 })),
-    edges: layout.edges.map((e) => ({ ...e, opacity: 1 })),
+    nodes: layout.nodes.map((n) => ({ ...n, opacity: 1, scale: 1, highlight: 0 })),
+    edges: layout.edges.map((e) => ({ ...e, opacity: 1, draw: 1 })),
     width: layout.width,
     height: layout.height,
   }
@@ -73,15 +77,57 @@ export function frameAt(from: AnimFrame | null, to: GraphLayout, t: number): Ani
   const edgesBefore = new Map(from.edges.map((e) => [`${e.from}\u0000${e.to}`, e]))
   const nodes: AnimNode[] = to.nodes.map((n) => {
     const o = before.get(n.id)
-    if (!o) return { ...n, opacity: p, scale: lerp(ENTER_SCALE, 1, p) }
-    return { ...n, x: lerp(o.x, n.x, p), y: lerp(o.y, n.y, p), opacity: 1, scale: 1 }
+    if (!o) return { ...n, opacity: p, scale: lerp(ENTER_SCALE, 1, p), highlight: 0 }
+    // a concept caught mid-reveal by another change settles from where it is
+    return { ...n, x: lerp(o.x, n.x, p), y: lerp(o.y, n.y, p), opacity: lerp(o.opacity, 1, p), scale: lerp(o.scale, 1, p), highlight: lerp(o.highlight, 0, p) }
   })
   const edges: AnimEdge[] = to.edges.map((e) => {
     const o = edgesBefore.get(`${e.from}\u0000${e.to}`)
-    if (!o) return { ...e, opacity: clamp01((p - 0.35) / 0.65) } // a new edge draws in after its concept has arrived
+    if (!o) return { ...e, opacity: clamp01((p - 0.35) / 0.65), draw: 1 } // a new edge draws in after its concept has arrived
     const a = resample(o.points, EDGE_SAMPLES)
     const b = resample(e.points, EDGE_SAMPLES)
-    return { ...e, points: b.map((q, i) => ({ x: lerp(a[i]!.x, q.x, p), y: lerp(a[i]!.y, q.y, p) })), opacity: 1 }
+    return { ...e, points: b.map((q, i) => ({ x: lerp(a[i]!.x, q.x, p), y: lerp(a[i]!.y, q.y, p) })), opacity: 1, draw: lerp(o.draw, 1, p) }
   })
   return { nodes, edges, width: lerp(from.width, to.width, p), height: lerp(from.height, to.height, p) }
+}
+
+/** Timing of a reveal, in ms. The concepts already there glide first; each new concept then arrives `STAGGER_MS` after the previous one. */
+export const GLIDE_MS = 450
+export const ENTER_DELAY_MS = 320
+export const ENTER_MS = 560
+export const STAGGER_MS = 600
+/** The line toward a new concept starts a little before the concept finishes arriving, and takes this long. */
+const DRAW_LEAD_MS = 160
+const DRAW_MS = 520
+
+/** How long a reveal of `count` new concepts runs. */
+export function revealDuration(count: number): number {
+  if (count <= 0) return GLIDE_MS
+  return Math.max(GLIDE_MS, ENTER_DELAY_MS + (count - 1) * STAGGER_MS + ENTER_MS)
+}
+
+const easeOut = (t: number) => 1 - (1 - t) * (1 - t) * (1 - t)
+
+/**
+ * The frame `elapsed` ms into a reveal. Concepts already on screen glide to their new places; the new concepts in `order`
+ * arrive one after the other (fade, grow, a flash) and the line toward each is drawn after it. At the end it is exactly
+ * the target layout.
+ */
+export function frameAtTime(from: AnimFrame | null, to: GraphLayout, elapsed: number, order: readonly string[]): AnimFrame {
+  if (!from || elapsed >= revealDuration(order.length)) return frameOf(to)
+  const base = frameAt(from, to, easeOut(clamp01(elapsed / GLIDE_MS)))
+  const slot = new Map(order.map((id, i) => [id, i]))
+  const start = (i: number) => ENTER_DELAY_MS + i * STAGGER_MS
+  const nodes = base.nodes.map((n) => {
+    const i = slot.get(n.id)
+    if (i === undefined) return n
+    const q = clamp01((elapsed - start(i)) / ENTER_MS)
+    return { ...n, opacity: easeOut(clamp01(q * 1.6)), scale: lerp(ENTER_SCALE, 1, easeOut(q)), highlight: q <= 0 || q >= 1 ? 0 : Math.sin(Math.PI * q) ** 0.6 * (1 - 0.35 * q) }
+  })
+  const edges = base.edges.map((e) => {
+    const i = Math.max(slot.get(e.from) ?? -1, slot.get(e.to) ?? -1)
+    if (i < 0) return e
+    return { ...e, opacity: 1, draw: easeOut(clamp01((elapsed - start(i) + DRAW_LEAD_MS) / DRAW_MS)) }
+  })
+  return { ...base, nodes, edges }
 }
