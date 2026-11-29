@@ -5,6 +5,7 @@ import { createApp } from '../server/app'
 import { createMemoryStore } from '../server/db/memory-store'
 import type { DataStore, DocumentRow, StoredMessage } from '../server/db/ports'
 import { SSEEventSchema, type PublicBlock, type PublicMessage, type SSEEvent, type User } from '../shared/core'
+import type { LectureReadiness } from '../shared/readiness'
 import type { Roadmap } from '../shared/roadmap'
 
 // --- seams -------------------------------------------------------------------------------------------------------
@@ -35,6 +36,8 @@ const teacher: User = { id: 'prof-mueller', role: 'teacher', name: 'Prof. Muelle
 const otherTeacher: User = { id: 'prof-other', role: 'teacher', name: 'Prof. Other', profile: {} }
 const alex: User = { id: 'student-alex', role: 'student', name: 'Alex', profile: { label: 'Alex' } }
 const sam: User = { id: 'student-sam', role: 'student', name: 'Sam', profile: {} }
+const kim: User = { id: 'student-kim', role: 'student', name: 'Kim', profile: {} }
+const zoe: User = { id: 'student-zoe', role: 'student', name: 'Zoe', profile: {} }
 
 const published: Roadmap = {
   lectureId: 'lec-1',
@@ -53,9 +56,9 @@ const published: Roadmap = {
 }
 const draft: Roadmap = { ...published, status: 'draft', version: 2 }
 
-function seededStore(opts: { published?: boolean; draft?: boolean } = {}): DataStore {
+function seededStore(opts: { published?: boolean; draft?: boolean; extraUsers?: User[] } = {}): DataStore {
   return createMemoryStore({
-    users: [teacher, otherTeacher, alex, sam],
+    users: [teacher, otherTeacher, alex, sam, ...(opts.extraUsers ?? [])],
     courses: [{ id: 'course-1', teacherId: teacher.id, title: 'Pre-Calculus', subjectType: 'pre-calculus', createdAt: '2026-11-01T00:00:00.000Z' }],
     lectures: [{ id: 'lec-1', courseId: 'course-1', title: 'Limits', scheduledAt: '2026-11-29T09:00:00.000Z', orderIndex: 1, meta: {} }],
     roadmaps: [...(opts.published === false ? [] : [published]), ...(opts.draft ? [draft] : [])],
@@ -568,38 +571,80 @@ describe('teacher routes', () => {
     expect(text).not.toContain('secret/key')
   })
 
-  it('lists in readiness only students who worked on this lecture', async () => {
-    const { json, store } = setup()
-    await store.saveStudentOverlay(alex.id, 'lec-1', { addedNodes: [], nodeStates: { limits: 'introduced' } })
-    const r = (await (await json(teacher, 'GET', '/api/lectures/lec-1/readiness')).json()) as {
-      summary: { students: number }
-      students: Array<{ studentId: string }>
+  it('suppresses readiness counts below MIN_GROUP (3) and never exposes per-student data', async () => {
+    const { json, store } = setup({ extraUsers: [kim] })
+    // 0, 1, and 2 active students must all be withheld identically with zero per-student fields.
+    for (const active of [[], [alex], [alex, sam]]) {
+      for (const u of active) {
+        await store.saveStudentOverlay(u.id, 'lec-1', { addedNodes: [], nodeStates: { limits: 'consolidated', tangent: 'consolidated' } })
+      }
+      const res = await json(teacher, 'GET', '/api/lectures/lec-1/readiness')
+      expect(res.status).toBe(200)
+      const text = await res.text()
+      const r = JSON.parse(text) as LectureReadiness
+      expect(r.hidden).toBe(true)
+      expect(r.summary).toEqual({ students: null, ready: null })
+      expect(r.nodes.every((n) => n.hidden && n.counts === null && n.answered === null && n.correct === null)).toBe(true)
+      expect(r).not.toHaveProperty('students')
+      expect(text).not.toMatch(/student-alex|student-sam|student-kim|"Alex"|"Sam"|"Kim"|studentId|studentName|nodeStates/)
     }
-    expect(r.students.map((s) => s.studentId)).toEqual(['student-alex'])
-    expect(r.summary.students).toBe(1)
   })
 
-  it('aggregates readiness per concept and per student', async () => {
-    const { json, store, newSession } = setup()
-    const { session } = await newSession(alex)
+  it('aggregates readiness strictly at class level once >= 3 students are active, and suppresses nodes/answers backed by < 3 students', async () => {
+    const { json, store, newSession } = setup({ extraUsers: [kim, zoe] })
+    // zoe never works on this lecture: must NOT count toward roster.
     await store.saveStudentOverlay(alex.id, 'lec-1', { addedNodes: [], nodeStates: { limits: 'consolidated', tangent: 'consolidated', functions: 'introduced' } })
     await store.saveStudentOverlay(sam.id, 'lec-1', { addedNodes: [], nodeStates: { limits: 'struggling', tangent: 'consolidated' } })
-    const base = { sessionId: session.id, studentId: alex.id, lectureId: 'lec-1', toolUseId: 't', mode: 'visual' as const, questionKind: 'ask_check' as const, confidence: 70, dontKnow: false, studentText: null, meta: {} }
-    const msg = { sessionId: session.id, role: 'user' as const, mode: 'visual' as const, modelId: null, content: [], uiPayload: null, status: 'ok' as const }
-    await store.saveAnswerWithResult({ ...base, nodeId: 'limits', correct: true }, msg)
-    await store.saveAnswerWithResult({ ...base, toolUseId: 't2', nodeId: 'limits', correct: false }, msg)
+    await store.saveStudentOverlay(kim.id, 'lec-1', { addedNodes: [], nodeStates: { limits: 'introduced', tangent: 'consolidated' } })
 
-    const r = (await (await json(teacher, 'GET', '/api/lectures/lec-1/readiness')).json()) as {
-      summary: { students: number; ready: number }
-      nodes: Array<{ nodeId: string; counts: Record<string, number>; answered: number; correct: number }>
-      students: Array<{ studentId: string; ready: boolean; answered: number; correct: number; keyConceptsConsolidated: number }>
+    const saveAns = async (u: User, nodeId: string, toolUseId: string, correct: boolean) => {
+      const { session } = await newSession(u)
+      await store.saveAnswerWithResult(
+        { sessionId: session.id, studentId: u.id, lectureId: 'lec-1', nodeId, toolUseId, mode: 'visual', questionKind: 'ask_check', correct, confidence: 70, dontKnow: false, studentText: null, meta: {} },
+        { sessionId: session.id, role: 'user', mode: 'visual', modelId: null, content: [], uiPayload: null, status: 'ok' },
+      )
     }
-    expect(r.summary).toEqual({ students: 2, ready: 1 })
-    const st = Object.fromEntries(r.students.map((s) => [s.studentId, s]))
-    expect(st['student-alex']).toMatchObject({ ready: true, answered: 2, correct: 1, keyConceptsConsolidated: 2 })
-    expect(st['student-sam']).toMatchObject({ ready: false, keyConceptsConsolidated: 1 })
-    const limits = r.nodes.find((n) => n.nodeId === 'limits')!
-    expect(limits).toMatchObject({ answered: 2, correct: 1, counts: { consolidated: 1, struggling: 1, upcoming: 0, introduced: 0 } })
-    expect(r.nodes.find((n) => n.nodeId === 'functions')!.counts).toMatchObject({ introduced: 1, upcoming: 1 })
+    // 2 distinct students answer on `limits` -> answer counts stay suppressed even though 3 students have overlay states.
+    await saveAns(alex, 'limits', 't1', true)
+    await saveAns(alex, 'limits', 't2', false)
+    await saveAns(sam, 'limits', 't3', true)
+
+    const before3 = (await (await json(teacher, 'GET', '/api/lectures/lec-1/readiness')).json()) as LectureReadiness
+    expect(before3.hidden).toBe(false)
+    expect(before3.summary).toEqual({ students: 3, ready: 1 })
+    expect(before3.nodes.find((n) => n.nodeId === 'limits')).toMatchObject({
+      hidden: false,
+      counts: { consolidated: 1, introduced: 1, struggling: 1, upcoming: 0 },
+      answered: null,
+      correct: null,
+    })
+    // Only 1 student touched `functions`: entire node stays withheld.
+    expect(before3.nodes.find((n) => n.nodeId === 'functions')).toMatchObject({
+      hidden: true,
+      counts: null,
+      answered: null,
+      correct: null,
+    })
+    // 3 students consolidated `tangent`, 0 answered: counts shown, answers null.
+    expect(before3.nodes.find((n) => n.nodeId === 'tangent')).toMatchObject({
+      hidden: false,
+      counts: { consolidated: 3, introduced: 0, struggling: 0, upcoming: 0 },
+      answered: null,
+      correct: null,
+    })
+
+    // Once a 3rd distinct student answers on `limits`, class-level answered/correct become visible.
+    await saveAns(kim, 'limits', 't4', true)
+    const res = await json(teacher, 'GET', '/api/lectures/lec-1/readiness')
+    const text = await res.text()
+    const after3 = JSON.parse(text) as LectureReadiness
+    expect(after3).not.toHaveProperty('students')
+    expect(text).not.toMatch(/student-alex|student-sam|student-kim|student-zoe|"Alex"|"Sam"|"Kim"|"Zoe"|studentId|studentName|nodeStates/)
+    expect(after3.nodes.find((n) => n.nodeId === 'limits')).toMatchObject({
+      hidden: false,
+      counts: { consolidated: 1, introduced: 1, struggling: 1, upcoming: 0 },
+      answered: 4,
+      correct: 3,
+    })
   })
 })

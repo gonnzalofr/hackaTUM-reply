@@ -3,7 +3,7 @@
  * the bounded model queue. The API runs on the seeded in-memory store with a fake `runTurn` (no model, no Postgres).
  */
 import { describe, expect, it, vi } from 'vitest'
-import { COOKIE_NAME, allowedUserIds, clientIp, sandboxId, signToken, verifyToken, type AccessOptions, trustedProxy } from '../server/access'
+import { COOKIE_NAME, allowedUserIds, clientIp, readinessRoster, sandboxId, signToken, verifyToken, type AccessOptions, trustedProxy } from '../server/access'
 import type { RunTurn, RunTurnDeps } from '../server/agent/core/contracts'
 import { createApp } from '../server/app'
 import type { DataStore } from '../server/db/ports'
@@ -12,6 +12,7 @@ import { env } from '../server/env'
 import { createSeededMemoryStore, DEMO_NODES, DEMO_EDGES, SEED_IDS } from '../server/db/seed'
 import { bedrockModelFn, createSemaphore, ModelQueueFullError, type StreamingClient } from '../server/llm/client'
 import { AskSocraticAnswerSchema, TurnInputSchema } from '../shared/core'
+import type { LectureReadiness } from '../shared/readiness'
 
 const SECRET = 's'.repeat(32)
 const BIG = { visitorTurnsPerMin: 1000, visitorTurnsPerDay: 1000, sessionTurns: 1000, ipTurnsPerMin: 1000, ipTurnsPerDay: 1000, enterFailuresPer15Min: 1000, sandboxesPerHour: 1000 }
@@ -208,23 +209,29 @@ describe('sandbox isolation', () => {
     expect((await b.req(b.alex, 'GET', `/api/sessions/${sa}`)).status).toBe(403)
   })
 
-  it('shows the teacher only the visitor\'s own students in readiness (demo) or the canonical ones (presenter)', async () => {
+  it('isolates each visitor to their own students in readiness (demo) or the canonical ones (presenter) and withholds < 3', async () => {
     const { visit, store } = await setup()
     const a = await visit()
     const b = await visit()
     const p = await visit('presenter-code')
-    // The roster is the students who worked on the lecture: give every student some progress first.
+    // 6 total students active across sandboxes + canonical; each visitor sees only their own 2 (< MIN_GROUP = 3).
     for (const id of [a.alex, a.sam, b.alex, b.sam, SEED_IDS.alex, SEED_IDS.sam]) {
-      await store.saveStudentOverlay(id, SEED_IDS.lecture, { addedNodes: [], nodeStates: {} })
+      await store.saveStudentOverlay(id, SEED_IDS.lecture, { addedNodes: [], nodeStates: { [DEMO_NODES[0]!.id]: 'consolidated' } })
     }
-    const roster = async (v: typeof a) => {
+    const users = await store.listUsers()
+    expect(readinessRoster(users, { vid: a.vid, tier: 'demo' }).map((u) => u.id).sort()).toEqual([a.alex, a.sam].sort())
+    expect(readinessRoster(users, { vid: b.vid, tier: 'demo' }).map((u) => u.id).sort()).toEqual([b.alex, b.sam].sort())
+    expect(readinessRoster(users, { vid: p.vid, tier: 'presenter' }).map((u) => u.id).sort()).toEqual([SEED_IDS.alex, SEED_IDS.sam].sort())
+    // If readiness leaked across sandboxes, 6 active students (>= 3) would expose counts. Because each visitor is
+    // scoped to their own 2 students, every visitor receives a withheld class-level response with no `students` key.
+    for (const v of [a, b, p]) {
       const res = await v.req(SEED_IDS.teacher, 'GET', `/api/lectures/${SEED_IDS.lecture}/readiness`)
       expect(res.status).toBe(200)
-      return ((await res.json()) as { students: Array<{ studentId: string }> }).students.map((s) => s.studentId).sort()
+      const body = (await res.json()) as LectureReadiness
+      expect(body.hidden).toBe(true)
+      expect(body.summary).toEqual({ students: null, ready: null })
+      expect(body).not.toHaveProperty('students')
     }
-    expect(await roster(a)).toEqual([a.alex, a.sam].sort())
-    expect(await roster(b)).toEqual([b.alex, b.sam].sort())
-    expect(await roster(p)).toEqual([SEED_IDS.alex, SEED_IDS.sam].sort())
   })
 
   it('seeds the struggling sandbox student with the known-slip notes and the strong one without', async () => {
@@ -578,15 +585,29 @@ describe('review fixes: readiness, teacher sessions, limits', () => {
     const { visit, store } = await setup()
     const a = await visit()
     const b = await visit()
-    const sid = await a.session(a.alex)
+    const p = await visit('presenter-code')
     const nodeId = DEMO_NODES[0]!.id
-    await store.saveAnswerWithResult(
-      { sessionId: sid, studentId: a.alex, lectureId: SEED_IDS.lecture, nodeId, toolUseId: 'tu-x', mode: 'visual', questionKind: 'ask_check', correct: true, confidence: 80, dontKnow: false, studentText: null, meta: {} },
-      { sessionId: sid, role: 'user', mode: 'visual', modelId: null, content: [{ type: 'text', text: 'x' }], uiPayload: null, status: 'ok' },
-    )
-    const read = async (v: typeof a) => ((await (await v.req(SEED_IDS.teacher, 'GET', `/api/lectures/${SEED_IDS.lecture}/readiness`)).json()) as { nodes: Array<{ nodeId: string; answered: number; correct: number }> }).nodes.find((n) => n.nodeId === nodeId)!
-    expect(await read(a)).toMatchObject({ answered: 1, correct: 1 })
-    expect(await read(b)).toMatchObject({ answered: 0, correct: 0 })
+    // 4 distinct students across `a` and `p` answer on `nodeId`: without sandbox filtering, `b` would see 4 (>= 3).
+    for (const [v, studentId] of [
+      [a, a.alex],
+      [a, a.sam],
+      [p, SEED_IDS.alex],
+      [p, SEED_IDS.sam],
+    ] as const) {
+      const sid = await v.session(studentId)
+      await store.saveAnswerWithResult(
+        { sessionId: sid, studentId, lectureId: SEED_IDS.lecture, nodeId, toolUseId: `tu-${studentId}`, mode: 'visual', questionKind: 'ask_check', correct: true, confidence: 80, dontKnow: false, studentText: null, meta: {} },
+        { sessionId: sid, role: 'user', mode: 'visual', modelId: null, content: [{ type: 'text', text: 'x' }], uiPayload: null, status: 'ok' },
+      )
+    }
+    const readNode = async (v: typeof a) => ((await (await v.req(SEED_IDS.teacher, 'GET', `/api/lectures/${SEED_IDS.lecture}/readiness`)).json()) as LectureReadiness).nodes.find((n) => n.nodeId === nodeId)!
+    expect(await readNode(b)).toMatchObject({ hidden: true, counts: null, answered: null, correct: null })
+    expect(await readNode(a)).toMatchObject({ hidden: true, counts: null, answered: null, correct: null })
+    // With the demo gate off on the same store, all 4 distinct students are visible (>= MIN_GROUP) so counts appear.
+    const open = await setup({ gate: false, store })
+    const openRes = await open.app.request(`/api/lectures/${SEED_IDS.lecture}/readiness`, { headers: { 'X-User-Id': SEED_IDS.teacher } })
+    const openNode = ((await openRes.json()) as LectureReadiness).nodes.find((n) => n.nodeId === nodeId)!
+    expect(openNode).toMatchObject({ hidden: false, answered: 4, correct: 4 })
   })
 
   it('a demo-tier visitor cannot create or read a teacher_roadmap session; the presenter can', async () => {

@@ -1,13 +1,16 @@
 /**
- * What the tutor adds to the professor's Socratic report (`server/socratic/report-data.ts`), per roadmap concept:
- *   - the flags the tutor raised for the lecturer (`flag_for_lecturer`), with the student's name and reason;
- *   - the wrong options students picked in `ask_check`, which the foundational-question pipeline does not see
+ * What the tutor adds to the professor's Socratic report (`server/socratic/report-data.ts`), per roadmap concept —
+ * strictly class-level only (issue #55):
+ *   - aggregated count of distinct students the tutor flagged (`flag_for_lecturer`) on each concept (never student
+ *     ids, student names, individual reasons, or student quotes);
+ *   - wrong options students picked in `ask_check`, which the foundational-question pipeline does not see
  *     (the visual mode's checks, and concepts the professor wrote no foundational questions for).
- * The caller passes the students the report may count (the visitor's own sandbox in the public demo, and only students
- * who worked on the lecture); nothing here widens that set. Pure code, no AI, and never the answer key: a misconception
- * is its id plus the wrong option's text as the students saw it. Real-students cohort only: the simulated class is public.
+ * Anonymity mirrors `server/socratic/report.ts` (`MIN_GROUP = 3`): every exposed count requires at least `MIN_GROUP`
+ * distinct students; smaller groups are withheld (`null`) or omitted. The caller passes the students the report may
+ * count (the visitor's own sandbox in the public demo, and only students who worked on the lecture); nothing here
+ * widens that set. Pure code, no AI, and never the answer key. Real-students cohort only: the simulated class is public.
  */
-import type { LecturerSignal, TutorFlag } from '../../shared/modes/socratic'
+import type { LecturerMisconception, LecturerSignal } from '../../shared/modes/socratic'
 import { collectFlags } from '../agent/shared/tools/flag-for-lecturer'
 import type { AnswerRow, DataStore } from '../db/ports'
 import { MIN_GROUP } from '../socratic/report'
@@ -35,40 +38,46 @@ export async function lecturerSignals(
   input: {
     /** Roadmap order. */
     nodes: ReadonlyArray<{ id: string; title: string }>
-    /** The students this report may count: visible and active on the lecture. */
-    students: ReadonlyArray<{ id: string; name: string }>
+    /** The students this report may count: visible and active on the lecture (ids only; names are never read). */
+    students: ReadonlyArray<{ id: string }>
     /** Every answer row of the lecture; filtered to `students` here. */
     answers: readonly AnswerRow[]
   },
 ): Promise<LecturerSignal[]> {
   const ids = new Set(input.students.map((s) => s.id))
-  const names = new Map(input.students.map((s) => [s.id, s.name]))
+  if (ids.size < MIN_GROUP) return []
+
   const answers = input.answers.filter((a) => ids.has(a.studentId))
-  const flags = ids.size > 0 ? await collectFlags(store, lectureId, ids) : []
+  const flags = await collectFlags(store, lectureId, ids)
   const picks = checkPicks(answers)
   // Anonymity as the rest of the report: with fewer than MIN_GROUP students who answered, no misconception count is shown.
   const cohortTooSmall = new Set(answers.map((a) => a.studentId)).size < MIN_GROUP
 
   const signals: LecturerSignal[] = []
   for (const node of input.nodes) {
-    const tutorFlags: TutorFlag[] = flags
-      .filter((f) => f.nodeId === node.id)
-      .map((f) => ({ studentName: names.get(f.studentId) ?? f.studentId, reason: f.reason, misconception: f.misconception, at: f.at }))
-    const mine = picks.filter((p) => p.nodeId === node.id)
+    const flaggedCount = new Set(flags.filter((f) => f.nodeId === node.id).map((f) => f.studentId)).size
+    const flaggedStudents = flaggedCount >= MIN_GROUP ? flaggedCount : null
+
     const answeredHere = new Set(answers.filter((a) => a.nodeId === node.id && a.questionKind === 'ask_check').map((a) => a.studentId)).size
     const hidden = cohortTooSmall || answeredHere < MIN_GROUP
-    const byId = new Map<string, { students: Set<string>; texts: string[] }>()
-    for (const p of mine) {
-      const e = byId.get(p.id) ?? { students: new Set<string>(), texts: [] }
-      e.students.add(p.studentId)
-      if (p.text && !e.texts.includes(p.text)) e.texts.push(p.text)
-      byId.set(p.id, e)
+    let misconceptions: LecturerMisconception[] | null = null
+    if (!hidden) {
+      const byId = new Map<string, { students: Set<string>; texts: string[] }>()
+      for (const p of picks) {
+        if (p.nodeId !== node.id) continue
+        const e = byId.get(p.id) ?? { students: new Set<string>(), texts: [] }
+        e.students.add(p.studentId)
+        if (p.text && !e.texts.includes(p.text)) e.texts.push(p.text)
+        byId.set(p.id, e)
+      }
+      misconceptions = [...byId]
+        .filter(([, e]) => e.students.size >= MIN_GROUP)
+        .map(([id, e]) => ({ id, text: e.texts[0] ?? null, students: e.students.size }))
+        .sort((a, b) => b.students - a.students || a.id.localeCompare(b.id))
     }
-    const misconceptions = hidden
-      ? null
-      : [...byId].map(([id, e]) => ({ id, text: e.texts[0] ?? null, students: e.students.size })).sort((a, b) => b.students - a.students || a.id.localeCompare(b.id))
-    if (tutorFlags.length === 0 && (hidden || (misconceptions?.length ?? 0) === 0)) continue
-    signals.push({ nodeId: node.id, title: node.title, flags: tutorFlags, misconceptions })
+
+    if (flaggedStudents === null && (misconceptions === null || misconceptions.length === 0)) continue
+    signals.push({ nodeId: node.id, title: node.title, flaggedStudents, misconceptions })
   }
   return signals
 }
