@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vitruvian architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400..700;1,400..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: #0f1011;
+      color: #f7f8f8;
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 3rem 1rem;
+    }
+    .frame { max-width: 1280px; width: 100%; min-width: 0; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+               text-transform: uppercase; color: #8a8f98; margin-bottom: 0.5rem; }
+    h1 { font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 600; letter-spacing: -0.022em;
+         line-height: 1.15; margin-bottom: 0.5rem; }
+    .lede { color: #8a8f98; font-size: 0.9rem; max-width: 72ch; margin-bottom: 1.5rem; line-height: 1.5; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · overview</p>
+    <h1>How Vitruvian works</h1>
+    <p class="lede">One Node process on EC2 serves the app and the API. Every turn runs through one agent loop, steered by a per-session mode; code holds the state and the guards, the model writes the words.</p>
+    <div class="diagram-container">
+      <svg viewBox="0 80 1280 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="vitruvian-architecture-dark-title vitruvian-architecture-dark-desc">
+        <title id="vitruvian-architecture-dark-title">Vitruvian architecture</title>
+        <desc id="vitruvian-architecture-dark-desc">A React app talks through Caddy to a Hono API on one EC2 host; the API hands each student turn to the agent loop, which loads a mode module, calls Claude Haiku 5.5 on Bedrock and stores the transcript in Postgres, while ingestion and side pipelines handle PDFs and Socratic checks.</desc>
+        <defs>
+  <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#8a8f98"/></marker>
+  <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#828fff"/></marker>
+  <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4ea7fc"/></marker>
+  <marker id="arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#8a8f98" stroke-width="1.2"/></marker>
+</defs>
+        <rect x="0" y="80" width="1280" height="600" fill="#0f1011"/>
+        <rect x="216" y="160" width="848" height="416" rx="8" fill="rgba(247,248,248,0.02)" stroke="rgba(247,248,248,0.16)" stroke-width="0.8" stroke-dasharray="4,4"/>
+        <rect x="228" y="164" width="182" height="12" rx="2" fill="#0f1011"/>
+        <text x="319.0" y="173" fill="#8a8f98" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">EC2 · DOCKER COMPOSE · EU-WEST-1</text>
+        <path d="M 184,244 H 256" fill="none" stroke="#8a8f98" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="188" y="220" width="63" height="12" rx="2" fill="#0f1011"/>
+        <text x="220" y="229" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">JSON · SSE</text>
+        <path d="M 360,244 H 424" fill="none" stroke="#8a8f98" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="377" y="220" width="30" height="12" rx="2" fill="#0f1011"/>
+        <text x="392" y="229" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">/API</text>
+        <path d="M 568,244 H 640" fill="none" stroke="#828fff" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <rect x="589" y="220" width="30" height="12" rx="2" fill="#0f1011"/>
+        <text x="604" y="229" fill="#828fff" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TURN</text>
+        <path d="M 816,244 H 1096" fill="none" stroke="#4ea7fc" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="919" y="220" width="74" height="12" rx="2" fill="#0f1011"/>
+        <text x="956" y="229" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MESSAGES API</text>
+        <path d="M 784,280 V 368" fill="none" stroke="#8a8f98" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="792" y="318" width="63" height="12" rx="2" fill="#0f1011"/>
+        <text x="823.5" y="327" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LOADS MODE</text>
+        <path d="M 664,280 V 480" fill="none" stroke="#8a8f98" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="593" y="318" width="63" height="12" rx="2" fill="#0f1011"/>
+        <text x="624.5" y="327" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TRANSCRIPT</text>
+        <path d="M 544,280 V 480" fill="none" stroke="#8a8f98" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="490" y="434" width="46" height="12" rx="2" fill="#0f1011"/>
+        <text x="513.0" y="443" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">QUERIES</text>
+        <path d="M 448,280 V 396 Q 448,404 440,404 H 392" fill="none" stroke="#8a8f98" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="399" y="318" width="41" height="12" rx="2" fill="#0f1011"/>
+        <text x="419.5" y="327" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">UPLOAD</text>
+        <path d="M 324,440 V 504 Q 324,512 332,512 H 424" fill="none" stroke="#8a8f98" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="358" y="492" width="41" height="12" rx="2" fill="#0f1011"/>
+        <text x="378" y="501" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CHUNKS</text>
+        <path d="M 856,404 H 920" fill="none" stroke="#8a8f98" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="862" y="380" width="52" height="12" rx="2" fill="#0f1011"/>
+        <text x="888" y="389" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SOCRATIC</text>
+        <path d="M 1048,404 H 1168 Q 1176,404 1176,396 V 280" fill="none" stroke="#4ea7fc" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="1184" y="334" width="63" height="12" rx="2" fill="#0f1011"/>
+        <text x="1215.5" y="343" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">STRUCTURED</text>
+        <rect x="24" y="208" width="160" height="72" rx="6" fill="#0f1011"/>
+        <rect x="24" y="208" width="160" height="72" rx="6" fill="rgba(247,248,248,0.04)" stroke="#8a8f98" stroke-width="1"/>
+        <rect x="32" y="214" width="21" height="12" rx="2" fill="none" stroke="#8a8f98" stroke-opacity="0.45" stroke-width="0.8"/>
+        <text x="42.5" y="223" fill="#8a8f98" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">UI</text>
+        <text x="104" y="250" fill="#f7f8f8" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">React SPA</text>
+        <text x="104" y="266" fill="#8a8f98" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">teacher · student</text>
+        <rect x="256" y="208" width="104" height="72" rx="6" fill="#0f1011"/>
+        <rect x="256" y="208" width="104" height="72" rx="6" fill="#141516" stroke="rgba(247,248,248,0.55)" stroke-width="1"/>
+        <rect x="264" y="214" width="26" height="12" rx="2" fill="none" stroke="rgba(247,248,248,0.55)" stroke-opacity="0.45" stroke-width="0.8"/>
+        <text x="277.0" y="223" fill="rgba(247,248,248,0.55)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">TLS</text>
+        <text x="308" y="250" fill="#f7f8f8" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Caddy</text>
+        <text x="308" y="266" fill="#8a8f98" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">HTTPS · sslip.io</text>
+        <rect x="424" y="208" width="144" height="72" rx="6" fill="#0f1011"/>
+        <rect x="424" y="208" width="144" height="72" rx="6" fill="#141516" stroke="rgba(247,248,248,0.55)" stroke-width="1"/>
+        <rect x="432" y="214" width="26" height="12" rx="2" fill="none" stroke="rgba(247,248,248,0.55)" stroke-opacity="0.45" stroke-width="0.8"/>
+        <text x="445.0" y="223" fill="rgba(247,248,248,0.55)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+        <text x="496" y="250" fill="#f7f8f8" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Hono API</text>
+        <text x="496" y="266" fill="#8a8f98" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">routes · demo gate</text>
+        <rect x="640" y="208" width="176" height="72" rx="6" fill="#0f1011"/>
+        <rect x="640" y="208" width="176" height="72" rx="6" fill="rgba(130,143,255,0.08)" stroke="#828fff" stroke-width="1"/>
+        <rect x="648" y="214" width="32" height="12" rx="2" fill="none" stroke="#828fff" stroke-opacity="0.45" stroke-width="0.8"/>
+        <text x="664.0" y="223" fill="#828fff" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CORE</text>
+        <text x="728" y="250" fill="#f7f8f8" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Agent loop</text>
+        <text x="728" y="266" fill="#8a8f98" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">run-turn · guards · cap 6</text>
+        <rect x="1096" y="208" width="160" height="72" rx="6" fill="#0f1011"/>
+        <rect x="1096" y="208" width="160" height="72" rx="6" fill="rgba(78,167,252,0.06)" stroke="#4ea7fc" stroke-width="1"/>
+        <rect x="1104" y="214" width="26" height="12" rx="2" fill="none" stroke="#4ea7fc" stroke-opacity="0.45" stroke-width="0.8"/>
+        <text x="1117.0" y="223" fill="#4ea7fc" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+        <text x="1176" y="250" fill="#f7f8f8" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Bedrock</text>
+        <text x="1176" y="266" fill="#8a8f98" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Claude Haiku 5.5</text>
+        <rect x="256" y="368" width="136" height="72" rx="6" fill="#0f1011"/>
+        <rect x="256" y="368" width="136" height="72" rx="6" fill="#141516" stroke="rgba(247,248,248,0.55)" stroke-width="1"/>
+        <rect x="264" y="374" width="26" height="12" rx="2" fill="none" stroke="rgba(247,248,248,0.55)" stroke-opacity="0.45" stroke-width="0.8"/>
+        <text x="277.0" y="383" fill="rgba(247,248,248,0.55)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PDF</text>
+        <text x="324" y="410" fill="#f7f8f8" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Ingestion</text>
+        <text x="324" y="426" fill="#8a8f98" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PDF chunks · S3</text>
+        <rect x="696" y="368" width="160" height="72" rx="6" fill="#0f1011"/>
+        <rect x="696" y="368" width="160" height="72" rx="6" fill="#141516" stroke="rgba(247,248,248,0.55)" stroke-width="1"/>
+        <rect x="704" y="374" width="37" height="12" rx="2" fill="none" stroke="rgba(247,248,248,0.55)" stroke-opacity="0.45" stroke-width="0.8"/>
+        <text x="722.5" y="383" fill="rgba(247,248,248,0.55)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">MODES</text>
+        <text x="776" y="410" fill="#f7f8f8" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Mode modules</text>
+        <text x="776" y="426" fill="#8a8f98" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">5 modes · prompts · tools</text>
+        <rect x="920" y="368" width="128" height="72" rx="6" fill="#0f1011"/>
+        <rect x="920" y="368" width="128" height="72" rx="6" fill="#141516" stroke="rgba(247,248,248,0.55)" stroke-width="1"/>
+        <rect x="928" y="374" width="26" height="12" rx="2" fill="none" stroke="rgba(247,248,248,0.55)" stroke-opacity="0.45" stroke-width="0.8"/>
+        <text x="941.0" y="383" fill="rgba(247,248,248,0.55)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">LLM</text>
+        <text x="984" y="410" fill="#f7f8f8" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Side pipelines</text>
+        <text x="984" y="426" fill="#8a8f98" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">socratic · notes</text>
+        <rect x="424" y="480" width="456" height="64" rx="6" fill="#0f1011"/>
+        <rect x="424" y="480" width="456" height="64" rx="6" fill="rgba(247,248,248,0.05)" stroke="#8a8f98" stroke-width="1"/>
+        <rect x="432" y="486" width="21" height="12" rx="2" fill="none" stroke="#8a8f98" stroke-opacity="0.45" stroke-width="0.8"/>
+        <text x="442.5" y="495" fill="#8a8f98" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+        <text x="652" y="516" fill="#f7f8f8" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Postgres 16</text>
+        <text x="652" y="532" fill="#8a8f98" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">transcript · roadmaps · answers · concept notes</text>
+        <text x="872" y="120" fill="#f7f8f8" font-size="15" font-style="italic" font-family="'Instrument Serif', Georgia, serif" text-anchor="start">code decides, the model phrases</text>
+        <path d="M 868,124 Q 760,132 744,204" fill="none" stroke="rgba(247,248,248,0.4)" stroke-width="1" stroke-dasharray="4,3"/>
+        <circle cx="744" cy="206" r="2" fill="#f7f8f8"/>
+        <text x="24" y="336" fill="#f7f8f8" font-size="15" font-style="italic" font-family="'Instrument Serif', Georgia, serif" text-anchor="start">one Zod schema per tool,</text>
+        <text x="24" y="354" fill="#f7f8f8" font-size="15" font-style="italic" font-family="'Instrument Serif', Georgia, serif" text-anchor="start">shared by tool and card</text>
+        <path d="M 104,316 V 284" fill="none" stroke="rgba(247,248,248,0.4)" stroke-width="1" stroke-dasharray="4,3"/>
+        <circle cx="104" cy="284" r="2" fill="#f7f8f8"/>
+        <line x1="24" y1="604" x2="1256" y2="604" stroke="rgba(247,248,248,0.1)" stroke-width="0.8"/>
+        <text x="24" y="624" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+        <rect x="104" y="614" width="16" height="12" rx="3" fill="rgba(130,143,255,0.08)" stroke="#828fff" stroke-width="1"/>
+        <text x="132" y="624" fill="#f7f8f8" font-size="10" font-family="'Inter', system-ui, sans-serif">Focal</text>
+        <rect x="190" y="614" width="16" height="12" rx="3" fill="#141516" stroke="rgba(247,248,248,0.55)" stroke-width="1"/>
+        <text x="218" y="624" fill="#f7f8f8" font-size="10" font-family="'Inter', system-ui, sans-serif">Service</text>
+        <rect x="288" y="614" width="16" height="12" rx="3" fill="rgba(247,248,248,0.05)" stroke="#8a8f98" stroke-width="1"/>
+        <text x="316" y="624" fill="#f7f8f8" font-size="10" font-family="'Inter', system-ui, sans-serif">Store</text>
+        <rect x="374" y="614" width="16" height="12" rx="3" fill="rgba(247,248,248,0.04)" stroke="#8a8f98" stroke-width="1"/>
+        <text x="402" y="624" fill="#f7f8f8" font-size="10" font-family="'Inter', system-ui, sans-serif">Browser</text>
+        <rect x="472" y="614" width="16" height="12" rx="3" fill="rgba(78,167,252,0.06)" stroke="#4ea7fc" stroke-width="1"/>
+        <text x="500" y="624" fill="#f7f8f8" font-size="10" font-family="'Inter', system-ui, sans-serif">External</text>
+        <line x1="576" y1="620" x2="598" y2="620" stroke="#828fff" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <text x="604" y="624" fill="#f7f8f8" font-size="10" font-family="'Inter', system-ui, sans-serif">Student turn</text>
+        <line x1="704" y1="620" x2="726" y2="620" stroke="#4ea7fc" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <text x="732" y="624" fill="#f7f8f8" font-size="10" font-family="'Inter', system-ui, sans-serif">Model call</text>
+        <line x1="820" y1="620" x2="842" y2="620" stroke="#8a8f98" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="848" y="624" fill="#f7f8f8" font-size="10" font-family="'Inter', system-ui, sans-serif">Internal</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
