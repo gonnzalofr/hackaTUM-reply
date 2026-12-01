@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>One student turn</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400..700;1,400..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: #0f1011;
+      color: #f7f8f8;
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 3rem 1rem;
+    }
+    .frame { max-width: 1280px; width: 100%; min-width: 0; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+               text-transform: uppercase; color: #8a8f98; margin-bottom: 0.5rem; }
+    h1 { font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 600; letter-spacing: -0.022em;
+         line-height: 1.15; margin-bottom: 0.5rem; }
+    .lede { color: #8a8f98; font-size: 0.9rem; max-width: 72ch; margin-bottom: 1.5rem; line-height: 1.5; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Sequence · detail</p>
+    <h1>One student turn</h1>
+    <p class="lede">POST /api/sessions/:id/turn answers with a Server-Sent Events stream. A question tool ends the turn; the student's answer arrives with the next turn as that tool's result.</p>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 760" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="vitruvian-turn-dark-title vitruvian-turn-dark-desc">
+        <title id="vitruvian-turn-dark-title">One student turn</title>
+        <desc id="vitruvian-turn-dark-desc">A student turn: the browser posts the turn, the server locks the session and writes the input, then loops up to six times calling Bedrock and the mode's tools while streaming text and cards over SSE, persists each step to Postgres, and ends with turn_end.</desc>
+        <defs>
+  <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#8a8f98"/></marker>
+  <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#828fff"/></marker>
+  <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4ea7fc"/></marker>
+  <marker id="arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#8a8f98" stroke-width="1.2"/></marker>
+</defs>
+        <rect x="0" y="0" width="1280" height="760" fill="#0f1011"/>
+        <rect x="72" y="256" width="1152" height="328" rx="4" fill="rgba(247,248,248,0.04)" stroke="rgba(247,248,248,0.22)" stroke-width="1"/>
+        <rect x="72" y="256" width="40" height="16" rx="2" fill="#0f1011" stroke="rgba(247,248,248,0.22)" stroke-width="1"/>
+        <text x="92" y="268" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">LOOP</text>
+        <text x="84" y="292" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.04em">[≤ 6 calls]</text>
+        <line x1="152" y1="96" x2="152" y2="704" stroke="rgba(247,248,248,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="400" y1="96" x2="400" y2="704" stroke="rgba(247,248,248,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="648" y1="96" x2="648" y2="704" stroke="rgba(247,248,248,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="896" y1="96" x2="896" y2="704" stroke="rgba(247,248,248,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="1144" y1="96" x2="1144" y2="704" stroke="rgba(247,248,248,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+        <rect x="396" y="132" width="8" height="552" fill="rgba(247,248,248,0.06)" stroke="#8a8f98" stroke-width="0.8"/>
+        <rect x="892" y="312" width="8" height="56" fill="rgba(247,248,248,0.06)" stroke="#8a8f98" stroke-width="0.8"/>
+        <rect x="644" y="432" width="8" height="56" fill="rgba(247,248,248,0.06)" stroke="#8a8f98" stroke-width="0.8"/>
+        <rect x="1140" y="172" width="8" height="24" fill="rgba(247,248,248,0.06)" stroke="#8a8f98" stroke-width="0.8"/>
+        <rect x="1140" y="552" width="8" height="24" fill="rgba(247,248,248,0.06)" stroke="#8a8f98" stroke-width="0.8"/>
+        <rect x="1140" y="612" width="8" height="24" fill="rgba(247,248,248,0.06)" stroke="#8a8f98" stroke-width="0.8"/>
+        <path d="M 152,140 H 396" fill="none" stroke="#8a8f98" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="244" y="120" width="63" height="12" rx="2" fill="#0f1011"/>
+        <text x="276" y="129" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">POST /TURN</text>
+        <path d="M 404,180 H 1140" fill="none" stroke="#8a8f98" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="487" y="160" width="74" height="12" rx="2" fill="#0f1011"/>
+        <text x="524" y="169" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LOCK · INPUT</text>
+        <path d="M 404,212 H 436 Q 444,212 444,220 V 224 Q 444,232 436,232 H 404" fill="none" stroke="#8a8f98" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="452" y="216" width="85" height="12" rx="2" fill="#0f1011"/>
+        <text x="494.5" y="225" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">COMPOSE PROMPT</text>
+        <path d="M 404,320 H 892" fill="none" stroke="#4ea7fc" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="482" y="300" width="85" height="12" rx="2" fill="#18191a"/>
+        <text x="524" y="309" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PROMPT + TOOLS</text>
+        <path d="M 892,360 H 404" fill="none" stroke="#8a8f98" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="727" y="340" width="90" height="12" rx="2" fill="#18191a"/>
+        <text x="772" y="349" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TEXT · TOOL USE</text>
+        <path d="M 396,400 H 152" fill="none" stroke="#8a8f98" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-open)"/>
+        <rect x="244" y="380" width="63" height="12" rx="2" fill="#18191a"/>
+        <text x="276" y="389" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TEXT_DELTA</text>
+        <path d="M 404,440 H 644" fill="none" stroke="#8a8f98" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="498" y="420" width="52" height="12" rx="2" fill="#18191a"/>
+        <text x="524" y="429" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RUN TOOL</text>
+        <path d="M 644,480 H 404" fill="none" stroke="#8a8f98" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="484" y="460" width="80" height="12" rx="2" fill="#18191a"/>
+        <text x="524" y="469" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RESULT · CARD</text>
+        <path d="M 396,520 H 152" fill="none" stroke="#8a8f98" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-open)"/>
+        <rect x="247" y="500" width="58" height="12" rx="2" fill="#18191a"/>
+        <text x="276" y="509" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TOOL_CARD</text>
+        <path d="M 404,560 H 1140" fill="none" stroke="#8a8f98" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="501" y="540" width="46" height="12" rx="2" fill="#18191a"/>
+        <text x="524" y="549" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PERSIST</text>
+        <path d="M 404,624 H 1140" fill="none" stroke="#8a8f98" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="498" y="604" width="52" height="12" rx="2" fill="#0f1011"/>
+        <text x="524" y="613" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TURN_LOG</text>
+        <path d="M 396,664 H 152" fill="none" stroke="#828fff" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <rect x="250" y="644" width="52" height="12" rx="2" fill="#0f1011"/>
+        <text x="276" y="653" fill="#828fff" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TURN_END</text>
+        <rect x="64" y="40" width="176" height="56" rx="6" fill="#0f1011"/>
+        <rect x="64" y="40" width="176" height="56" rx="6" fill="rgba(247,248,248,0.04)" stroke="#8a8f98" stroke-width="1"/>
+        <text x="152" y="66" fill="#f7f8f8" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">React SPA</text>
+        <text x="152" y="82" fill="#8a8f98" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">student's browser</text>
+        <rect x="312" y="40" width="176" height="56" rx="6" fill="#0f1011"/>
+        <rect x="312" y="40" width="176" height="56" rx="6" fill="rgba(130,143,255,0.08)" stroke="#828fff" stroke-width="1"/>
+        <text x="400" y="66" fill="#f7f8f8" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Server</text>
+        <text x="400" y="82" fill="#8a8f98" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">route + run-turn</text>
+        <rect x="560" y="40" width="176" height="56" rx="6" fill="#0f1011"/>
+        <rect x="560" y="40" width="176" height="56" rx="6" fill="#141516" stroke="rgba(247,248,248,0.55)" stroke-width="1"/>
+        <text x="648" y="66" fill="#f7f8f8" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Mode tools</text>
+        <text x="648" y="82" fill="#8a8f98" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ask_check · show_visual</text>
+        <rect x="808" y="40" width="176" height="56" rx="6" fill="#0f1011"/>
+        <rect x="808" y="40" width="176" height="56" rx="6" fill="rgba(78,167,252,0.06)" stroke="#4ea7fc" stroke-width="1"/>
+        <text x="896" y="66" fill="#f7f8f8" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Bedrock</text>
+        <text x="896" y="82" fill="#8a8f98" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Haiku 5.5 · eu-west-1</text>
+        <rect x="1056" y="40" width="176" height="56" rx="6" fill="#0f1011"/>
+        <rect x="1056" y="40" width="176" height="56" rx="6" fill="rgba(247,248,248,0.05)" stroke="#8a8f98" stroke-width="1"/>
+        <text x="1144" y="66" fill="#f7f8f8" font-size="12" font-weight="600" font-family="'Inter', system-ui, sans-serif" text-anchor="middle">Postgres</text>
+        <text x="1144" y="82" fill="#8a8f98" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">session_messages</text>
+        <line x1="24" y1="724" x2="1256" y2="724" stroke="rgba(247,248,248,0.1)" stroke-width="0.8"/>
+        <text x="24" y="744" fill="#8a8f98" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+        <line x1="104" y1="740" x2="126" y2="740" stroke="#8a8f98" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="132" y="744" fill="#f7f8f8" font-size="10" font-family="'Inter', system-ui, sans-serif">Call</text>
+        <line x1="184" y1="740" x2="206" y2="740" stroke="#8a8f98" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <text x="212" y="744" fill="#f7f8f8" font-size="10" font-family="'Inter', system-ui, sans-serif">Return</text>
+        <line x1="276" y1="740" x2="298" y2="740" stroke="#8a8f98" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-open)"/>
+        <text x="304" y="744" fill="#f7f8f8" font-size="10" font-family="'Inter', system-ui, sans-serif">SSE event</text>
+        <line x1="386" y1="740" x2="408" y2="740" stroke="#4ea7fc" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <text x="414" y="744" fill="#f7f8f8" font-size="10" font-family="'Inter', system-ui, sans-serif">Model call</text>
+        <line x1="502" y1="740" x2="524" y2="740" stroke="#828fff" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <text x="530" y="744" fill="#f7f8f8" font-size="10" font-family="'Inter', system-ui, sans-serif">Turn ends</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

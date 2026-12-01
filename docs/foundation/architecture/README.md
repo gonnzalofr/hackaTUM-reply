@@ -11,6 +11,8 @@ Browser (React SPA) ── HTTPS ──▶ Caddy ──▶ Hono app ──▶ Po
         └───────────────────────────────────┘  └──────▶ Claude Haiku 5.5 on Bedrock (eu-west-1)
 ```
 
+Diagrams (light and dark HTML, regenerate with `python3 docs/foundation/architecture/diagrams/generate.py docs/foundation/architecture/diagrams`): [the architecture overview](diagrams/vitruvian-architecture.html) and [one student turn](diagrams/vitruvian-turn.html).
+
 ## API (headless-first)
 Every student or teacher action is a JSON call; no grading or state change lives only in React state.
 
